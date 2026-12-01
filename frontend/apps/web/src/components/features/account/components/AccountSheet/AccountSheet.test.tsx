@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import AccountSheet from "@/components/features/account/components/AccountSheet/AccountSheet";
 
@@ -126,4 +126,52 @@ it("닫히면 열기 전 포커스로 돌아간다", () => {
     </>,
   );
   expect(trigger).toHaveFocus();
+});
+
+describe("배경 스크롤 잠금", () => {
+  beforeEach(() => {
+    document.body.style.overflow = "auto";
+  });
+
+  afterEach(() => {
+    document.body.style.overflow = "";
+  });
+
+  it("열리면 body 스크롤을 막는다", () => {
+    render(
+      <AccountSheet open onClose={() => {}}>
+        <p>섹션</p>
+      </AccountSheet>,
+    );
+
+    expect(document.body.style.overflow).toBe("hidden");
+  });
+
+  it("닫히면 원래 overflow 값으로 되돌린다", () => {
+    const { rerender } = render(
+      <AccountSheet open onClose={() => {}}>
+        <p>섹션</p>
+      </AccountSheet>,
+    );
+
+    rerender(
+      <AccountSheet open={false} onClose={() => {}}>
+        <p>섹션</p>
+      </AccountSheet>,
+    );
+
+    expect(document.body.style.overflow).toBe("auto");
+  });
+
+  it("열린 채로 언마운트돼도 원래 overflow 값으로 되돌린다", () => {
+    const { unmount } = render(
+      <AccountSheet open onClose={() => {}}>
+        <p>섹션</p>
+      </AccountSheet>,
+    );
+
+    unmount();
+
+    expect(document.body.style.overflow).toBe("auto");
+  });
 });
