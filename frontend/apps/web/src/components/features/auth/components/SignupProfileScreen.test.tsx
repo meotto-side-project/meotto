@@ -9,6 +9,7 @@ import { server } from "@/mocks/server";
 
 import { AUTH_ERROR_NAMES } from "../constants/errorNames";
 import { SIGNUP_MESSAGES } from "../constants/messages";
+import { authQueryKeys } from "../constants/queryKeys";
 import { AUTH_ENDPOINTS } from "../constants/url";
 import SignupProfileScreen from "./SignupProfileScreen";
 
@@ -29,21 +30,21 @@ const me = {
   profileCompleted: false,
 };
 
-const renderScreen = () =>
-  render(
-    <QueryClientProvider
-      client={
-        new QueryClient({
-          defaultOptions: {
-            queries: { retry: false },
-            mutations: { retry: false },
-          },
-        })
-      }
-    >
+let queryClient: QueryClient;
+
+const renderScreen = () => {
+  queryClient = new QueryClient({
+    defaultOptions: {
+      queries: { retry: false },
+      mutations: { retry: false },
+    },
+  });
+  return render(
+    <QueryClientProvider client={queryClient}>
       <SignupProfileScreen />
     </QueryClientProvider>,
   );
+};
 
 const useMe = (body: Record<string, unknown>) =>
   server.use(
@@ -141,6 +142,24 @@ test("내 정보를 불러오지 못하면 안내와 다시 시도 버튼을 보
 
   expect(await nicknameInput()).toBeInTheDocument();
   expect(replace).not.toHaveBeenCalled();
+});
+
+test("폼이 뜬 뒤 내 정보 재조회가 실패해도 폼과 입력값을 유지한다", async () => {
+  renderScreen();
+  await typeNickname("새 이름");
+  await userEvent.type(handleInput(), "x");
+  server.use(
+    http.get(apiUrl(AUTH_ENDPOINTS.me), () => apiError("INTERNAL", 500)),
+  );
+
+  await act(() => queryClient.refetchQueries({ queryKey: authQueryKeys.me() }));
+
+  await waitFor(() =>
+    expect(queryClient.getQueryState(authQueryKeys.me())?.status).toBe("error"),
+  );
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  expect(await nicknameInput()).toHaveValue("새 이름");
+  expect(handleInput()).toHaveValue("tomato_1234x");
 });
 
 test("아이디 제안이 실패해도 빈 아이디로 폼을 보여준다", async () => {
@@ -303,8 +322,10 @@ test("5xx면 토스트로 안내하고 입력값을 유지한다", async () => {
 
   await userEvent.click(submitButton());
 
-  expect(await screen.findByRole("status")).toHaveTextContent(
-    SIGNUP_MESSAGES.serverError,
+  await waitFor(() =>
+    expect(screen.getByRole("status")).toHaveTextContent(
+      SIGNUP_MESSAGES.serverError,
+    ),
   );
   expect(await nicknameInput()).toHaveValue("새 이름");
   expect(handleInput()).toHaveValue("tomato_1234");
@@ -320,8 +341,10 @@ test("네트워크 실패도 토스트로 안내한다", async () => {
 
   await userEvent.click(submitButton());
 
-  expect(await screen.findByRole("status")).toHaveTextContent(
-    SIGNUP_MESSAGES.serverError,
+  await waitFor(() =>
+    expect(screen.getByRole("status")).toHaveTextContent(
+      SIGNUP_MESSAGES.serverError,
+    ),
   );
 });
 
@@ -402,8 +425,10 @@ test("업로드가 실패하면 토스트로 안내하고 미리보기를 바꾸
   await clickPencil();
   dispatchPicked(pickedPayload);
 
-  expect(await screen.findByRole("status")).toHaveTextContent(
-    SIGNUP_MESSAGES.serverError,
+  await waitFor(() =>
+    expect(screen.getByRole("status")).toHaveTextContent(
+      SIGNUP_MESSAGES.serverError,
+    ),
   );
   expect(
     screen.getByRole("img", { name: "프로필 사진 미리보기" }).tagName,
@@ -430,8 +455,10 @@ test("사진 권한이 거부되면 권한 안내 토스트를 보여준다", as
   await clickPencil();
   dispatchPicked({ status: "denied" });
 
-  expect(await screen.findByRole("status")).toHaveTextContent(
-    SIGNUP_MESSAGES.photoPermissionDenied,
+  await waitFor(() =>
+    expect(screen.getByRole("status")).toHaveTextContent(
+      SIGNUP_MESSAGES.photoPermissionDenied,
+    ),
   );
 });
 
@@ -442,8 +469,10 @@ test("사진 선택에 오류가 나면 서버 오류와 같은 토스트를 보
   await clickPencil();
   dispatchPicked({ status: "error" });
 
-  expect(await screen.findByRole("status")).toHaveTextContent(
-    SIGNUP_MESSAGES.serverError,
+  await waitFor(() =>
+    expect(screen.getByRole("status")).toHaveTextContent(
+      SIGNUP_MESSAGES.serverError,
+    ),
   );
 });
 

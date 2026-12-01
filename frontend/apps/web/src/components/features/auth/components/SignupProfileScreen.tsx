@@ -28,7 +28,7 @@ const SignupProfileScreen = () => {
     }
   }, [unauthorized, alreadyCompleted, router]);
 
-  if (me.isError && !unauthorized) {
+  if (me.isError && !me.data && !unauthorized) {
     return (
       <main className="flex min-h-dvh flex-col items-center justify-center gap-6 bg-white px-6.75">
         <p role="alert" className="text-body-m text-black">
