@@ -69,7 +69,7 @@ Figma 프레임: iPhone 17 (402×874).
 - `Icon/*`: Home, Star, Emoji, Bell, Download, Close, ChevronLeft, Pencil. Home·Star·Emoji는 `filled`(선택 상태) 지원. 기본은 보조기기에서 숨김(`aria-hidden`). Figma 이름 `iconoir:bell` 중 두 번째는 모양이 다운로드 아이콘이라 `Download`로 이름 붙였다.
 - `IconButton`: 원형 아이콘 버튼. `variant` back(흰색 30% + 그림자, 46px) / dark(`gray-800`, 흰 아이콘, 38px) / clear(`gray-200` 40%, 24px).
 - `TextField`: 라벨 + 입력창 + 오류 문구. 오류 상태는 `danger` 테두리와 입력창 아래 문구(`aria-invalid`, `aria-describedby` 연결), 입력 중에는 지우기 버튼. 오류 상태는 Figma에 없어 디자인 토큰으로 만들었다.
-- `Toast`: 하단 안내. `danger` 배경 + 흰 글자, `role="status"`, 3초 노출(`useToast`). Figma에 없어 디자인 토큰으로 만들었고 모양·노출 시간은 디자이너 확인이 필요하다.
+- `Toast`: 상단 안내(헤더 아래, 안전 영역 반영, 하단 버튼을 가리지 않음). `danger` 배경 + 흰 글자, `role="status"`, 3초 노출(`useToast`). Figma에 없어 디자인 토큰으로 만들었고 모양·노출 시간은 디자이너 확인이 필요하다.
 - `Avatar`: 원형 프로필 사진(기본 실루엣 포함). 기본 실루엣은 Figma 에셋을 읽지 않고 근사해서 그렸다.
 - `TomatoSymbol`: 로고 위쪽 토마토 심볼(몸통 `logo-red` + 꼭지 `green` multiply).
 - `SocialIcon/*`: Kakao, Naver, Apple 로고. `currentColor`.
