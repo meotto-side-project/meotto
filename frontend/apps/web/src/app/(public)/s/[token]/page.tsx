@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 
+import ShareLinkRedirect from "@/components/features/share-link/components/ShareLinkRedirect";
 import { SHARE_LINK_ROUTES } from "@/components/features/share-link/constants/routes";
 import {
   SHARE_LINK_SEO,
@@ -37,9 +38,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function ShareLinkPage({ params }: Props) {
   const { token } = await params;
-  const receiver = await resolveShareLink(token);
+  const receiver = await resolveShareLink(token).catch(() => null);
   if (!receiver) {
     notFound();
   }
-  redirect(SHARE_LINK_ROUTES.sendStamp(token));
+  return <ShareLinkRedirect to={SHARE_LINK_ROUTES.sendStamp(token)} />;
 }
