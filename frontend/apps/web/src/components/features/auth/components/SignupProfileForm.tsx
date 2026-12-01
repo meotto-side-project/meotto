@@ -21,19 +21,17 @@ import { useSignupProfileMutation } from "../queries/useSignupProfileMutation";
 import { handleSchema, nicknameSchema } from "../schemas/auth";
 
 interface SignupProfileFormProps {
-  initialNickname: string;
   initialHandle: string;
   initialProfileImageUrl: string | null;
 }
 
 const SignupProfileForm = ({
-  initialNickname,
   initialHandle,
   initialProfileImageUrl,
 }: SignupProfileFormProps) => {
   const router = useRouter();
   const { message, showToast } = useToast();
-  const [nickname, setNickname] = useState(initialNickname);
+  const [nickname, setNickname] = useState("");
   const [handle, setHandle] = useState(initialHandle);
   const [nicknameTouched, setNicknameTouched] = useState(false);
   const [handleTouched, setHandleTouched] = useState(false);
@@ -53,7 +51,7 @@ const SignupProfileForm = ({
   const nicknameValid = nicknameSchema.safeParse(nickname).success;
   const handleValid = handleSchema.safeParse(handle).success;
   const nicknameFormatError =
-    !nicknameValid && (nicknameTouched || nickname !== "")
+    !nicknameValid && nicknameTouched
       ? SIGNUP_MESSAGES.nicknameInvalid
       : undefined;
   const handleFormatError =

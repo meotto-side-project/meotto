@@ -66,11 +66,7 @@ const handleInput = () => screen.getByRole("textbox", { name: "멋토 아이디"
 const submitButton = () => screen.getByRole("button", { name: "완료" });
 
 const typeNickname = async (value: string) => {
-  const input = await nicknameInput();
-  await userEvent.clear(input);
-  if (value) {
-    await userEvent.type(input, value);
-  }
+  await userEvent.type(await nicknameInput(), value);
 };
 
 const postMessage = vi.fn();
@@ -103,12 +99,37 @@ afterEach(() => {
   delete window.ReactNativeWebView;
 });
 
-test("이름은 /me의 닉네임, 멋토 아이디는 제안값으로 미리 채운다", async () => {
+test("이름은 비어 있고 멋토 아이디만 제안값으로 미리 채운다", async () => {
   renderScreen();
 
-  expect(await nicknameInput()).toHaveValue("토마토");
+  const input = await nicknameInput();
+  expect(input).toHaveValue("");
+  expect(input).toHaveAttribute("placeholder", "이름을 입력해주세요.");
   expect(handleInput()).toHaveValue("tomato_1234");
-  expect(submitButton()).toBeEnabled();
+  expect(submitButton()).toBeDisabled();
+});
+
+test("/me 닉네임이 이름 규칙에 어긋나도 건드리기 전에는 오류를 보이지 않는다", async () => {
+  useMe({ ...me, nickname: "토마토🍅" });
+  renderScreen();
+
+  const input = await nicknameInput();
+  expect(input).toHaveValue("");
+  expect(input).not.toHaveAttribute("aria-invalid", "true");
+  expect(input).not.toHaveClass("border-danger");
+  expect(
+    screen.queryByText(SIGNUP_MESSAGES.nicknameInvalid),
+  ).not.toBeInTheDocument();
+});
+
+test("/me 닉네임이 11자 이상이어도 이름 입력창에 채우지 않는다", async () => {
+  useMe({ ...me, nickname: "열한글자이름이에요오오오" });
+  renderScreen();
+
+  expect(await nicknameInput()).toHaveValue("");
+  expect(
+    screen.queryByText(SIGNUP_MESSAGES.nicknameInvalid),
+  ).not.toBeInTheDocument();
 });
 
 test("가입을 마친 회원이면 홈으로 이동하고 폼을 보여주지 않는다", async () => {
@@ -198,10 +219,30 @@ test("이름이 규칙을 벗어나면 입력창 오류를 보여주고 완료�
 
 test("이름이 비어 있으면 완료할 수 없다", async () => {
   renderScreen();
-
-  await typeNickname("");
+  await nicknameInput();
 
   expect(submitButton()).toBeDisabled();
+});
+
+test("이름을 비워 둔 채 입력창을 벗어나면 오류를 보여주고 완료할 수 없다", async () => {
+  renderScreen();
+  await userEvent.click(await nicknameInput());
+
+  await userEvent.tab();
+
+  const input = await nicknameInput();
+  expect(input).toHaveAttribute("aria-invalid", "true");
+  expect(input).toHaveAccessibleDescription(SIGNUP_MESSAGES.nicknameInvalid);
+  expect(input).toHaveClass("border-danger");
+  expect(submitButton()).toBeDisabled();
+});
+
+test("이름을 입력했다가 지우면 오류를 보여준다", async () => {
+  renderScreen();
+  await typeNickname("가");
+  await userEvent.clear(await nicknameInput());
+
+  expect(await nicknameInput()).toHaveAttribute("aria-invalid", "true");
 });
 
 test("아이디가 규칙을 벗어나면 입력창 오류를 보여주고 완료할 수 없다", async () => {
@@ -220,7 +261,7 @@ test("아이디가 규칙을 벗어나면 입력창 오류를 보여주고 완�
 
 test("포커스 중 지우기 버튼으로 입력값을 비운다", async () => {
   renderScreen();
-  await userEvent.click(await nicknameInput());
+  await typeNickname("새 이름");
 
   await userEvent.click(screen.getByRole("button", { name: "이름 지우기" }));
 
@@ -247,7 +288,7 @@ test("완료하면 입력값을 보내고 홈으로 이동한다", async () => {
 test("HANDLE_DUPLICATED면 아이디 입력창에 오류를 보이고 입력값을 유지한다", async () => {
   useSignupError(AUTH_ERROR_NAMES.handleDuplicated, 409);
   renderScreen();
-  await nicknameInput();
+  await typeNickname("토마토");
 
   await userEvent.click(submitButton());
 
@@ -264,7 +305,7 @@ test("HANDLE_DUPLICATED면 아이디 입력창에 오류를 보이고 입력값�
 test("아이디를 고치면 서버 오류 문구가 사라진다", async () => {
   useSignupError(AUTH_ERROR_NAMES.handleDuplicated, 409);
   renderScreen();
-  await nicknameInput();
+  await typeNickname("토마토");
   await userEvent.click(submitButton());
   await screen.findByText(SIGNUP_MESSAGES.handleDuplicated);
 
@@ -278,7 +319,7 @@ test("아이디를 고치면 서버 오류 문구가 사라진다", async () => 
 test("INVALID_HANDLE면 아이디 형식 오류를 아이디 입력창에 보인다", async () => {
   useSignupError(AUTH_ERROR_NAMES.invalidHandle, 400);
   renderScreen();
-  await nicknameInput();
+  await typeNickname("토마토");
 
   await userEvent.click(submitButton());
 
@@ -292,7 +333,7 @@ test("INVALID_HANDLE면 아이디 형식 오류를 아이디 입력창에 보인
 test("INVALID_NICKNAME이면 이름 입력창에 오류를 보인다", async () => {
   useSignupError(AUTH_ERROR_NAMES.invalidNickname, 400);
   renderScreen();
-  await nicknameInput();
+  await typeNickname("토마토");
 
   await userEvent.click(submitButton());
 
@@ -307,7 +348,7 @@ test("INVALID_NICKNAME이면 이름 입력창에 오류를 보인다", async () 
 test("ALREADY_SIGNED_UP이면 오류 없이 홈으로 이동한다", async () => {
   useSignupError(AUTH_ERROR_NAMES.alreadySignedUp, 409);
   renderScreen();
-  await nicknameInput();
+  await typeNickname("토마토");
 
   await userEvent.click(submitButton());
 
@@ -337,7 +378,7 @@ test("네트워크 실패도 토스트로 안내한다", async () => {
     http.post(apiUrl(AUTH_ENDPOINTS.signupProfile), () => HttpResponse.error()),
   );
   renderScreen();
-  await nicknameInput();
+  await typeNickname("토마토");
 
   await userEvent.click(submitButton());
 
@@ -351,7 +392,7 @@ test("네트워크 실패도 토스트로 안내한다", async () => {
 test("토스트는 3초 뒤에 사라진다", async () => {
   useSignupError("INTERNAL_SERVER_ERROR", 500);
   renderScreen();
-  await nicknameInput();
+  await typeNickname("토마토");
   await userEvent.click(submitButton());
   await screen.findByText(SIGNUP_MESSAGES.serverError);
 
@@ -390,7 +431,7 @@ test("사진을 고르면 업로드해 미리보기를 바꾸고 profileImageUrl
     }),
   );
   renderScreen();
-  await nicknameInput();
+  await typeNickname("토마토");
   expect(
     screen.getByRole("img", { name: "프로필 사진 미리보기" }).tagName,
   ).toBe("svg");

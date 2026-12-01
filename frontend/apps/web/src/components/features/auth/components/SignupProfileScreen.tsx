@@ -54,7 +54,6 @@ const SignupProfileScreen = () => {
 
   return (
     <SignupProfileForm
-      initialNickname={me.data.nickname}
       initialHandle={suggestion.data?.handle ?? ""}
       initialProfileImageUrl={me.data.profileImageUrl}
     />
