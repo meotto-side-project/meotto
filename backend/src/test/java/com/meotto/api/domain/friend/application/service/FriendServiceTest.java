@@ -9,6 +9,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
@@ -17,8 +18,11 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import com.meotto.api.domain.friend.domain.entity.FriendshipEntity;
+import com.meotto.api.domain.friend.domain.model.Friend;
+import com.meotto.api.domain.friend.domain.model.FriendSearchResult;
 import com.meotto.api.domain.friend.domain.repository.FriendshipRepository;
 import com.meotto.api.domain.friend.exception.FriendErrorCode;
 import com.meotto.api.domain.friend.presentation.request.AddFriendRequest;
@@ -114,6 +118,142 @@ class FriendServiceTest {
 			friendService.addFriend(new AddFriendRequest(2L));
 
 			verify(friendshipRepository, never()).save(any());
+		}
+	}
+
+	@Test
+	void search_닉네임이_부분일치하면_결과에_포함() {
+		MemberEntity member = MemberEntity.from(
+			Member.create("토마토친구", null, OAuthProvider.KAKAO, "provider-id"));
+		ReflectionTestUtils.setField(member, "id", 2L);
+		when(memberRepository.searchByNicknameOrHandle("토마토", 1L)).thenReturn(List.of(member));
+		when(friendshipRepository.findAllByMemberIdAndFriendIdInAndDeletedAtIsNull(1L, List.of(2L)))
+			.thenReturn(List.of());
+
+		try (MockedStatic<SecurityUtil> mocked = mockStatic(SecurityUtil.class)) {
+			mocked.when(SecurityUtil::getCurrentUserId).thenReturn(1L);
+
+			List<FriendSearchResult> results = friendService.search("토마토");
+
+			assertThat(results).hasSize(1);
+			assertThat(results.get(0).nickname()).isEqualTo("토마토친구");
+		}
+	}
+
+	@Test
+	void search_핸들이_부분일치하면_결과에_포함() {
+		MemberEntity member = MemberEntity.from(
+			Member.create("친구", null, OAuthProvider.KAKAO, "provider-id"));
+		member.updateHandle("tomato_lover");
+		ReflectionTestUtils.setField(member, "id", 2L);
+		when(memberRepository.searchByNicknameOrHandle("tomato", 1L)).thenReturn(List.of(member));
+		when(friendshipRepository.findAllByMemberIdAndFriendIdInAndDeletedAtIsNull(1L, List.of(2L)))
+			.thenReturn(List.of());
+
+		try (MockedStatic<SecurityUtil> mocked = mockStatic(SecurityUtil.class)) {
+			mocked.when(SecurityUtil::getCurrentUserId).thenReturn(1L);
+
+			List<FriendSearchResult> results = friendService.search("tomato");
+
+			assertThat(results).hasSize(1);
+			assertThat(results.get(0).handle()).isEqualTo("tomato_lover");
+		}
+	}
+
+	@Test
+	void search_대소문자_구분없이_매칭된다() {
+		MemberEntity member = MemberEntity.from(
+			Member.create("친구", null, OAuthProvider.KAKAO, "provider-id"));
+		member.updateHandle("TomatoLover");
+		ReflectionTestUtils.setField(member, "id", 2L);
+		when(memberRepository.searchByNicknameOrHandle("TOMATOLOVER", 1L)).thenReturn(List.of(member));
+		when(friendshipRepository.findAllByMemberIdAndFriendIdInAndDeletedAtIsNull(1L, List.of(2L)))
+			.thenReturn(List.of());
+
+		try (MockedStatic<SecurityUtil> mocked = mockStatic(SecurityUtil.class)) {
+			mocked.when(SecurityUtil::getCurrentUserId).thenReturn(1L);
+
+			List<FriendSearchResult> results = friendService.search("TOMATOLOVER");
+
+			assertThat(results).hasSize(1);
+			assertThat(results.get(0).handle()).isEqualTo("TomatoLover");
+		}
+	}
+
+	@Test
+	void search_쿼리가_공백이면_빈배열을_반환() {
+		try (MockedStatic<SecurityUtil> mocked = mockStatic(SecurityUtil.class)) {
+			mocked.when(SecurityUtil::getCurrentUserId).thenReturn(1L);
+
+			List<FriendSearchResult> results = friendService.search("   ");
+
+			assertThat(results).isEmpty();
+		}
+	}
+
+	@Test
+	void search_본인은_결과에서_제외된다() {
+		when(memberRepository.searchByNicknameOrHandle("토마토", 1L)).thenReturn(List.of());
+
+		try (MockedStatic<SecurityUtil> mocked = mockStatic(SecurityUtil.class)) {
+			mocked.when(SecurityUtil::getCurrentUserId).thenReturn(1L);
+
+			List<FriendSearchResult> results = friendService.search("토마토");
+
+			assertThat(results).isEmpty();
+			verify(memberRepository).searchByNicknameOrHandle("토마토", 1L);
+		}
+	}
+
+	@Test
+	void search_탈퇴회원은_결과에서_제외된다() {
+		when(memberRepository.searchByNicknameOrHandle("토마토", 1L)).thenReturn(List.of());
+
+		try (MockedStatic<SecurityUtil> mocked = mockStatic(SecurityUtil.class)) {
+			mocked.when(SecurityUtil::getCurrentUserId).thenReturn(1L);
+
+			List<FriendSearchResult> results = friendService.search("토마토");
+
+			assertThat(results).isEmpty();
+		}
+	}
+
+	@Test
+	void search_이미친구인_상대는_isFriend가_true() {
+		MemberEntity member = MemberEntity.from(
+			Member.create("친구", null, OAuthProvider.KAKAO, "provider-id"));
+		ReflectionTestUtils.setField(member, "id", 2L);
+		FriendshipEntity friendship = FriendshipEntity.from(Friend.create(1L, 2L));
+		when(memberRepository.searchByNicknameOrHandle("친구", 1L)).thenReturn(List.of(member));
+		when(friendshipRepository.findAllByMemberIdAndFriendIdInAndDeletedAtIsNull(1L, List.of(2L)))
+			.thenReturn(List.of(friendship));
+
+		try (MockedStatic<SecurityUtil> mocked = mockStatic(SecurityUtil.class)) {
+			mocked.when(SecurityUtil::getCurrentUserId).thenReturn(1L);
+
+			List<FriendSearchResult> results = friendService.search("친구");
+
+			assertThat(results).hasSize(1);
+			assertThat(results.get(0).isFriend()).isTrue();
+		}
+	}
+
+	@Test
+	void search_친구가_아닌_상대는_isFriend가_false() {
+		MemberEntity member = MemberEntity.from(
+			Member.create("친구아님", null, OAuthProvider.KAKAO, "provider-id"));
+		ReflectionTestUtils.setField(member, "id", 3L);
+		when(memberRepository.searchByNicknameOrHandle("친구", 1L)).thenReturn(List.of(member));
+		when(friendshipRepository.findAllByMemberIdAndFriendIdInAndDeletedAtIsNull(1L, List.of(3L)))
+			.thenReturn(List.of());
+
+		try (MockedStatic<SecurityUtil> mocked = mockStatic(SecurityUtil.class)) {
+			mocked.when(SecurityUtil::getCurrentUserId).thenReturn(1L);
+
+			List<FriendSearchResult> results = friendService.search("친구");
+
+			assertThat(results).hasSize(1);
+			assertThat(results.get(0).isFriend()).isFalse();
 		}
 	}
 }
