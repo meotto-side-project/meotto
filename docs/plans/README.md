@@ -6,7 +6,7 @@ Spec(`docs/specs/`)마다 하나의 Plan이 있다. 설계, API 계약, Tasks는
 |---|---|---|---|
 | [auth-onboarding](auth-onboarding.md) F-01~F-04 | approved | 없음 / send-stamp(F-24), home | FE MEO-43, BE MEO-26 |
 | [mypage-settings](mypage-settings.md) F-40~F-45 | approved | auth-onboarding(F-03) / auth-onboarding(F-04), my-board, stamp·friend 도메인 | FE MEO-64, BE MEO-65 |
-| [friends](friends.md) F-50~F-54 | approved | auth-onboarding(F-03) / mypage-settings(F-42, F-43), my-board(stamp, 범위 축소로 회피), send-stamp(가정으로 진행) | 미연동 |
+| [friends](friends.md) F-50~F-54 | approved | auth-onboarding(F-03) / mypage-settings(F-42, F-43), my-board(stamp, 범위 축소로 회피), send-stamp(가정으로 진행) | FE MEO-98, BE MEO-99 |
 
 `design-system`은 구현 대상이 아닌 참조 문서라 Plan이 없다. `send-stamp`, `home`, `my-board`, `notifications`는 아직 Plan을 쓰지 않았다(`/plan-feature`로 하나씩 새로 작성한다).
 
