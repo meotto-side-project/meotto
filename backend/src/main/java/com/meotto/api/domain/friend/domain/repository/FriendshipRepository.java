@@ -1,0 +1,10 @@
+package com.meotto.api.domain.friend.domain.repository;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import com.meotto.api.domain.friend.domain.entity.FriendshipEntity;
+
+public interface FriendshipRepository extends JpaRepository<FriendshipEntity, Long> {
+
+	boolean existsByMemberIdAndFriendIdAndDeletedAtIsNull(Long memberId, Long friendId);
+}
