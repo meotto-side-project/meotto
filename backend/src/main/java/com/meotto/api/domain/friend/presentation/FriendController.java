@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.meotto.api.domain.friend.application.service.FriendService;
 import com.meotto.api.domain.friend.presentation.request.AddFriendRequest;
+import com.meotto.api.domain.friend.presentation.response.FriendListResponse;
 import com.meotto.api.domain.friend.presentation.response.FriendSearchResponse;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -47,5 +48,14 @@ public class FriendController {
 		@RequestBody
 		AddFriendRequest request) {
 		friendService.addFriend(request);
+	}
+
+	@Operation(summary = "친구 목록 조회")
+	@GetMapping
+	public List<FriendListResponse> listFriends() {
+		return friendService.listFriends()
+			.stream()
+			.map(FriendListResponse::from)
+			.toList();
 	}
 }

@@ -13,4 +13,6 @@ public interface FriendshipRepository extends JpaRepository<FriendshipEntity, Lo
 
 	List<FriendshipEntity> findAllByMemberIdAndFriendIdInAndDeletedAtIsNull(
 		Long memberId, Collection<Long> friendIds);
+
+	List<FriendshipEntity> findAllByMemberIdAndDeletedAtIsNullOrderByCreatedAtDesc(Long memberId);
 }
