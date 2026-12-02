@@ -22,6 +22,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 import com.meotto.api.domain.friend.domain.entity.FriendshipEntity;
 import com.meotto.api.domain.friend.domain.model.Friend;
+import com.meotto.api.domain.friend.domain.model.FriendListItem;
 import com.meotto.api.domain.friend.domain.model.FriendSearchResult;
 import com.meotto.api.domain.friend.domain.repository.FriendshipRepository;
 import com.meotto.api.domain.friend.exception.FriendErrorCode;
@@ -235,6 +236,70 @@ class FriendServiceTest {
 
 			assertThat(results).hasSize(1);
 			assertThat(results.get(0).isFriend()).isTrue();
+		}
+	}
+
+	@Test
+	void listFriends_친구가_없으면_빈배열을_반환() {
+		when(friendshipRepository.findAllByMemberIdAndDeletedAtIsNullOrderByCreatedAtDesc(1L))
+			.thenReturn(List.of());
+
+		try (MockedStatic<SecurityUtil> mocked = mockStatic(SecurityUtil.class)) {
+			mocked.when(SecurityUtil::getCurrentUserId).thenReturn(1L);
+
+			List<FriendListItem> results = friendService.listFriends();
+
+			assertThat(results).isEmpty();
+		}
+	}
+
+	@Test
+	void listFriends_여러친구가있으면_최근추가순을_유지한다() {
+		FriendshipEntity recentFriendship = FriendshipEntity.from(Friend.create(1L, 2L));
+		FriendshipEntity olderFriendship = FriendshipEntity.from(Friend.create(1L, 3L));
+		when(friendshipRepository.findAllByMemberIdAndDeletedAtIsNullOrderByCreatedAtDesc(1L))
+			.thenReturn(List.of(recentFriendship, olderFriendship));
+
+		MemberEntity olderMember = MemberEntity.from(
+			Member.create("오래된친구", null, OAuthProvider.KAKAO, "provider-id-3"));
+		ReflectionTestUtils.setField(olderMember, "id", 3L);
+		MemberEntity recentMember = MemberEntity.from(
+			Member.create("최근친구", null, OAuthProvider.KAKAO, "provider-id-2"));
+		ReflectionTestUtils.setField(recentMember, "id", 2L);
+		when(memberRepository.findAllByIdInAndDeletedAtIsNull(List.of(2L, 3L)))
+			.thenReturn(List.of(olderMember, recentMember));
+
+		try (MockedStatic<SecurityUtil> mocked = mockStatic(SecurityUtil.class)) {
+			mocked.when(SecurityUtil::getCurrentUserId).thenReturn(1L);
+
+			List<FriendListItem> results = friendService.listFriends();
+
+			assertThat(results).hasSize(2);
+			assertThat(results.get(0).nickname()).isEqualTo("최근친구");
+			assertThat(results.get(1).nickname()).isEqualTo("오래된친구");
+		}
+	}
+
+	@Test
+	void listFriends_탈퇴한_친구는_제외된다() {
+		FriendshipEntity activeFriendship = FriendshipEntity.from(Friend.create(1L, 2L));
+		FriendshipEntity withdrawnFriendship = FriendshipEntity.from(Friend.create(1L, 3L));
+		when(friendshipRepository.findAllByMemberIdAndDeletedAtIsNullOrderByCreatedAtDesc(1L))
+			.thenReturn(List.of(activeFriendship, withdrawnFriendship));
+
+		MemberEntity activeMember = MemberEntity.from(
+			Member.create("활동친구", null, OAuthProvider.KAKAO, "provider-id-2"));
+		ReflectionTestUtils.setField(activeMember, "id", 2L);
+		when(memberRepository.findAllByIdInAndDeletedAtIsNull(List.of(2L, 3L)))
+			.thenReturn(List.of(activeMember));
+
+		try (MockedStatic<SecurityUtil> mocked = mockStatic(SecurityUtil.class)) {
+			mocked.when(SecurityUtil::getCurrentUserId).thenReturn(1L);
+
+			List<FriendListItem> results = friendService.listFriends();
+
+			assertThat(results).hasSize(1);
+			assertThat(results.get(0).nickname()).isEqualTo("활동친구");
 		}
 	}
 

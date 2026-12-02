@@ -1,7 +1,10 @@
 package com.meotto.api.domain.friend.application.service;
 
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
@@ -9,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.meotto.api.domain.friend.domain.entity.FriendshipEntity;
 import com.meotto.api.domain.friend.domain.model.Friend;
+import com.meotto.api.domain.friend.domain.model.FriendListItem;
 import com.meotto.api.domain.friend.domain.model.FriendSearchResult;
 import com.meotto.api.domain.friend.domain.repository.FriendshipRepository;
 import com.meotto.api.domain.friend.exception.FriendErrorCode;
@@ -54,6 +58,28 @@ public class FriendService {
 				member.getHandle(),
 				member.getProfileImageUrl(),
 				friendIds.contains(member.getId())))
+			.toList();
+	}
+
+	@Transactional(readOnly = true)
+	public List<FriendListItem> listFriends() {
+		Long memberId = SecurityUtil.getCurrentUserId();
+		List<FriendshipEntity> friendships = friendshipRepository
+			.findAllByMemberIdAndDeletedAtIsNullOrderByCreatedAtDesc(memberId);
+		if (friendships.isEmpty()) {
+			return List.of();
+		}
+
+		List<Long> friendIds = friendships.stream().map(FriendshipEntity::getFriendId).toList();
+		Map<Long, MemberEntity> memberById = memberRepository.findAllByIdInAndDeletedAtIsNull(friendIds)
+			.stream()
+			.collect(Collectors.toMap(MemberEntity::getId, Function.identity()));
+
+		return friendIds.stream()
+			.map(memberById::get)
+			.filter(Objects::nonNull)
+			.map(member -> new FriendListItem(
+				member.getId(), member.getNickname(), member.getHandle(), member.getProfileImageUrl()))
 			.toList();
 	}
 
