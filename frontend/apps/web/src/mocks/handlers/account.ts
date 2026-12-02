@@ -1,8 +1,10 @@
 import { http, HttpResponse } from "msw";
 
+import { ACCOUNT_ERROR_NAMES } from "@/components/features/account/constants/errorNames";
 import { ACCOUNT_ENDPOINTS } from "@/components/features/account/constants/url";
 import {
   type MemberResponse,
+  updateSentPraiseVisibilityRequestSchema,
   updateSettingsRequestSchema,
 } from "@/components/features/account/schemas/account";
 
@@ -26,6 +28,14 @@ export const resetAccountMockState = () => {
   me = initialMe();
 };
 
+const readJson = async (request: Request): Promise<unknown> => {
+  try {
+    return await request.json();
+  } catch {
+    return undefined;
+  }
+};
+
 export const accountHandlers = [
   http.get(apiUrl(ACCOUNT_ENDPOINTS.me), () => HttpResponse.json(me)),
   http.patch(apiUrl(ACCOUNT_ENDPOINTS.settings), async ({ request }) => {
@@ -36,4 +46,24 @@ export const accountHandlers = [
 
     return new HttpResponse(null, { status: 204 });
   }),
+  http.patch(
+    apiUrl(ACCOUNT_ENDPOINTS.sentPraiseVisibility),
+    async ({ request }) => {
+      const parsed = updateSentPraiseVisibilityRequestSchema.safeParse(
+        await readJson(request),
+      );
+      if (!parsed.success) {
+        return HttpResponse.json(
+          {
+            name: ACCOUNT_ERROR_NAMES.invalidVisibility,
+            message: "보낸 칭찬 공개 범위가 올바르지 않습니다.",
+          },
+          { status: 400 },
+        );
+      }
+
+      me = { ...me, sentPraiseVisibility: parsed.data.visibility };
+      return new HttpResponse(null, { status: 204 });
+    },
+  ),
 ];
