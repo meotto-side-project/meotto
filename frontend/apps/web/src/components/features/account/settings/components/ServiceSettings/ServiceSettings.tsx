@@ -4,15 +4,19 @@ import { useState } from "react";
 
 import { useMeQuery } from "../../../queries/useMeQuery";
 import {
+  DEFAULT_SENT_PRAISE_VISIBILITY,
+  SENT_PRAISE_VISIBILITY_OPTIONS,
   SERVICE_SETTINGS_TITLE,
   SETTING_LABELS,
   SETTINGS_LOAD_ERROR_MESSAGE,
   SETTINGS_SAVE_ERROR_MESSAGE,
 } from "../../constants/settings";
+import { useUpdateSentPraiseVisibilityMutation } from "../../queries/useUpdateSentPraiseVisibilityMutation";
 import {
   type SettingField,
   useUpdateSettingsMutation,
 } from "../../queries/useUpdateSettingsMutation";
+import SettingSegmentRow from "../SettingSegmentRow/SettingSegmentRow";
 import SettingsSection from "../SettingsSection/SettingsSection";
 import SettingToggleRow from "../SettingToggleRow/SettingToggleRow";
 
@@ -27,6 +31,7 @@ const ServiceSettings = () => {
     notificationEnabled: useUpdateSettingsMutation(),
     boardPublic: useUpdateSettingsMutation(),
   } satisfies Record<SettingField, unknown>;
+  const visibilityMutation = useUpdateSentPraiseVisibilityMutation();
   const [saveFailed, setSaveFailed] = useState(false);
 
   if (isError) {
@@ -73,6 +78,20 @@ const ServiceSettings = () => {
             </li>
           );
         })}
+        <li>
+          <SettingSegmentRow
+            label={SETTING_LABELS.sentPraiseVisibility}
+            options={SENT_PRAISE_VISIBILITY_OPTIONS}
+            value={me?.sentPraiseVisibility ?? DEFAULT_SENT_PRAISE_VISIBILITY}
+            disabled={isPending || visibilityMutation.isPending}
+            onValueChange={(visibility) => {
+              setSaveFailed(false);
+              visibilityMutation.mutate(visibility, {
+                onError: () => setSaveFailed(true),
+              });
+            }}
+          />
+        </li>
       </ul>
     </SettingsSection>
   );

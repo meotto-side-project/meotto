@@ -2,11 +2,14 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState } from "react";
 
 import AccountSheet from "../../../components/AccountSheet/AccountSheet";
+import type { SentPraiseVisibility } from "../../../schemas/account";
 import {
+  SENT_PRAISE_VISIBILITY_OPTIONS,
   SERVICE_SETTINGS_TITLE,
   SETTING_LABELS,
   SETTINGS_SAVE_ERROR_MESSAGE,
 } from "../../constants/settings";
+import SettingSegmentRow from "../SettingSegmentRow/SettingSegmentRow";
 import SettingToggleRow from "../SettingToggleRow/SettingToggleRow";
 import SettingsSection from "./SettingsSection";
 
@@ -15,6 +18,7 @@ import SettingsSection from "./SettingsSection";
 const ServiceSettingsPreview = ({ saveFailed }: { saveFailed: boolean }) => {
   const [notificationEnabled, setNotificationEnabled] = useState(true);
   const [boardPublic, setBoardPublic] = useState(false);
+  const [visibility, setVisibility] = useState<SentPraiseVisibility>("ALL");
 
   return (
     <SettingsSection
@@ -40,6 +44,14 @@ const ServiceSettingsPreview = ({ saveFailed }: { saveFailed: boolean }) => {
             label={SETTING_LABELS.boardPublic}
             checked={boardPublic}
             onCheckedChange={setBoardPublic}
+          />
+        </li>
+        <li>
+          <SettingSegmentRow
+            label={SETTING_LABELS.sentPraiseVisibility}
+            options={SENT_PRAISE_VISIBILITY_OPTIONS}
+            value={visibility}
+            onValueChange={setVisibility}
           />
         </li>
       </ul>
