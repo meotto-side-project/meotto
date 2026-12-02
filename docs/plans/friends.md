@@ -2,7 +2,7 @@
 
 - Spec: docs/specs/friends.md
 - F-ID: F-50 ~ F-54
-- 상태: draft
+- 상태: approved
 - 선행 Plan: `auth-onboarding`(F-03, Member) 하드 / `mypage-settings`(F-42, F-43) 소프트 / `my-board`(stamp 도메인, 미작성) 하드(범위 축소로 회피) / `send-stamp`(F-21~F-24, 미작성) 하드(가정으로 진행)
 - Linear 상위 이슈: (미연동)
 
