@@ -1,0 +1,35 @@
+package com.meotto.api.domain.friend.presentation;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.meotto.api.domain.friend.application.service.FriendService;
+import com.meotto.api.domain.friend.presentation.request.AddFriendRequest;
+
+import io.swagger.v3.oas.annotations.Operation;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+
+@RestController
+@RequestMapping("/api/friends")
+@RequiredArgsConstructor
+@Validated
+public class FriendController {
+
+	private final FriendService friendService;
+
+	@Operation(summary = "친구 추가")
+	@PostMapping
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	public void addFriend(
+		@Valid
+		@RequestBody
+		AddFriendRequest request) {
+		friendService.addFriend(request);
+	}
+}
