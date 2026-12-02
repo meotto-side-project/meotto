@@ -1,5 +1,6 @@
 package com.meotto.api.domain.member.domain.repository;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -22,4 +23,13 @@ public interface MemberRepository extends JpaRepository<MemberEntity, Long> {
 		OAuthProvider provider,
 		@Param("providerId")
 		String providerId);
+
+	@Query("SELECT m FROM MemberEntity m WHERE m.deletedAt IS NULL AND m.id <> :excludeMemberId "
+		+ "AND (LOWER(m.nickname) LIKE LOWER(CONCAT('%', :query, '%')) "
+		+ "OR LOWER(m.handle) LIKE LOWER(CONCAT('%', :query, '%')))")
+	List<MemberEntity> searchByNicknameOrHandle(
+		@Param("query")
+		String query,
+		@Param("excludeMemberId")
+		Long excludeMemberId);
 }

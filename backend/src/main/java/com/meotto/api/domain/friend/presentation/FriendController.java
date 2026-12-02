@@ -1,15 +1,20 @@
 package com.meotto.api.domain.friend.presentation;
 
+import java.util.List;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.meotto.api.domain.friend.application.service.FriendService;
 import com.meotto.api.domain.friend.presentation.request.AddFriendRequest;
+import com.meotto.api.domain.friend.presentation.response.FriendSearchResponse;
 
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
@@ -22,6 +27,17 @@ import lombok.RequiredArgsConstructor;
 public class FriendController {
 
 	private final FriendService friendService;
+
+	@Operation(summary = "친구 검색")
+	@GetMapping("/search")
+	public List<FriendSearchResponse> searchFriends(
+		@RequestParam(defaultValue = "")
+		String query) {
+		return friendService.search(query)
+			.stream()
+			.map(FriendSearchResponse::from)
+			.toList();
+	}
 
 	@Operation(summary = "친구 추가")
 	@PostMapping
