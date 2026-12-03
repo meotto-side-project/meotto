@@ -126,6 +126,7 @@ export default function AppWebView({
       onLoadEnd={handleLoadEnd}
       sharedCookiesEnabled
       thirdPartyCookiesEnabled
+      webviewDebuggingEnabled={__DEV__}
     />
   );
 }
