@@ -73,6 +73,9 @@ public class SecurityConfig {
 				.requestMatchers(HttpMethod.DELETE, "/api/members/me").authenticated()
 				.requestMatchers(HttpMethod.GET, "/api/members/me/share-link").authenticated()
 				.requestMatchers(HttpMethod.GET, "/api/share-links/*").permitAll()
+				.requestMatchers(HttpMethod.GET, "/api/friends/search").authenticated()
+				.requestMatchers(HttpMethod.GET, "/api/friends").authenticated()
+				.requestMatchers(HttpMethod.POST, "/api/friends").authenticated()
 
 				// Admin
 				.requestMatchers("/admin/**").hasRole("ADMIN")

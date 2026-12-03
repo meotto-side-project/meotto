@@ -2,9 +2,9 @@
 
 - Spec: docs/specs/friends.md
 - F-ID: F-50 ~ F-54
-- 상태: draft
+- 상태: approved
 - 선행 Plan: `auth-onboarding`(F-03, Member) 하드 / `mypage-settings`(F-42, F-43) 소프트 / `my-board`(stamp 도메인, 미작성) 하드(범위 축소로 회피) / `send-stamp`(F-21~F-24, 미작성) 하드(가정으로 진행)
-- Linear 상위 이슈: (미연동)
+- Linear 상위 이슈: FE MEO-98, BE MEO-99
 
 ## 선행 Plan과 가정
 
@@ -83,17 +83,17 @@
 
 | ID | 제목 | 영역 | F-ID / AC | 수정 경로 | 선행 | 검증 방법 | Linear |
 |---|---|---|---|---|---|---|---|
-| T-F50-00 | 웹 공통 준비: friend 쿼리 키·엔드포인트 상수, Zod 스키마, Friend 탭 틀 | FE-web | F-50~F-54 | frontend/apps/web/src/components/features/friends/** | T-F01-00(auth-onboarding), 계약 C-2 확정 | cd frontend && pnpm lint && pnpm check-types | |
-| T-F50-01 | 친구 검색 API(C-1) | BE | F-50 | backend/src/main/java/com/meotto/api/domain/friend/** | T-F51-01, 계약 C-1 확정 | cd backend && ./gradlew spotlessCheck checkstyleMain test | |
-| T-F50-02 | 친구 검색 화면(입력, 결과 목록, 추천 친구 없음) | FE-web | F-50 | frontend/apps/web/src/components/features/friends/** | T-F50-00, 계약 C-1 확정 | cd frontend && pnpm lint && pnpm check-types. 수동 확인: MSW 목 | |
-| T-F51-01 | 친구 관계 Entity·Repository와 친구 추가 API(C-2) (스키마 승인 필요) | BE | F-51 | backend/src/main/java/com/meotto/api/domain/friend/** | 데이터 모델 승인 | cd backend && ./gradlew spotlessCheck checkstyleMain test | |
-| T-F51-02 | 친구 추가 버튼(검색 결과 행·칭찬판 공용 컴포넌트) | FE-web | F-51 AC | frontend/apps/web/src/components/features/friends/** | T-F50-00, 계약 C-2 확정 | cd frontend && pnpm lint && pnpm check-types. 수동 확인: MSW 목 | |
-| T-F52-01 | 친구 목록 API(C-3) | BE | F-52 | backend/src/main/java/com/meotto/api/domain/friend/** | T-F51-01, 계약 C-3 확정 | cd backend && ./gradlew spotlessCheck checkstyleMain test | |
-| T-F52-02 | 친구 목록 화면(사진·이름·`@아이디`, 토마토 수 배지 제외) | FE-web | F-52 AC | frontend/apps/web/src/components/features/friends/** | T-F50-00, 계약 C-3 확정 | cd frontend && pnpm lint && pnpm check-types. 수동 확인: MSW 목 | |
-| T-F53-01 | 친구 단일 프로필 조회 API(C-4) | BE | F-53 | backend/src/main/java/com/meotto/api/domain/friend/** | T-F51-01, 계약 C-4 확정 | cd backend && ./gradlew spotlessCheck checkstyleMain test | |
-| T-F53-02 | 친구 칭찬판 최소 shell 화면(헤더 + 상태별 버튼) | FE-web | F-53 AC | frontend/apps/web/src/components/features/friends/** | T-F50-00, T-F51-02, 계약 C-4 확정 | cd frontend && pnpm lint && pnpm check-types. 수동 확인: MSW 목 | |
-| T-F54-01 | 친구 칭찬판에서 도장찍기 진입(친구 선택 생략) | FE-web | F-54 AC | frontend/apps/web/src/components/features/friends/** | T-F53-02, 가정: `send-stamp` 메시지 작성 라우트(받는 사람 프리셋 진입 방식은 `send-stamp` Plan이 정하면 재검증) | 수동 확인: 가정 라우트로 진입 흐름만 (실제 송금은 `send-stamp` 완성 후) | |
-| T-F50-99 | 실서버 연동 확인 | FE-web | F-50~F-54 | - | T-F50-01, T-F51-01, T-F52-01, T-F53-01 | 수동 확인: `NEXT_PUBLIC_API_MOCKING` 끄고 검색·추가·목록·칭찬판 흐름. 목으로만 본 AC는 "실서버 연동 미검증" | |
+| T-F50-00 | 웹 공통 준비: friend 쿼리 키·엔드포인트 상수, Zod 스키마, Friend 탭 틀 | FE-web | F-50~F-54 | frontend/apps/web/src/components/features/friends/** | T-F01-00(auth-onboarding), 계약 C-2 확정 | cd frontend && pnpm lint && pnpm check-types | MEO-100 |
+| T-F50-01 | 친구 검색 API(C-1) | BE | F-50 | backend/src/main/java/com/meotto/api/domain/friend/** | T-F51-01, 계약 C-1 확정 | cd backend && ./gradlew spotlessCheck checkstyleMain test | MEO-102 |
+| T-F50-02 | 친구 검색 화면(입력, 결과 목록, 추천 친구 없음) | FE-web | F-50 | frontend/apps/web/src/components/features/friends/** | T-F50-00, 계약 C-1 확정 | cd frontend && pnpm lint && pnpm check-types. 수동 확인: MSW 목 | MEO-105 |
+| T-F51-01 | 친구 관계 Entity·Repository와 친구 추가 API(C-2) (스키마 승인 필요) | BE | F-51 | backend/src/main/java/com/meotto/api/domain/friend/** | 데이터 모델 승인 | cd backend && ./gradlew spotlessCheck checkstyleMain test | MEO-101 |
+| T-F51-02 | 친구 추가 버튼(검색 결과 행·칭찬판 공용 컴포넌트) | FE-web | F-51 AC | frontend/apps/web/src/components/features/friends/** | T-F50-00, 계약 C-2 확정 | cd frontend && pnpm lint && pnpm check-types. 수동 확인: MSW 목 | MEO-106 |
+| T-F52-01 | 친구 목록 API(C-3) | BE | F-52 | backend/src/main/java/com/meotto/api/domain/friend/** | T-F51-01, 계약 C-3 확정 | cd backend && ./gradlew spotlessCheck checkstyleMain test | MEO-103 |
+| T-F52-02 | 친구 목록 화면(사진·이름·`@아이디`, 토마토 수 배지 제외) | FE-web | F-52 AC | frontend/apps/web/src/components/features/friends/** | T-F50-00, 계약 C-3 확정 | cd frontend && pnpm lint && pnpm check-types. 수동 확인: MSW 목 | MEO-107 |
+| T-F53-01 | 친구 단일 프로필 조회 API(C-4) | BE | F-53 | backend/src/main/java/com/meotto/api/domain/friend/** | T-F51-01, 계약 C-4 확정 | cd backend && ./gradlew spotlessCheck checkstyleMain test | MEO-104 |
+| T-F53-02 | 친구 칭찬판 최소 shell 화면(헤더 + 상태별 버튼) | FE-web | F-53 AC | frontend/apps/web/src/components/features/friends/** | T-F50-00, T-F51-02, 계약 C-4 확정 | cd frontend && pnpm lint && pnpm check-types. 수동 확인: MSW 목 | MEO-108 |
+| T-F54-01 | 친구 칭찬판에서 도장찍기 진입(친구 선택 생략) | FE-web | F-54 AC | frontend/apps/web/src/components/features/friends/** | T-F53-02, 가정: `send-stamp` 메시지 작성 라우트(받는 사람 프리셋 진입 방식은 `send-stamp` Plan이 정하면 재검증) | 수동 확인: 가정 라우트로 진입 흐름만 (실제 송금은 `send-stamp` 완성 후) | MEO-109 |
+| T-F50-99 | 실서버 연동 확인 | FE-web | F-50~F-54 | - | T-F50-01, T-F51-01, T-F52-01, T-F53-01 | 수동 확인: `NEXT_PUBLIC_API_MOCKING` 끄고 검색·추가·목록·칭찬판 흐름. 목으로만 본 AC는 "실서버 연동 미검증" | MEO-110 |
 
 AC 연결: "친구 목록 항목 탭 시 친구 칭찬판 이동" → T-F52-02, T-F53-02. "친구 추가 후 버튼이 `친구`로 바뀜"·"양방향" → T-F51-01, T-F51-02. "토마토 보내기 탭 시 F-21 이동" → T-F54-01. "MVP 추천 없음" → T-F50-02. "검색은 닉네임·`@아이디` 대상"·"검색 결과에 본인 제외" → T-F50-01, T-F50-02. "친구 목록 최근 추가순 정렬" → T-F52-01, T-F52-02. "제한된 칭찬판은 F-53 설명 항목까지만" → my-board/stamp Plan에서 구현(이 Plan은 F-53 최소 shell만이라 Task 연결 없음, 위 "보류 질문" 참고). 연결되지 않은 AC 없음.
 

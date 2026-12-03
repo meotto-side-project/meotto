@@ -10,15 +10,16 @@ import {
 
 import { apiUrl } from "../apiUrl";
 
+// 가입 프로필 화면(auth)도 이 GET /me 응답을 쓰므로 가입 직후 회원을 기본값으로 둔다.
 const initialMe = (): MemberResponse => ({
   id: 1,
-  nickname: "멋토",
-  handle: "meotto",
+  nickname: "토마토",
+  handle: null,
   profileImageUrl: null,
   notificationEnabled: true,
   boardPublic: true,
   sentPraiseVisibility: "ALL",
-  profileCompleted: true,
+  profileCompleted: false,
 });
 
 let me = initialMe();
