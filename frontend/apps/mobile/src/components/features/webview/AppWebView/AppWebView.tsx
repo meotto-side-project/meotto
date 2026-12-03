@@ -20,6 +20,8 @@ import {
   getPathname,
   isSameOrigin,
 } from "@/components/features/webview/utils/url";
+import WebViewError from "@/components/features/webview/WebViewError/WebViewError";
+import WebViewLoading from "@/components/features/webview/WebViewLoading/WebViewLoading";
 import { saveLoggedIn, saveOnboardingSeen } from "@/lib/storage/flags";
 
 type AppWebViewProps = {
@@ -96,6 +98,7 @@ export default function AppWebView({
     );
   };
 
+  // 실패해도 onLoadEnd가 불리므로 스플래시는 그대로 한 번 숨겨진다.
   const handleLoadEnd = () => {
     if (firstLoadEndedRef.current) {
       return;
@@ -103,6 +106,15 @@ export default function AppWebView({
     firstLoadEndedRef.current = true;
     onFirstLoadEnd();
   };
+
+  // reload는 라이브러리 상태를 LOADING으로 바꾸고, 다시 실패하면 renderError가 다시 그려진다.
+  const handleRetry = () => {
+    webViewRef.current?.reload();
+  };
+
+  const renderError = () => <WebViewError onRetry={handleRetry} />;
+
+  const renderLoading = () => <WebViewLoading />;
 
   return (
     // 기본 제네릭(undefined)이면 TS 6에서 props가 never가 된다.
@@ -116,6 +128,8 @@ export default function AppWebView({
       onMessage={handleMessage}
       onLoad={handleLoad}
       onLoadEnd={handleLoadEnd}
+      renderError={renderError}
+      renderLoading={renderLoading}
       sharedCookiesEnabled
       thirdPartyCookiesEnabled
     />

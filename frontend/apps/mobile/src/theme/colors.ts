@@ -1,0 +1,22 @@
+// 값의 기준은 docs/specs/design-system.md 색상 표 (웹 globals.css @theme과 같다).
+export const colors = {
+  white: "#ffffff",
+  black: "#000000",
+  sky: "#04b5eb",
+  tomato: "#ee2615",
+  green: "#3b8301",
+  darkRed: "#b12729",
+  beige: "#dad5d2",
+  gray50: "#f3f3fa",
+  gray100: "#e5e5e9",
+  gray200: "#cfcfd6",
+  gray300: "#b7b7bb",
+  gray500: "#6c6c6c",
+  gray700: "#343434",
+  gray800: "#272727",
+  gray900: "#0f1013",
+  logoRed: "#e8392a",
+  kakao: "#fee500",
+  naver: "#02c75a",
+  danger: "#fe0000",
+} as const;
