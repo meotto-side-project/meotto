@@ -20,7 +20,11 @@ import {
   getPathname,
   isSameOrigin,
 } from "@/components/features/webview/utils/url";
-import { saveLoggedIn, saveOnboardingSeen } from "@/lib/storage/flags";
+import {
+  clearLoggedIn,
+  saveLoggedIn,
+  saveOnboardingSeen,
+} from "@/lib/storage/flags";
 
 type AppWebViewProps = {
   origin: string;
@@ -78,6 +82,10 @@ export default function AppWebView({
       case BRIDGE_MESSAGE_TYPE.authLoginSuccess:
         loggedInRef.current = true;
         void saveLoggedIn();
+        break;
+      case BRIDGE_MESSAGE_TYPE.authLogout:
+        loggedInRef.current = false;
+        void clearLoggedIn();
         break;
     }
   };

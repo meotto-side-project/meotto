@@ -29,6 +29,14 @@ async function writeFlag(key: string): Promise<void> {
   }
 }
 
+async function deleteFlag(key: string): Promise<void> {
+  try {
+    await SecureStore.deleteItemAsync(key);
+  } catch {
+    return;
+  }
+}
+
 export async function readStartFlags(): Promise<StartFlags> {
   const [loggedIn, onboardingSeen] = await Promise.all([
     readFlag(FLAG_KEY.loggedIn),
@@ -39,6 +47,10 @@ export async function readStartFlags(): Promise<StartFlags> {
 
 export function saveLoggedIn(): Promise<void> {
   return writeFlag(FLAG_KEY.loggedIn);
+}
+
+export function clearLoggedIn(): Promise<void> {
+  return deleteFlag(FLAG_KEY.loggedIn);
 }
 
 export function saveOnboardingSeen(): Promise<void> {
