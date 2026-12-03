@@ -87,6 +87,7 @@
 |---|---|---|---|---|---|---|---|
 | T-F01-00 | 웹 공통 준비: API 클라이언트, `{name,message}` 에러 파서, 인증 쿼리 키·엔드포인트 상수, auth Zod 스키마 | FE-web | F-01~F-04 | frontend/apps/web/src/lib/**, frontend/apps/web/src/components/features/auth/constants/**, frontend/apps/web/src/components/features/auth/schemas/** | 계약 C-2 확정 | cd frontend && pnpm lint && pnpm check-types | MEO-44 |
 | T-F01-01 | 네이티브 스플래시와 시작 분기(온보딩 또는 홈) | FE-mobile | F-01 | frontend/apps/mobile/** | - (로그인 플래그 방식은 MEO-54에서 확정, 분기 조건은 MEO-45에서 확정) | 수동 확인: 시뮬레이터. cd frontend && pnpm lint && pnpm check-types | MEO-45 |
+| T-F01-02 | 웹뷰 첫 로드 실패 시 네이티브 에러 화면과 다시 시도 (문구는 디자이너 확인 전 임시) | FE-mobile | F-01 | frontend/apps/mobile/src/** | T-F01-01 | cd frontend && pnpm lint && pnpm check-types. 수동 확인: 비행기 모드로 실행 | MEO-97 |
 | T-F01-98 | MSW 구성: 별도 구현 없음. `msw` 설치와 `NEXT_PUBLIC_API_MOCKING` 구성은 MEO-38(PR #25)에서 한다 | FE-web | - | - | T-F01-00 | MEO-38 머지로 대체. 인증 API 핸들러(`handlers/auth.ts`)는 각 FE Task가 계약 표 기준으로 만든다 | MEO-38 (연결) |
 | T-F02-01 | 온보딩 3장 슬라이드(인디케이터, 카피, 마지막 장 `멋토 시작하기`) | FE-web | F-02 AC1 | frontend/apps/web/src/app/onboarding/**, frontend/apps/web/src/components/features/onboarding/**, frontend/apps/web/public/images/onboarding/** | T-F01-00 | cd frontend && pnpm lint && pnpm check-types && pnpm test. AC는 컴포넌트 테스트(`OnboardingCarousel.test.tsx`) | MEO-50 |
 | T-F03-01 | `Member` Entity·Repository·마이그레이션 (스키마 승인 필요) | BE | F-03 | backend/src/main/java/com/meotto/api/domain/member/** | 데이터 모델 승인 | cd backend && ./gradlew spotlessCheck checkstyleMain test | MEO-46 |
