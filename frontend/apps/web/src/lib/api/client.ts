@@ -1,3 +1,6 @@
+import { notifyNativeLogout } from "@/lib/bridge/notifyNativeLogout";
+
+import { AUTH_PATHS, NO_REISSUE_PATHS } from "./authPaths";
 import { networkError, parseError } from "./parseError";
 
 type RequestOptions = {
@@ -5,24 +8,27 @@ type RequestOptions = {
   headers?: HeadersInit;
 };
 
+type ReissueResult = "reissued" | "session-ended";
+
+let pendingReissue: Promise<ReissueResult> | null = null;
+
 function getBaseUrl(): string {
   return process.env.NEXT_PUBLIC_API_URL ?? "";
 }
 
-async function request<T>(
+async function send(
   method: string,
   path: string,
-  body?: unknown,
-  options: RequestOptions = {},
-): Promise<T> {
+  body: unknown,
+  options: RequestOptions,
+): Promise<Response> {
   const headers = new Headers(options.headers);
   if (body !== undefined) {
     headers.set("Content-Type", "application/json");
   }
 
-  let response: Response;
   try {
-    response = await fetch(`${getBaseUrl()}${path}`, {
+    return await fetch(`${getBaseUrl()}${path}`, {
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
@@ -34,6 +40,70 @@ async function request<T>(
       throw error;
     }
     throw networkError();
+  }
+}
+
+async function reissue(): Promise<ReissueResult> {
+  const response = await send("POST", AUTH_PATHS.reissue, undefined, {});
+  if (response.ok) {
+    return "reissued";
+  }
+  const error = await parseError(response);
+  if (error.status >= 400 && error.status < 500) {
+    notifyNativeLogout();
+    return "session-ended";
+  }
+  throw error;
+}
+
+// 동시에 401을 받은 요청들이 재발급을 한 번만 하도록 진행 중인 재발급을 공유한다.
+function reissueOnce(): Promise<ReissueResult> {
+  pendingReissue ??= reissue().finally(() => {
+    pendingReissue = null;
+  });
+  return pendingReissue;
+}
+
+// 공유 재발급은 한 호출자의 취소로 끊으면 안 되므로, 기다리는 쪽만 취소에 반응한다.
+function waitUnlessAborted<T>(
+  promise: Promise<T>,
+  signal?: AbortSignal,
+): Promise<T> {
+  if (!signal) {
+    return promise;
+  }
+  if (signal.aborted) {
+    return Promise.reject(signal.reason);
+  }
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = () => reject(signal.reason);
+    signal.addEventListener("abort", onAbort, { once: true });
+    promise
+      .then(resolve, reject)
+      .finally(() => signal.removeEventListener("abort", onAbort));
+  });
+}
+
+function canReissue(path: string): boolean {
+  const [pathname = path] = path.split("?");
+  return !NO_REISSUE_PATHS.has(pathname);
+}
+
+async function request<T>(
+  method: string,
+  path: string,
+  body?: unknown,
+  options: RequestOptions = {},
+): Promise<T> {
+  let response = await send(method, path, body, options);
+
+  if (response.status === 401 && canReissue(path)) {
+    const unauthorized = await parseError(response, options.signal);
+    const result = await waitUnlessAborted(reissueOnce(), options.signal);
+    if (result === "session-ended") {
+      throw unauthorized;
+    }
+    response = await send(method, path, body, options);
   }
 
   if (!response.ok) {
