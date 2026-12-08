@@ -55,10 +55,45 @@ const doneDialog = () =>
 const clickButton = (name: string) =>
   userEvent.click(screen.getByRole("button", { name }));
 
+const AUTH_LOGOUT_MESSAGE = JSON.stringify({ type: "AUTH_LOGOUT" });
+const postMessage = vi.fn();
+
 beforeEach(() => {
   replace.mockClear();
+  postMessage.mockClear();
+  window.ReactNativeWebView = { postMessage };
   withdrawRequests = 0;
   useWithdrawResponse(() => new HttpResponse(null, { status: 204 }));
+});
+
+afterEach(() => {
+  delete window.ReactNativeWebView;
+});
+
+test("탈퇴가 성공하면 앱에 AUTH_LOGOUT을 보낸다", async () => {
+  renderFlow();
+  await openConfirm();
+
+  await clickButton(WITHDRAW_MESSAGES.submit);
+  await screen.findByRole("dialog", { name: WITHDRAW_MESSAGES.doneTitle });
+
+  expect(postMessage).toHaveBeenCalledExactlyOnceWith(AUTH_LOGOUT_MESSAGE);
+});
+
+test("탈퇴 요청이 서버 오류로 실패하면 AUTH_LOGOUT을 보내지 않는다", async () => {
+  useWithdrawResponse(() =>
+    HttpResponse.json(
+      { name: "INTERNAL_SERVER_ERROR", message: "서버 메시지" },
+      { status: 500 },
+    ),
+  );
+  renderFlow();
+  await openConfirm();
+
+  await clickButton(WITHDRAW_MESSAGES.submit);
+  await waitFor(() => expect(confirmDialog()).not.toBeInTheDocument());
+
+  expect(postMessage).not.toHaveBeenCalled();
 });
 
 test("회원탈퇴를 누르면 확인 팝업 문구와 취소·탈퇴하기 버튼을 보여준다", async () => {

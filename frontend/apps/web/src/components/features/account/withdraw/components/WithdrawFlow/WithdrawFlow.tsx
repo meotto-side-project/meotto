@@ -7,6 +7,7 @@ import { type ComponentProps, useState } from "react";
 import Button from "@/components/ui/Button/Button";
 import Toast from "@/components/ui/Toast/Toast";
 import { useToast } from "@/components/ui/Toast/useToast";
+import { notifyNativeLogout } from "@/lib/bridge/notifyNativeLogout";
 import cn from "@/lib/helpers/cn";
 
 import { WITHDRAW_MESSAGES } from "../../constants/messages";
@@ -37,6 +38,7 @@ const WithdrawFlow = ({ className, ...props }: WithdrawFlowProps) => {
     if (isPending) return;
     mutate(undefined, {
       onSuccess: () => {
+        notifyNativeLogout();
         queryClient.clear();
         setStep("done");
       },
