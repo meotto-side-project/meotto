@@ -31,6 +31,47 @@ const DUPLICATED_HANDLE = "meotto";
 const errorResponse = (name: string, message: string, status: number) =>
   HttpResponse.json({ name, message }, { status });
 
+const REFRESH_TOKEN_COOKIE = "refresh_token";
+
+// 목 환경에는 실제 HttpOnly 쿠키가 없어 쿠키가 없으면 204로 두고, 에러는 약속된 쿠키 값으로 재현한다.
+const REISSUE_FAILURES = new Map<
+  string,
+  { name: string; message: string; status: number }
+>([
+  [
+    "not-found",
+    {
+      name: AUTH_ERROR_NAMES.refreshTokenNotFound,
+      message: "리프레시 토큰을 찾을 수 없습니다.",
+      status: 401,
+    },
+  ],
+  [
+    "invalid",
+    {
+      name: AUTH_ERROR_NAMES.invalidRefreshToken,
+      message: "유효하지 않은 리프레시 토큰입니다.",
+      status: 401,
+    },
+  ],
+  [
+    "missing",
+    {
+      name: AUTH_ERROR_NAMES.missingCookie,
+      message: "쿠키가 없습니다.",
+      status: 400,
+    },
+  ],
+  [
+    "withdrawn",
+    {
+      name: AUTH_ERROR_NAMES.memberNotFound,
+      message: "회원을 찾을 수 없습니다.",
+      status: 404,
+    },
+  ],
+]);
+
 const stringField = (body: unknown, key: string) =>
   typeof body === "object" &&
   body !== null &&
@@ -50,6 +91,12 @@ export const authHandlers = [
       ? loginSuccess()
       : invalidToken(AUTH_ERROR_NAMES.invalidAppleToken),
   ),
+  http.post(apiUrl(AUTH_ENDPOINTS.reissue), ({ cookies }) => {
+    const failure = REISSUE_FAILURES.get(cookies[REFRESH_TOKEN_COOKIE] ?? "");
+    return failure
+      ? errorResponse(failure.name, failure.message, failure.status)
+      : new HttpResponse(null, { status: 204 });
+  }),
   http.get(apiUrl(AUTH_ENDPOINTS.handleSuggestion), () =>
     HttpResponse.json({ handle: "tomato_1234" }),
   ),

@@ -5,7 +5,9 @@ declare global {
 }
 
 export type NativeBridgeMessage =
-  { type: "AUTH_LOGIN_SUCCESS" } | { type: "PICK_PROFILE_IMAGE" };
+  | { type: "AUTH_LOGIN_SUCCESS" }
+  | { type: "AUTH_LOGOUT" }
+  | { type: "PICK_PROFILE_IMAGE" };
 
 export function postToNative(message: NativeBridgeMessage): void {
   if (typeof window === "undefined") {
