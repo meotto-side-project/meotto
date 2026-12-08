@@ -82,7 +82,10 @@ async function resetFlagsIfReinstalled(): Promise<void> {
     deleteFlag(FLAG_KEY.loggedIn),
     deleteFlag(FLAG_KEY.onboardingSeen),
   ]);
-  writeInstallMarker();
+  // 파일 없이 기록 키만 남으면 다음 실행마다 재설치로 판단하므로, 첫 업데이트와 같은 상태로 되돌린다.
+  if (!writeInstallMarker()) {
+    await deleteFlag(FLAG_KEY.installMarked);
+  }
 }
 
 let installCheck: Promise<void> | null = null;
