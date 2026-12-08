@@ -25,6 +25,13 @@
 - `보낸 칭찬 공개`(F-43)의 적용 범위를 Spec 문구 그대로 확정한다: 설정은 **"상대(받는 사람)의 친구들"에게만** 적용된다. 받는 사람 본인, 받는 사람과 친구가 아닌 회원, 비회원(공유 링크)에게는 이 설정과 무관하게 **항상 전체 공개**다.
 - 칭찬판 공유 링크(C-6)의 경로 형식을 확정한다: `https://meotto.io.kr/s/{token}`. `auth-onboarding` C-4(`GET /api/share-links/{token}`)와 같은 토큰을 재사용한다. 토큰 무효·만료 처리도 확정됨(만료 없음, 재발급 없음, 회원 탈퇴 시에만 무효) — `auth-onboarding` Plan "결정 사항" 참고.
 - 프로필 사진 선택은 네이티브 사진 선택(앨범)으로 확정한다(카메라 촬영은 Figma에 없음). 가입 프로필 설정 화면(`auth-onboarding` T-F03-06)과 프로필 변경 시트가 같은 브리지(`T-F40-04`)를 쓴다. 브리지 계약은 `auth-onboarding`의 "웹뷰 브리지 메시지 계약" 표로 확정했다(앱은 사진만 고르고 업로드는 웹이 한다).
+- 프로필 변경 시트 구현 결정(MEO-74, 2026-12-08):
+  - 웹의 사진 선택 코드(브리지 요청·응답 처리 훅, base64→파일 변환, C-3 업로드)는 가입 프로필 설정 화면과 프로필 변경 시트가 함께 쓰도록 `frontend/apps/web/src/lib/profileImage/`에 둔다. feature끼리 직접 import하지 않는 규칙 때문에 `features/auth`에서 옮겼다.
+  - 내 프로필 영역은 Spec대로 이름 + `@아이디` 두 줄(Figma 11/02는 한 줄). 사진이 없으면 회색 원 + 흰 토마토 실루엣 기본 이미지(공용 `Avatar`의 `fallback="tomato"`, 가입 화면은 기본값 `person` 유지).
+  - 프로필 변경 시트는 `AccountSheet`를 제목(`프로필 변경`)과 뒤로가기 옵션으로 재사용한다. 뒤로가기가 있으면 X 버튼은 숨긴다(Figma 11/02).
+  - `저장`은 C-2에 바뀐 필드만 보낸다. 바뀐 값이 없거나 이름 규칙 위반, 사진 업로드 중, 저장 중이면 비활성. 성공 시 `accountQueryKeys.me()`를 갱신하고 시트를 닫는다. 오류 문구는 가입 프로필 설정 화면과 같다.
+  - MSW의 `GET /api/members/me`는 메모리 상태(`src/mocks/data/memberState.ts`)를 돌려준다. 가입 완료와 C-2 성공이 이 상태를 바꾸고, 테스트는 매번 초기화한다.
+  - 시트 전체 조립(계정관리 시트에 섹션 배치, My `⋯` 연결)은 MEO-114에서 한다. 이 작업은 Storybook으로만 붙여 확인한다.
 - 화면 라벨은 `닉네임`이 아니라 `이름`이다(서버 필드는 `nickname`). `@아이디` 표기는 계정관리 시트의 내 정보처럼 아이디를 보여주는 곳에만 붙인다.
 
 ## 기술 설계
@@ -71,7 +78,7 @@
 
 ## 테스트 전략
 - BE: `MemberProfileService`, `MemberSettingsService` 단위 테스트. F-42·F-43 우선순위 조합(F-42 Off가 F-43보다 우선)은 마스킹 서비스(`T-F43-02`)에서 조합 테스트로 덮는다
-- FE: 컴포넌트·E2E 도구 미설치로 자동 검증은 미검증. 탈퇴 팝업 흐름, 세그먼트 단일 선택은 도구 설치 후 스토리 play 함수로 덮는다
+- FE: 컴포넌트·훅·목 핸들러는 Vitest + React Testing Library로 덮는다(스토리 play 테스트는 쓰지 않는다). 핵심 여정 E2E는 Playwright. 프로필 변경 시트는 이름 규칙, 바뀐 필드만 전송, 사진 브리지 응답(목 메시지)→업로드→미리보기, 권한 거부·업로드 실패 토스트를 테스트한다
 - 사람이 확인할 AC: 프로필 사진 업로드, 공유 시트·클립보드
 
 ## Tasks
@@ -80,7 +87,7 @@
 | T-F40-00 | 웹 공통 준비: member·settings 쿼리 키·엔드포인트 상수, Zod 스키마, 계정관리 바텀시트 틀 | FE-web | F-40~F-45 | frontend/apps/web/src/components/features/account/** | T-F01-00, 계약 C-1 확정 | cd frontend && pnpm lint && pnpm check-types | MEO-66 |
 | T-F40-01 | 내 정보 조회 API(C-1) | BE | F-40 | backend/src/main/java/com/meotto/api/domain/member/** | T-F03-01(auth-onboarding), 계약 C-1 확정 | cd backend && ./gradlew spotlessCheck checkstyleMain test | MEO-67 |
 | T-F40-02 | 프로필 변경 API(C-2)와 사진 업로드(C-3) | BE | F-40 AC4 | backend/src/main/java/com/meotto/api/domain/member/**, backend/src/main/java/com/meotto/api/global/infrastructure/file/** | T-F40-01, 계약 C-2·C-3 확정 | cd backend && ./gradlew spotlessCheck checkstyleMain test | MEO-73 |
-| T-F40-03 | 내 프로필 영역과 프로필 변경 시트 | FE-web | F-40 AC4 | frontend/apps/web/src/components/features/account/** | T-F40-00, T-F01-98, 계약 C-2·C-3 확정 / 사진 선택 브리지 계약 확정(앱 쪽 구현은 `T-F40-04`, 그 전에는 브리지 응답을 목으로 대체) | cd frontend && pnpm lint && pnpm check-types. 수동 확인: MSW 목 | MEO-74 |
+| T-F40-03 | 내 프로필 영역과 프로필 변경 시트 | FE-web | F-40 AC4 | frontend/apps/web/src/components/features/account/**, frontend/apps/web/src/lib/profileImage/**(가입 화면과 공유), frontend/apps/web/src/components/ui/Avatar/**, frontend/apps/web/src/mocks/** | T-F40-00, T-F01-98, 계약 C-2·C-3 확정 / 사진 선택 브리지 계약 확정(앱 쪽 구현은 `T-F40-04`, 그 전에는 브리지 응답을 목으로 대체) | cd frontend && pnpm lint && pnpm check-types. 수동 확인: MSW 목 | MEO-74 |
 | T-F40-04 | 사진 선택 권한·브리지(네이티브 앨범, 가입 프로필 설정 화면과 프로필 변경 시트가 공유) | FE-mobile | F-40, auth-onboarding F-03 | frontend/apps/mobile/src/** | 브리지 계약 확정(`auth-onboarding` 브리지 표) | 수동 확인: 실기기 | MEO-68 |
 | T-F41-01 | 공유 링크 발급 API(C-6) | BE | F-41 | backend/src/main/java/com/meotto/api/domain/sharelink/** | T-F04-01(auth-onboarding), 계약 C-6 확정 | cd backend && ./gradlew spotlessCheck checkstyleMain test | MEO-69 |
 | T-F41-02 | 칭찬판 공유 영역(QR, 링크 복사, SNS 아이콘) | FE-web | F-41 | frontend/apps/web/src/components/features/account/share/** | T-F40-00, T-F01-98, 계약 C-6 확정 / 보류: SNS 아이콘 구성 | cd frontend && pnpm lint && pnpm check-types. 수동 확인: MSW 목 | MEO-75 |
