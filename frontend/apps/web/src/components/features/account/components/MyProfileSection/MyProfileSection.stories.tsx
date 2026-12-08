@@ -18,8 +18,8 @@ import MyProfileSection from "./MyProfileSection";
 // Storybook에는 MSW 애드온이 없어, 앱과 같은 핸들러 목록(src/mocks/handlers.ts)으로 브라우저 워커를 직접 켠다.
 let workerReady: Promise<unknown> | undefined;
 
-const MOCK_UPLOADED_IMAGE =
-  "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><rect width='300' height='300' fill='%23ee2615'/><circle cx='150' cy='150' r='80' fill='%233b8301'/></svg>";
+// 사용자가 올린 사진 대신 저장소에 있는 온보딩 일러스트를 샘플 사진으로 쓴다.
+const MOCK_UPLOADED_IMAGE = "/images/onboarding/onboarding-2.svg";
 
 const startMockApi = async (member: Partial<MockMember>) => {
   const { worker } = await import("@/mocks/browser");
@@ -29,7 +29,7 @@ const startMockApi = async (member: Partial<MockMember>) => {
     serviceWorker: { url: "./mockServiceWorker.js" },
   });
   await workerReady;
-  // 업로드 목이 주는 기본 URL은 실제로 열리지 않는 도메인이라 스토리에서는 미리보기가 보이는 data URL로 바꾼다.
+  // 업로드 목이 주는 기본 URL은 실제로 열리지 않는 도메인이라 스토리에서는 미리보기가 보이는 샘플 이미지로 바꾼다.
   // resetHandlers에 핸들러를 넘기면 기본 목록 전체가 그것으로 바뀌므로, 초기화 후 use로 덧붙인다.
   worker.resetHandlers();
   worker.use(
