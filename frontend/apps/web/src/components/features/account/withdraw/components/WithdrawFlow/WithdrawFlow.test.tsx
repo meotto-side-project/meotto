@@ -118,9 +118,20 @@ test("탈퇴하기를 누르면 DELETE 요청 후 완료 팝업을 보여준다"
   expect(replace).not.toHaveBeenCalled();
 });
 
-test("완료 팝업의 확인을 누르면 로그인 화면으로 이동하고 쿼리 캐시를 비운다", async () => {
+test("탈퇴가 성공하면 완료 팝업을 띄우는 시점에 쿼리 캐시를 비운다", async () => {
   renderFlow();
   queryClient.setQueryData(accountQueryKeys.me(), { id: 1 });
+  await openConfirm();
+
+  await clickButton(WITHDRAW_MESSAGES.submit);
+  await screen.findByRole("dialog", { name: WITHDRAW_MESSAGES.doneTitle });
+
+  expect(queryClient.getQueryData(accountQueryKeys.me())).toBeUndefined();
+  expect(replace).not.toHaveBeenCalled();
+});
+
+test("완료 팝업의 확인을 누르면 로그인 화면으로 이동한다", async () => {
+  renderFlow();
   await openConfirm();
   await clickButton(WITHDRAW_MESSAGES.submit);
   await screen.findByRole("dialog", { name: WITHDRAW_MESSAGES.doneTitle });
@@ -128,7 +139,23 @@ test("완료 팝업의 확인을 누르면 로그인 화면으로 이동하고 �
   await clickButton(WITHDRAW_MESSAGES.doneConfirm);
 
   expect(replace).toHaveBeenCalledWith("/login");
-  expect(queryClient.getQueryData(accountQueryKeys.me())).toBeUndefined();
+});
+
+test("탈퇴 요청이 실패하면 쿼리 캐시를 그대로 둔다", async () => {
+  useWithdrawResponse(() =>
+    HttpResponse.json(
+      { name: "INTERNAL_SERVER_ERROR", message: "서버 메시지" },
+      { status: 500 },
+    ),
+  );
+  renderFlow();
+  queryClient.setQueryData(accountQueryKeys.me(), { id: 1 });
+  await openConfirm();
+
+  await clickButton(WITHDRAW_MESSAGES.submit);
+  await waitFor(() => expect(confirmDialog()).not.toBeInTheDocument());
+
+  expect(queryClient.getQueryData(accountQueryKeys.me())).toEqual({ id: 1 });
 });
 
 test("완료 팝업은 Escape로 닫히지 않는다", async () => {
@@ -206,6 +233,31 @@ test("요청 중에는 탈퇴하기를 다시 눌러도 요청을 한 번만 보
   expect(withdrawRequests).toBe(1);
 });
 
+test("요청 중에는 Escape를 눌러도 확인 팝업이 닫히지 않는다", async () => {
+  const { promise: released, resolve: release } = Promise.withResolvers<void>();
+  useWithdrawResponse(async () => {
+    await released;
+    return new HttpResponse(null, { status: 204 });
+  });
+  renderFlow();
+  await openConfirm();
+
+  await clickButton(WITHDRAW_MESSAGES.submit);
+  await waitFor(() =>
+    expect(
+      screen.getByRole("button", { name: WITHDRAW_MESSAGES.submit }),
+    ).toBeDisabled(),
+  );
+  await userEvent.keyboard("{Escape}");
+
+  expect(confirmDialog()).toBeInTheDocument();
+
+  release();
+
+  await screen.findByRole("dialog", { name: WITHDRAW_MESSAGES.doneTitle });
+  expect(withdrawRequests).toBe(1);
+});
+
 describe("포커스와 바깥 다이얼로그", () => {
   const outerEscape = vi.fn();
   const handleOuterKeyDown = (event: KeyboardEvent) => {
@@ -241,5 +293,50 @@ describe("포커스와 바깥 다이얼로그", () => {
     await userEvent.keyboard("{Escape}");
 
     expect(outerEscape).not.toHaveBeenCalled();
+  });
+
+  test("Tab과 Shift+Tab으로 이동해도 포커스가 팝업 밖으로 나가지 않는다", async () => {
+    const user = userEvent.setup();
+    renderFlow();
+    await openConfirm();
+    const cancel = screen.getByRole("button", {
+      name: WITHDRAW_MESSAGES.cancel,
+    });
+    const submit = screen.getByRole("button", {
+      name: WITHDRAW_MESSAGES.submit,
+    });
+
+    await user.tab();
+    expect(cancel).toHaveFocus();
+    await user.tab();
+    expect(submit).toHaveFocus();
+    await user.tab();
+    expect(cancel).toHaveFocus();
+    await user.tab({ shift: true });
+    expect(submit).toHaveFocus();
+  });
+
+  test("요청 중 버튼이 모두 비활성이어도 Tab 포커스는 팝업에 머문다", async () => {
+    const user = userEvent.setup();
+    const { promise: released, resolve: release } =
+      Promise.withResolvers<void>();
+    useWithdrawResponse(async () => {
+      await released;
+      return new HttpResponse(null, { status: 204 });
+    });
+    renderFlow();
+    await openConfirm();
+    await clickButton(WITHDRAW_MESSAGES.submit);
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: WITHDRAW_MESSAGES.submit }),
+      ).toBeDisabled(),
+    );
+
+    await user.tab();
+
+    expect(confirmDialog()).toHaveFocus();
+    release();
+    await screen.findByRole("dialog", { name: WITHDRAW_MESSAGES.doneTitle });
   });
 });

@@ -36,7 +36,10 @@ const WithdrawFlow = ({ className, ...props }: WithdrawFlowProps) => {
   const submit = () => {
     if (isPending) return;
     mutate(undefined, {
-      onSuccess: () => setStep("done"),
+      onSuccess: () => {
+        queryClient.clear();
+        setStep("done");
+      },
       onError: () => {
         setStep("idle");
         showToast(WITHDRAW_MESSAGES.serverError);
@@ -45,7 +48,6 @@ const WithdrawFlow = ({ className, ...props }: WithdrawFlowProps) => {
   };
 
   const finish = () => {
-    queryClient.clear();
     router.replace(WITHDRAW_ROUTES.login);
   };
 
