@@ -25,6 +25,7 @@
 - `보낸 칭찬 공개`(F-43)의 적용 범위를 Spec 문구 그대로 확정한다: 설정은 **"상대(받는 사람)의 친구들"에게만** 적용된다. 받는 사람 본인, 받는 사람과 친구가 아닌 회원, 비회원(공유 링크)에게는 이 설정과 무관하게 **항상 전체 공개**다.
 - 칭찬판 공유 링크(C-6)의 경로 형식을 확정한다: `https://meotto.io.kr/s/{token}`. `auth-onboarding` C-4(`GET /api/share-links/{token}`)와 같은 토큰을 재사용한다. 토큰 무효·만료 처리도 확정됨(만료 없음, 재발급 없음, 회원 탈퇴 시에만 무효) — `auth-onboarding` Plan "결정 사항" 참고.
 - 프로필 사진 선택은 네이티브 사진 선택(앨범)으로 확정한다(카메라 촬영은 Figma에 없음). 가입 프로필 설정 화면(`auth-onboarding` T-F03-06)과 프로필 변경 시트가 같은 브리지(`T-F40-04`)를 쓴다. 브리지 계약은 `auth-onboarding`의 "웹뷰 브리지 메시지 계약" 표로 확정했다(앱은 사진만 고르고 업로드는 웹이 한다).
+- 회원탈퇴(C-8) 요청이 실패하면 확인 팝업을 닫고 에러 토스트("잠시 후 다시 시도해 주세요.")를 띄운다. 401(세션 만료)도 같은 토스트로 처리하고 로그인 화면으로 보내지 않는다.
 - 화면 라벨은 `닉네임`이 아니라 `이름`이다(서버 필드는 `nickname`). `@아이디` 표기는 계정관리 시트의 내 정보처럼 아이디를 보여주는 곳에만 붙인다.
 
 ## 기술 설계
@@ -71,7 +72,7 @@
 
 ## 테스트 전략
 - BE: `MemberProfileService`, `MemberSettingsService` 단위 테스트. F-42·F-43 우선순위 조합(F-42 Off가 F-43보다 우선)은 마스킹 서비스(`T-F43-02`)에서 조합 테스트로 덮는다
-- FE: 컴포넌트·E2E 도구 미설치로 자동 검증은 미검증. 탈퇴 팝업 흐름, 세그먼트 단일 선택은 도구 설치 후 스토리 play 함수로 덮는다
+- FE: 컴포넌트·훅은 Vitest + React Testing Library(MSW 목)로 덮는다. 탈퇴 팝업 흐름은 `WithdrawFlow.test.tsx`로 덮었고, 세그먼트 단일 선택도 같은 방식으로 덮는다. 핵심 여정 E2E(Playwright)는 아직 없다
 - 사람이 확인할 AC: 프로필 사진 업로드, 공유 시트·클립보드
 
 ## Tasks
@@ -93,6 +94,7 @@
 | T-F44-02 | 로그아웃 동작과 보호 경로 접근 차단 | FE-web | F-44 AC | frontend/apps/web/src/components/features/account/**, frontend/apps/web/src/lib/** | T-F40-00, 계약 C-7 확정 | cd frontend && pnpm lint && pnpm check-types. 수동 확인: MSW 목 | MEO-79 |
 | T-F45-01 | 회원탈퇴 API(C-8)와 데이터 처리 | BE | F-45 | backend/src/main/java/com/meotto/api/domain/member/** | 계약 C-8 확정(소프트 삭제, 승인 완료). 보낸/받은 도장 처리는 선행 Plan의 stamp 도메인 미구현이라 보류 | cd backend && ./gradlew spotlessCheck checkstyleMain test | MEO-72 |
 | T-F45-02 | 회원탈퇴 확인·완료 팝업 흐름 | FE-web | F-45 AC | frontend/apps/web/src/components/features/account/withdraw/** | T-F40-00, T-F01-98 | cd frontend && pnpm lint && pnpm check-types. 수동 확인: 팝업 흐름. 탈퇴 API 연결은 T-F45-01 이후 | MEO-80 |
+| T-F40-05 | 계정관리 시트 내용 조립(프로필·공유·설정·로그아웃·탈퇴) | FE-web | F-40~F-45 | frontend/apps/web/src/components/features/account/** | T-F40-03, T-F41-02, T-F42-02, T-F43-03, T-F44-02, T-F45-02 | cd frontend && pnpm lint && pnpm check-types && pnpm test. 수동 확인: 시트에서 각 섹션 동작, 탈퇴 완료 팝업이 시트 닫힘과 무관하게 유지 | MEO-114 |
 | T-F40-99 | 실서버 연동 확인 | FE-web | F-40~F-45 | - | T-F40-01, T-F42-01, T-F43-01 | 수동 확인: 목을 끄고 프로필 조회·설정 변경. 목으로만 본 AC는 "실서버 연동 미검증" | MEO-82 |
 
 AC 연결: 알림 토글 AC → T-F42-01, T-F42-02. `내 칭찬판 공개` 적용 AC → T-F43-02(보류). `보낸 칭찬 공개` 세그먼트 AC → T-F43-01, T-F43-03. F-42·F-43 우선순위 AC → T-F43-02. 프로필 저장 AC → T-F40-02, T-F40-03. 아이디 중복 AC → `auth-onboarding` T-F03-04. 닉네임 변경 AC → T-F40-02. 탈퇴 AC → T-F45-01, T-F45-02. 로그아웃 AC → T-F44-01, T-F44-02. 연결되지 않은 AC 없음. F-41에는 AC가 없다(제안: 링크 복사 값 = 공유 링크, QR 값 = 같은 링크).
