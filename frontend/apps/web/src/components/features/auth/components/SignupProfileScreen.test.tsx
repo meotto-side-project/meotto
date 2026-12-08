@@ -4,6 +4,10 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
+import {
+  PROFILE_IMAGE_ENDPOINT,
+  PROFILE_IMAGE_ERROR_NAMES,
+} from "@/lib/profileImage/uploadProfileImage";
 import { apiUrl } from "@/mocks/apiUrl";
 import { server } from "@/mocks/server";
 
@@ -418,7 +422,7 @@ test("사진을 고르면 업로드해 미리보기를 바꾸고 profileImageUrl
   let uploadRequested = false;
   server.use(
     // jsdom의 FormData는 Node fetch가 multipart로 보내지 못해 본문 검증은 핸들러 테스트에서 한다.
-    http.post(apiUrl(AUTH_ENDPOINTS.profileImage), () => {
+    http.post(apiUrl(PROFILE_IMAGE_ENDPOINT), () => {
       uploadRequested = true;
       return HttpResponse.json(
         { imageUrl: "https://images.meotto.test/profile/mock.jpg" },
@@ -456,8 +460,8 @@ test("사진을 고르면 업로드해 미리보기를 바꾸고 profileImageUrl
 
 test("업로드가 실패하면 토스트로 안내하고 미리보기를 바꾸지 않는다", async () => {
   server.use(
-    http.post(apiUrl(AUTH_ENDPOINTS.profileImage), () =>
-      apiError(AUTH_ERROR_NAMES.invalidImage, 400),
+    http.post(apiUrl(PROFILE_IMAGE_ENDPOINT), () =>
+      apiError(PROFILE_IMAGE_ERROR_NAMES.invalidImage, 400),
     ),
   );
   renderScreen();

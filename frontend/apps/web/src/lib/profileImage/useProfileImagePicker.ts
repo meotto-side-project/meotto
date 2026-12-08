@@ -6,8 +6,8 @@ import {
   subscribeProfileImagePicked,
 } from "@/lib/bridge/subscribeProfileImagePicked";
 
-import { useUploadProfileImageMutation } from "../queries/useUploadProfileImageMutation";
-import { base64ToFile } from "../utils/base64ToFile";
+import { base64ToFile } from "./base64ToFile";
+import { useUploadProfileImageMutation } from "./uploadProfileImage";
 
 export type ProfileImagePickFailure = "denied" | "failed";
 

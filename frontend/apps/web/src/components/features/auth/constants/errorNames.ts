@@ -4,7 +4,6 @@ export const AUTH_ERROR_NAMES = {
   handleDuplicated: "HANDLE_DUPLICATED",
   invalidNickname: "INVALID_NICKNAME",
   invalidHandle: "INVALID_HANDLE",
-  invalidImage: "INVALID_IMAGE",
   alreadySignedUp: "ALREADY_SIGNED_UP",
   refreshTokenNotFound: "REFRESH_TOKEN_NOT_FOUND",
   invalidRefreshToken: "INVALID_REFRESH_TOKEN",
