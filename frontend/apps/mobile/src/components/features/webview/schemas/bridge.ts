@@ -4,6 +4,7 @@ import { BRIDGE_MESSAGE_TYPE } from "@/components/features/webview/constants/mes
 
 export const incomingBridgeMessageSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal(BRIDGE_MESSAGE_TYPE.authLoginSuccess) }),
+  z.object({ type: z.literal(BRIDGE_MESSAGE_TYPE.authLogout) }),
   z.object({ type: z.literal(BRIDGE_MESSAGE_TYPE.pickProfileImage) }),
 ]);
 
