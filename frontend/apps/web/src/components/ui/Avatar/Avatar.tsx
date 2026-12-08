@@ -1,10 +1,5 @@
 import { type ComponentProps } from "react";
 
-import {
-  TOMATO_BODY_PATH,
-  TOMATO_LEAF_PATH,
-  TOMATO_LEAF_TRANSFORM,
-} from "@/components/ui/TomatoSymbol/TomatoSymbol";
 import cn from "@/lib/helpers/cn";
 
 export type AvatarFallback = "person" | "tomato";
@@ -28,18 +23,12 @@ const PersonSilhouette = ({ alt }: { alt: string }) => (
   </svg>
 );
 
-// Figma 친구 목록(11/02)의 기본 이미지는 래스터라 같은 모양의 로고 path를 흰색 실루엣으로 쓴다.
+// Figma 11/02 친구 목록의 기본 프로필 이미지(래스터)를 그대로 내려받아 쓴다.
+export const TOMATO_FALLBACK_SRC = "/images/profile/default-tomato.png";
+
 const TomatoSilhouette = ({ alt }: { alt: string }) => (
-  <svg
-    viewBox="-37 -45 170 170"
-    fill="currentColor"
-    role="img"
-    aria-label={alt}
-    className="size-full text-white"
-  >
-    <path d={TOMATO_BODY_PATH} />
-    <path transform={TOMATO_LEAF_TRANSFORM} d={TOMATO_LEAF_PATH} />
-  </svg>
+  // eslint-disable-next-line @next/next/no-img-element -- 정적 기본 이미지라 next/image 최적화가 필요 없다
+  <img src={TOMATO_FALLBACK_SRC} alt={alt} className="size-full object-cover" />
 );
 
 const Avatar = ({

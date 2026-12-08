@@ -4,10 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { expect, test, vi } from "vitest";
 
-import {
-  TOMATO_BODY_PATH,
-  TOMATO_LEAF_PATH,
-} from "@/components/ui/TomatoSymbol/TomatoSymbol";
+import { TOMATO_FALLBACK_SRC } from "@/components/ui/Avatar/Avatar";
 import { apiUrl } from "@/mocks/apiUrl";
 import { server } from "@/mocks/server";
 
@@ -67,10 +64,7 @@ test("사진이 없으면 토마토 실루엣 기본 이미지를 보여준다",
   renderSection();
 
   const image = await screen.findByRole("img", { name: "내 프로필 사진" });
-  const paths = image.querySelectorAll("path");
-  expect(image.tagName).toBe("svg");
-  expect(paths[0]).toHaveAttribute("d", TOMATO_BODY_PATH);
-  expect(paths[1]).toHaveAttribute("d", TOMATO_LEAF_PATH);
+  expect(image).toHaveAttribute("src", TOMATO_FALLBACK_SRC);
 });
 
 test("사진이 있으면 그 사진을 보여준다", async () => {
