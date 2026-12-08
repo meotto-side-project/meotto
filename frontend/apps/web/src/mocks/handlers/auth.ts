@@ -8,6 +8,7 @@ import {
 } from "@/components/features/auth/schemas/auth";
 
 import { apiUrl } from "../apiUrl";
+import { getMockMember, updateMockMember } from "../data/memberState";
 
 const loginSuccess = () =>
   HttpResponse.json({ needsProfileSetup: false, memberId: 1 });
@@ -99,18 +100,7 @@ export const authHandlers = [
   http.get(apiUrl(AUTH_ENDPOINTS.handleSuggestion), () =>
     HttpResponse.json({ handle: "tomato_1234" }),
   ),
-  http.get(apiUrl(AUTH_ENDPOINTS.me), () =>
-    HttpResponse.json({
-      id: 1,
-      nickname: "토마토",
-      handle: null,
-      profileImageUrl: null,
-      notificationEnabled: true,
-      boardPublic: true,
-      sentPraiseVisibility: "ALL",
-      profileCompleted: false,
-    }),
-  ),
+  http.get(apiUrl(AUTH_ENDPOINTS.me), () => HttpResponse.json(getMockMember())),
   http.post(apiUrl(AUTH_ENDPOINTS.signupProfile), async ({ request }) => {
     const body: unknown = await request.json();
     if (!nicknameSchema.safeParse(stringField(body, "nickname")).success) {
@@ -135,6 +125,13 @@ export const authHandlers = [
         409,
       );
     }
+    const profileImageUrl = stringField(body, "profileImageUrl");
+    updateMockMember({
+      nickname: stringField(body, "nickname"),
+      handle,
+      ...(profileImageUrl !== undefined ? { profileImageUrl } : {}),
+      profileCompleted: true,
+    });
     return new HttpResponse(null, { status: 201 });
   }),
 ];

@@ -128,6 +128,94 @@ it("닫히면 열기 전 포커스로 돌아간다", () => {
   expect(trigger).toHaveFocus();
 });
 
+it("onBack이 없으면 뒤로가기 버튼을 보여주지 않는다", () => {
+  render(
+    <AccountSheet open onClose={() => {}}>
+      <p>섹션</p>
+    </AccountSheet>,
+  );
+
+  expect(
+    screen.queryByRole("button", { name: "뒤로가기" }),
+  ).not.toBeInTheDocument();
+});
+
+it("title을 주면 그 제목으로 dialog 이름과 닫기 버튼 이름을 붙인다", () => {
+  render(
+    <AccountSheet open title="서비스 설정" onClose={() => {}}>
+      <p>섹션</p>
+    </AccountSheet>,
+  );
+
+  expect(
+    screen.getByRole("dialog", { name: "서비스 설정" }),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole("heading", { name: "서비스 설정" }),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole("button", { name: "서비스 설정 닫기" }),
+  ).toBeInTheDocument();
+});
+
+describe("onBack을 주면", () => {
+  it("왼쪽 뒤로가기 버튼을 보여주고 누르면 onBack만 호출한다", async () => {
+    const user = userEvent.setup();
+    const onBack = vi.fn();
+    const onClose = vi.fn();
+
+    render(
+      <AccountSheet open title="프로필 변경" onBack={onBack} onClose={onClose}>
+        <p>섹션</p>
+      </AccountSheet>,
+    );
+    await user.click(screen.getByRole("button", { name: "뒤로가기" }));
+
+    expect(onBack).toHaveBeenCalledOnce();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("닫기 버튼 대신 뒤로가기만 보여준다", () => {
+    render(
+      <AccountSheet
+        open
+        title="프로필 변경"
+        onBack={() => {}}
+        onClose={() => {}}
+      >
+        <p>섹션</p>
+      </AccountSheet>,
+    );
+
+    expect(
+      screen.getByRole("dialog", { name: "프로필 변경" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "프로필 변경 닫기" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("Escape와 딤 영역은 여전히 onClose를 호출한다", async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+
+    render(
+      <AccountSheet
+        open
+        title="프로필 변경"
+        onBack={() => {}}
+        onClose={onClose}
+      >
+        <p>섹션</p>
+      </AccountSheet>,
+    );
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByTestId("account-sheet-backdrop"));
+
+    expect(onClose).toHaveBeenCalledTimes(2);
+  });
+});
+
 describe("배경 스크롤 잠금", () => {
   beforeEach(() => {
     document.body.style.overflow = "auto";

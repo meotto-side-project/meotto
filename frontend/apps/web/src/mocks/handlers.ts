@@ -1,5 +1,6 @@
 import type { AnyHandler } from "msw";
 
+import { accountHandlers } from "./handlers/account";
 import { authHandlers } from "./handlers/auth";
 import { profileImageHandlers } from "./handlers/profileImage";
 import { shareLinkHandlers } from "./handlers/shareLink";
@@ -8,6 +9,7 @@ import { shareLinkHandlers } from "./handlers/shareLink";
 // browser.ts(개발)와 server.ts(서버 컴포넌트·테스트)가 이 목록을 함께 쓴다.
 export const handlers: AnyHandler[] = [
   ...authHandlers,
+  ...accountHandlers,
   ...profileImageHandlers,
   ...shareLinkHandlers,
 ];

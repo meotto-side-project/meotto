@@ -8,10 +8,12 @@ import {
   useRef,
 } from "react";
 
+import ChevronLeftIcon from "@/components/ui/Icon/ChevronLeftIcon";
 import CloseIcon from "@/components/ui/Icon/CloseIcon";
+import IconButton from "@/components/ui/IconButton/IconButton";
 import cn from "@/lib/helpers/cn";
 
-const TITLE = "계정관리";
+const DEFAULT_TITLE = "계정관리";
 
 interface AccountSheetProps extends Omit<
   ComponentProps<"section">,
@@ -19,12 +21,16 @@ interface AccountSheetProps extends Omit<
 > {
   open: boolean;
   onClose: () => void;
+  title?: string;
+  onBack?: () => void;
   children: ReactNode;
 }
 
 const AccountSheet = ({
   open,
   onClose,
+  title = DEFAULT_TITLE,
+  onBack,
   children,
   className,
   ...props
@@ -80,21 +86,34 @@ const AccountSheet = ({
         {...props}
       >
         <header className="flex shrink-0 items-center justify-between py-2.5">
-          <span aria-hidden="true" className="size-12" />
+          {onBack ? (
+            <div className="flex size-12 items-center justify-center">
+              <IconButton label="뒤로가기" onClick={onBack}>
+                <ChevronLeftIcon />
+              </IconButton>
+            </div>
+          ) : (
+            <span aria-hidden="true" className="size-12" />
+          )}
           <h2
             id={titleId}
             className="p-2.5 text-button-l font-semibold text-gray-700"
           >
-            {TITLE}
+            {title}
           </h2>
-          <button
-            type="button"
-            aria-label={`${TITLE} 닫기`}
-            onClick={onClose}
-            className="flex size-12 items-center justify-center rounded-full bg-white/30 text-gray-900 shadow-modal"
-          >
-            <CloseIcon />
-          </button>
+          {/* Figma 11/02 하위 시트(프로필 변경)에는 닫기 버튼이 없고 뒤로가기만 있다. */}
+          {onBack ? (
+            <span aria-hidden="true" className="size-12" />
+          ) : (
+            <button
+              type="button"
+              aria-label={`${title} 닫기`}
+              onClick={onClose}
+              className="flex size-12 items-center justify-center rounded-full bg-white/30 text-gray-900 shadow-modal"
+            >
+              <CloseIcon />
+            </button>
+          )}
         </header>
         <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
       </section>

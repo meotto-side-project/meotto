@@ -108,3 +108,43 @@ test("이미 쓰는 아이디면 HANDLE_DUPLICATED 409를 돌려준다", async (
     name: AUTH_ERROR_NAMES.handleDuplicated,
   });
 });
+
+test("가입을 마치면 내 정보에 이름, 아이디, 사진과 가입 완료가 반영된다", async () => {
+  await signupProfile({
+    nickname: "새 이름",
+    handle: "new_handle",
+    profileImageUrl: "https://images.meotto.test/profile/mock.jpg",
+  });
+
+  const response = await fetch(apiUrl(AUTH_ENDPOINTS.me));
+
+  expect(await response.json()).toMatchObject({
+    nickname: "새 이름",
+    handle: "new_handle",
+    profileImageUrl: "https://images.meotto.test/profile/mock.jpg",
+    profileCompleted: true,
+  });
+});
+
+test("사진 없이 가입하면 내 정보의 사진은 그대로 둔다", async () => {
+  await signupProfile({ nickname: "새 이름", handle: "new_handle" });
+
+  const response = await fetch(apiUrl(AUTH_ENDPOINTS.me));
+
+  expect(await response.json()).toMatchObject({
+    handle: "new_handle",
+    profileImageUrl: null,
+    profileCompleted: true,
+  });
+});
+
+test("가입이 실패하면 내 정보는 미완료 상태로 남는다", async () => {
+  await signupProfile({ nickname: "토마토", handle: "meotto" });
+
+  const response = await fetch(apiUrl(AUTH_ENDPOINTS.me));
+
+  expect(await response.json()).toMatchObject({
+    handle: null,
+    profileCompleted: false,
+  });
+});
