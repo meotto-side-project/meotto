@@ -30,7 +30,9 @@ const startMockApi = async (member: Partial<MockMember>) => {
   });
   await workerReady;
   // 업로드 목이 주는 기본 URL은 실제로 열리지 않는 도메인이라 스토리에서는 미리보기가 보이는 data URL로 바꾼다.
-  worker.resetHandlers(
+  // resetHandlers에 핸들러를 넘기면 기본 목록 전체가 그것으로 바뀌므로, 초기화 후 use로 덧붙인다.
+  worker.resetHandlers();
+  worker.use(
     http.post(apiUrl(PROFILE_IMAGE_ENDPOINT), () =>
       HttpResponse.json({ imageUrl: MOCK_UPLOADED_IMAGE }, { status: 201 }),
     ),
