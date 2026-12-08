@@ -7,13 +7,11 @@ interface SettingsSectionProps extends Omit<
   "title" | "children"
 > {
   title: string;
-  message?: ReactNode;
   children: ReactNode;
 }
 
 const SettingsSection = ({
   title,
-  message,
   children,
   className,
   ...props
@@ -33,7 +31,6 @@ const SettingsSection = ({
         {title}
       </h3>
       {children}
-      {message}
     </section>
   );
 };

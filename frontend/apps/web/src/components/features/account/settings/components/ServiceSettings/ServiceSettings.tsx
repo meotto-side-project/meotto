@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import Toast from "@/components/ui/Toast/Toast";
+import { useToast } from "@/components/ui/Toast/useToast";
 
 import { useMeQuery } from "../../../queries/useMeQuery";
 import {
@@ -32,9 +33,11 @@ const ServiceSettings = () => {
     boardPublic: useUpdateSettingsMutation(),
   } satisfies Record<SettingField, unknown>;
   const visibilityMutation = useUpdateSentPraiseVisibilityMutation();
-  const [saveFailed, setSaveFailed] = useState(false);
+  const { message: toastMessage, showToast } = useToast();
+  const showSaveError = () => showToast(SETTINGS_SAVE_ERROR_MESSAGE);
 
-  if (isError) {
+  // 재조회가 실패해도 TanStack Query는 기존 data를 남기므로, 보여 줄 값이 없을 때만 오류 화면을 쓴다.
+  if (isError && !me) {
     return (
       <SettingsSection title={SERVICE_SETTINGS_TITLE}>
         <p role="alert" className="px-3.25 text-body-s text-gray-500">
@@ -45,16 +48,7 @@ const ServiceSettings = () => {
   }
 
   return (
-    <SettingsSection
-      title={SERVICE_SETTINGS_TITLE}
-      message={
-        saveFailed && (
-          <p role="alert" className="px-3.25 text-caption text-danger">
-            {SETTINGS_SAVE_ERROR_MESSAGE}
-          </p>
-        )
-      }
-    >
+    <SettingsSection title={SERVICE_SETTINGS_TITLE}>
       <ul aria-busy={isPending} className="flex flex-col gap-2.5">
         {TOGGLE_FIELDS.map((field) => {
           const mutation = mutations[field];
@@ -68,11 +62,7 @@ const ServiceSettings = () => {
                 checked={checked}
                 disabled={isPending || mutation.isPending}
                 onCheckedChange={(value) => {
-                  setSaveFailed(false);
-                  mutation.mutate(
-                    { field, value },
-                    { onError: () => setSaveFailed(true) },
-                  );
+                  mutation.mutate({ field, value }, { onError: showSaveError });
                 }}
               />
             </li>
@@ -85,14 +75,14 @@ const ServiceSettings = () => {
             value={me?.sentPraiseVisibility ?? DEFAULT_SENT_PRAISE_VISIBILITY}
             disabled={isPending || visibilityMutation.isPending}
             onValueChange={(visibility) => {
-              setSaveFailed(false);
               visibilityMutation.mutate(visibility, {
-                onError: () => setSaveFailed(true),
+                onError: showSaveError,
               });
             }}
           />
         </li>
       </ul>
+      <Toast message={toastMessage} />
     </SettingsSection>
   );
 };

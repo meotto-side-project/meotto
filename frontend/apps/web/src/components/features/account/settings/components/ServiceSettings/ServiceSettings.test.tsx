@@ -1,17 +1,33 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import {
+  focusManager,
+  onlineManager,
+  QueryClient,
+  QueryClientProvider,
+} from "@tanstack/react-query";
+import {
+  act,
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { beforeEach, describe, expect, test } from "vitest";
+import { afterEach, beforeEach, describe, expect, test } from "vitest";
 
 import { apiUrl } from "@/mocks/apiUrl";
 import { resetAccountMockState } from "@/mocks/handlers/account";
 import { server } from "@/mocks/server";
 
 import { ACCOUNT_ERROR_NAMES } from "../../../constants/errorNames";
+import { accountQueryKeys } from "../../../constants/queryKeys";
 import { ACCOUNT_ENDPOINTS } from "../../../constants/url";
 import type { MemberResponse } from "../../../schemas/account";
-import { SETTINGS_SAVE_ERROR_MESSAGE } from "../../constants/settings";
+import {
+  SETTINGS_LOAD_ERROR_MESSAGE,
+  SETTINGS_SAVE_ERROR_MESSAGE,
+} from "../../constants/settings";
 import ServiceSettings from "./ServiceSettings";
 
 const baseMember: MemberResponse = {
@@ -64,21 +80,21 @@ const mockSettingsServer = (
   return { bodies, respond: gate.resolve };
 };
 
-const renderSettings = () =>
+const renderSettings = () => {
+  const client = new QueryClient({
+    defaultOptions: {
+      queries: { retry: false },
+      mutations: { retry: false },
+    },
+  });
   render(
-    <QueryClientProvider
-      client={
-        new QueryClient({
-          defaultOptions: {
-            queries: { retry: false },
-            mutations: { retry: false },
-          },
-        })
-      }
-    >
+    <QueryClientProvider client={client}>
       <ServiceSettings />
     </QueryClientProvider>,
   );
+
+  return { client };
+};
 
 const notificationSwitch = () =>
   screen.getByRole("switch", { name: "칭찬 알림" });
@@ -179,7 +195,7 @@ describe("토글 변경", () => {
     );
     expect(boardSwitch()).toHaveAttribute("aria-checked", "false");
     expect(notificationSwitch()).toHaveAttribute("aria-checked", "true");
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
   });
 
   test("서버 값이 null인 토글을 처음 누르면 Off(false)를 저장한다", async () => {
@@ -227,7 +243,7 @@ describe("토글 변경", () => {
     expect(notificationSwitch()).toHaveAttribute("aria-checked", "false");
   });
 
-  test("저장에 실패하면 이전 값으로 되돌리고 오류 문구를 보여준다", async () => {
+  test("저장에 실패하면 이전 값으로 되돌리고 오류 토스트를 보여준다", async () => {
     const { bodies, respond } = mockSettingsServer(
       { notificationEnabled: false, boardPublic: true },
       { fail: true },
@@ -243,40 +259,14 @@ describe("토글 변경", () => {
 
     respond();
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      SETTINGS_SAVE_ERROR_MESSAGE,
+    await waitFor(() =>
+      expect(screen.getByRole("status")).toHaveTextContent(
+        SETTINGS_SAVE_ERROR_MESSAGE,
+      ),
     );
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(notificationSwitch()).toHaveAttribute("aria-checked", "false");
     expect(boardSwitch()).toHaveAttribute("aria-checked", "true");
-  });
-
-  test("실패 뒤 다시 누르면 오류 문구를 지운다", async () => {
-    server.use(
-      http.patch(apiUrl(ACCOUNT_ENDPOINTS.settings), () =>
-        HttpResponse.json(
-          { name: "INTERNAL_SERVER_ERROR", message: "서버 오류" },
-          { status: 500 },
-        ),
-      ),
-    );
-    renderSettings();
-    await waitForLoaded();
-
-    await userEvent.click(boardSwitch());
-    await screen.findByRole("alert");
-    await waitFor(() =>
-      expect(boardSwitch()).not.toHaveAttribute("aria-disabled"),
-    );
-
-    server.use(
-      http.patch(
-        apiUrl(ACCOUNT_ENDPOINTS.settings),
-        () => new HttpResponse(null, { status: 204 }),
-      ),
-    );
-    await userEvent.click(boardSwitch());
-
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 });
 
@@ -295,6 +285,129 @@ test("내 정보를 불러오지 못하면 안내 문구를 보여준다", async
     "설정을 불러오지 못했어요.",
   );
   expect(screen.queryByRole("switch")).not.toBeInTheDocument();
+});
+
+test("데이터가 있는 상태에서 재조회가 실패해도 토글이 그대로 보인다", async () => {
+  let meRequests = 0;
+  server.use(
+    http.get(apiUrl(ACCOUNT_ENDPOINTS.me), () => {
+      meRequests += 1;
+      if (meRequests === 1) {
+        return HttpResponse.json({ ...baseMember, boardPublic: true });
+      }
+      return HttpResponse.json(
+        { name: "INTERNAL_SERVER_ERROR", message: "서버 오류" },
+        { status: 500 },
+      );
+    }),
+  );
+  const { client } = renderSettings();
+  await waitForLoaded();
+
+  await userEvent.click(boardSwitch());
+
+  await waitFor(() => expect(meRequests).toBe(2));
+  await waitFor(() =>
+    expect(client.getQueryState(accountQueryKeys.me())?.status).toBe("error"),
+  );
+  expect(boardSwitch()).toHaveAttribute("aria-checked", "false");
+  expect(notificationSwitch()).toBeInTheDocument();
+  expect(
+    screen.getByRole("radiogroup", { name: "보낸 칭찬 공개" }),
+  ).toBeInTheDocument();
+  expect(
+    screen.queryByText(SETTINGS_LOAD_ERROR_MESSAGE),
+  ).not.toBeInTheDocument();
+});
+
+describe("저장 중 자동 재조회", () => {
+  afterEach(() => {
+    // 먼저 언마운트해야 상태 복원이 일으키는 포커스·재연결 이벤트가 다음 테스트로 새지 않는다.
+    cleanup();
+    focusManager.setFocused(undefined);
+    onlineManager.setOnline(true);
+  });
+
+  const triggers = [
+    [
+      "창 포커스",
+      () => {
+        focusManager.setFocused(false);
+        focusManager.setFocused(true);
+      },
+    ],
+    [
+      "네트워크 재연결",
+      () => {
+        onlineManager.setOnline(false);
+        onlineManager.setOnline(true);
+      },
+    ],
+  ] as const;
+
+  test.each(triggers)(
+    "%s로 재조회가 일어날 상황이어도 저장이 끝나기 전에는 낙관적 값을 유지한다",
+    async (_name, trigger) => {
+      let meRequests = 0;
+      let current: MemberResponse = { ...baseMember };
+      const gate = createDeferred();
+      server.use(
+        http.get(apiUrl(ACCOUNT_ENDPOINTS.me), () => {
+          meRequests += 1;
+          return HttpResponse.json(current);
+        }),
+        http.patch(apiUrl(ACCOUNT_ENDPOINTS.settings), async ({ request }) => {
+          const body = (await request.json()) as Partial<MemberResponse>;
+          await gate.promise;
+          current = { ...current, ...body };
+          return new HttpResponse(null, { status: 204 });
+        }),
+      );
+      const { client } = renderSettings();
+      await waitForLoaded();
+      expect(meRequests).toBe(1);
+
+      await userEvent.click(notificationSwitch());
+      expect(notificationSwitch()).toHaveAttribute("aria-checked", "false");
+
+      // 포커스·재연결 처리는 QueryClient 안에서 비동기로 이어지므로 async act로 끝까지 흘려보낸다.
+      await act(async () => {
+        trigger();
+      });
+
+      expect(client.getQueryState(accountQueryKeys.me())?.fetchStatus).toBe(
+        "idle",
+      );
+      expect(meRequests).toBe(1);
+      expect(notificationSwitch()).toHaveAttribute("aria-checked", "false");
+
+      gate.resolve();
+      await waitFor(() =>
+        expect(notificationSwitch()).not.toHaveAttribute("aria-disabled"),
+      );
+      expect(meRequests).toBe(2);
+      expect(notificationSwitch()).toHaveAttribute("aria-checked", "false");
+    },
+  );
+
+  test("저장이 없을 때는 창 포커스로 내 정보를 다시 불러온다", async () => {
+    let meRequests = 0;
+    server.use(
+      http.get(apiUrl(ACCOUNT_ENDPOINTS.me), () => {
+        meRequests += 1;
+        return HttpResponse.json(baseMember);
+      }),
+    );
+    renderSettings();
+    await waitForLoaded();
+
+    act(() => {
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+    });
+
+    await waitFor(() => expect(meRequests).toBe(2));
+  });
 });
 
 describe("보낸 칭찬 공개 세그먼트", () => {
@@ -387,7 +500,7 @@ describe("보낸 칭찬 공개 세그먼트", () => {
     respond();
     await waitForSegmentIdle();
     expect(checkedLabels()).toEqual(["비공개"]);
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
   });
 
   test("이미 선택된 항목을 다시 누르면 요청을 보내지 않는다", async () => {
@@ -422,7 +535,7 @@ describe("보낸 칭찬 공개 세그먼트", () => {
     expect(checkedLabels()).toEqual(["이름만"]);
   });
 
-  test("저장에 실패하면 이전 항목으로 되돌리고 오류 문구를 보여준다", async () => {
+  test("저장에 실패하면 이전 항목으로 되돌리고 오류 토스트를 보여준다", async () => {
     const { bodies, respond } = mockVisibilityServer("NAME_ONLY", {
       fail: true,
     });
@@ -435,9 +548,12 @@ describe("보낸 칭찬 공개 세그먼트", () => {
 
     respond();
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      SETTINGS_SAVE_ERROR_MESSAGE,
+    await waitFor(() =>
+      expect(screen.getByRole("status")).toHaveTextContent(
+        SETTINGS_SAVE_ERROR_MESSAGE,
+      ),
     );
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(checkedLabels()).toEqual(["이름만"]);
   });
 
