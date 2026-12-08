@@ -1,0 +1,53 @@
+name: Chromatic
+
+# Chromatic은 pull_request로 돌리면 비교 기준(baseline)을 잃을 수 있어 push로 돌린다 (공식 문서 권장).
+on:
+  push:
+    paths:
+      - 'frontend/**'
+      - '!frontend/apps/mobile/**'
+      - '.github/workflows/chromatic.yml'
+
+concurrency:
+  group: chromatic-${{ github.ref }}
+  # main은 이후 비교의 기준이 되므로 중간에 취소하지 않는다.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+jobs:
+  chromatic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      # 이전 커밋과 비교하려면 전체 기록이 필요하다.
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          package_json_file: frontend/package.json
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: frontend/.nvmrc
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+
+      - name: Install dependencies
+        working-directory: frontend
+        run: pnpm install --frozen-lockfile
+
+      - name: Publish Storybook
+        uses: chromaui/action@v18
+        with:
+          projectToken: ${{ secrets.CHROMATIC_PROJECT_TOKEN }}
+          workingDir: frontend/apps/web
+          buildScriptName: build-storybook
+          exitZeroOnChanges: true
