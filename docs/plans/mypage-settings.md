@@ -25,6 +25,9 @@
 - `보낸 칭찬 공개`(F-43)의 적용 범위를 Spec 문구 그대로 확정한다: 설정은 **"상대(받는 사람)의 친구들"에게만** 적용된다. 받는 사람 본인, 받는 사람과 친구가 아닌 회원, 비회원(공유 링크)에게는 이 설정과 무관하게 **항상 전체 공개**다.
 - 칭찬판 공유 링크(C-6)의 경로 형식을 확정한다: `https://meotto.io.kr/s/{token}`. `auth-onboarding` C-4(`GET /api/share-links/{token}`)와 같은 토큰을 재사용한다. 토큰 무효·만료 처리도 확정됨(만료 없음, 재발급 없음, 회원 탈퇴 시에만 무효) — `auth-onboarding` Plan "결정 사항" 참고.
 - 프로필 사진 선택은 네이티브 사진 선택(앨범)으로 확정한다(카메라 촬영은 Figma에 없음). 가입 프로필 설정 화면(`auth-onboarding` T-F03-06)과 프로필 변경 시트가 같은 브리지(`T-F40-04`)를 쓴다. 브리지 계약은 `auth-onboarding`의 "웹뷰 브리지 메시지 계약" 표로 확정했다(앱은 사진만 고르고 업로드는 웹이 한다). 권한 거부, 선택 실패 안내 문구도 `auth-onboarding`의 오류 문구를 그대로 쓴다.
+- 회원탈퇴(C-8) 요청이 실패하면 확인 팝업을 닫고 에러 토스트("잠시 후 다시 시도해 주세요.")를 띄운다. 401(세션 만료)도 같은 토스트로 처리하고 로그인 화면으로 보내지 않는다.
+- 서버의 `notificationEnabled`·`boardPublic`이 `null`(가입 직후, DB 기본값 없음)이면 FE는 두 토글을 On으로 표시한다(2026-12-01 결정, MEO-77). 이유: `board_public` 기본 On(이 Plan "데이터 모델 변경")과 맞고, Figma 서비스 설정 화면(11/02 섹션)도 두 토글이 On이다. `notification_enabled` 서버 기본값은 여전히 `notifications` 보류이며, 정해지면 이 표시 규칙도 다시 맞춘다.
+- 설정 변경(C-4, C-5)은 낙관적 업데이트로 한다: 즉시 화면 반영 → PATCH, 실패하면 이전 값으로 되돌리고 오류 토스트(`ui/Toast`) 표시(2026-12-08 리뷰 반영). 설정 저장이 진행 중이면 내 정보(C-1)를 자동으로 다시 불러오지 않는다. 요청 중에는 같은 항목을 다시 누를 수 없다(2026-12-01 결정, MEO-77).
 - 화면 라벨은 `닉네임`이 아니라 `이름`이다(서버 필드는 `nickname`). `@아이디` 표기는 계정관리 시트의 내 정보처럼 아이디를 보여주는 곳에만 붙인다.
 
 ## 기술 설계
@@ -71,7 +74,7 @@
 
 ## 테스트 전략
 - BE: `MemberProfileService`, `MemberSettingsService` 단위 테스트. F-42·F-43 우선순위 조합(F-42 Off가 F-43보다 우선)은 마스킹 서비스(`T-F43-02`)에서 조합 테스트로 덮는다
-- FE: 컴포넌트·E2E 도구 미설치로 자동 검증은 미검증. 탈퇴 팝업 흐름, 세그먼트 단일 선택은 도구 설치 후 스토리 play 함수로 덮는다
+- FE: 컴포넌트·훅은 Vitest + React Testing Library(MSW 목)로 덮는다. 탈퇴 팝업 흐름은 `WithdrawFlow.test.tsx`로 덮었고, 세그먼트 단일 선택도 같은 방식으로 덮는다. 핵심 여정 E2E(Playwright)는 아직 없다
 - 사람이 확인할 AC: 프로필 사진 업로드, 공유 시트·클립보드
 
 ## Tasks
@@ -93,6 +96,7 @@
 | T-F44-02 | 로그아웃 동작과 보호 경로 접근 차단. 로그아웃 성공 시 앱에 `AUTH_LOGOUT` 전송(`auth-onboarding` `T-F03-09`의 `notifyNativeLogout()`). API(C-7 포함)가 401을 던지면 이미 로그아웃된 것으로 보고 `notifyNativeLogout()`을 호출한 뒤 로그인 화면으로 이동한다(재발급 4xx 실패면 `T-F03-09`가 이미 한 번 보냈지만, 앱은 같은 표시를 한 번 더 지울 뿐이라 중복 전송은 문제없다. 재발급 성공 후 재시도가 다시 401인 경우도 같다). 재발급이 네트워크 오류·5xx로 실패하면 세션을 유지하고 `AUTH_LOGOUT`을 보내지 않으며 이동하지 않는다 | FE-web | F-44 AC | frontend/apps/web/src/components/features/account/**, frontend/apps/web/src/lib/** (`lib/api`, `lib/bridge`는 `T-F03-09`가 먼저 고침) | T-F40-00, 계약 C-7 확정, `T-F03-09` | cd frontend && pnpm lint && pnpm check-types. 수동 확인: MSW 목 | MEO-79 |
 | T-F45-01 | 회원탈퇴 API(C-8)와 데이터 처리 | BE | F-45 | backend/src/main/java/com/meotto/api/domain/member/** | 계약 C-8 확정(소프트 삭제, 승인 완료). 보낸/받은 도장 처리는 선행 Plan의 stamp 도메인 미구현이라 보류 | cd backend && ./gradlew spotlessCheck checkstyleMain test | MEO-72 |
 | T-F45-02 | 회원탈퇴 확인·완료 팝업 흐름. 탈퇴 성공 시 앱에 `AUTH_LOGOUT` 전송(`auth-onboarding` `T-F03-09`의 `notifyNativeLogout()`) | FE-web | F-45 AC | frontend/apps/web/src/components/features/account/withdraw/** | T-F40-00, T-F01-98, `T-F03-09` | cd frontend && pnpm lint && pnpm check-types. 수동 확인: 팝업 흐름. 탈퇴 API 연결은 T-F45-01 이후 | MEO-80 |
+| T-F40-05 | 계정관리 시트 내용 조립(프로필·공유·설정·로그아웃·탈퇴) | FE-web | F-40~F-45 | frontend/apps/web/src/components/features/account/** | T-F40-03, T-F41-02, T-F42-02, T-F43-03, T-F44-02, T-F45-02 | cd frontend && pnpm lint && pnpm check-types && pnpm test. 수동 확인: 시트에서 각 섹션 동작, 탈퇴 완료 팝업이 시트 닫힘과 무관하게 유지 | MEO-114 |
 | T-F40-99 | 실서버 연동 확인 | FE-web | F-40~F-45 | - | T-F40-01, T-F42-01, T-F43-01 | 수동 확인: 목을 끄고 프로필 조회·설정 변경. 목으로만 본 AC는 "실서버 연동 미검증" | MEO-82 |
 
 AC 연결: 알림 토글 AC → T-F42-01, T-F42-02. `내 칭찬판 공개` 적용 AC → T-F43-02(보류). `보낸 칭찬 공개` 세그먼트 AC → T-F43-01, T-F43-03. F-42·F-43 우선순위 AC → T-F43-02. 프로필 저장 AC → T-F40-02, T-F40-03. 아이디 중복 AC → `auth-onboarding` T-F03-04. 닉네임 변경 AC → T-F40-02. 탈퇴 AC → T-F45-01, T-F45-02. 로그아웃 AC → T-F44-01, T-F44-02. 연결되지 않은 AC 없음. F-41에는 AC가 없다(제안: 링크 복사 값 = 공유 링크, QR 값 = 같은 링크).
