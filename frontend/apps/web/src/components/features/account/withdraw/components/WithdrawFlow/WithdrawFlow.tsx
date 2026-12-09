@@ -7,6 +7,7 @@ import { type ComponentProps, useState } from "react";
 import Button from "@/components/ui/Button/Button";
 import Toast from "@/components/ui/Toast/Toast";
 import { useToast } from "@/components/ui/Toast/useToast";
+import { isSessionEnded } from "@/lib/api/ApiError";
 import { notifyNativeLogout } from "@/lib/bridge/notifyNativeLogout";
 import cn from "@/lib/helpers/cn";
 
@@ -42,8 +43,10 @@ const WithdrawFlow = ({ className, ...props }: WithdrawFlowProps) => {
         queryClient.clear();
         setStep("done");
       },
-      onError: () => {
+      onError: (error) => {
         setStep("idle");
+        // 세션 종료는 전역 처리가 로그인 화면으로 보내므로 재시도 안내를 띄우지 않는다.
+        if (isSessionEnded(error)) return;
         showToast(WITHDRAW_MESSAGES.serverError);
       },
     });
