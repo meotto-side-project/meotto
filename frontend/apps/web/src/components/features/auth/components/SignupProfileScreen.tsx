@@ -3,12 +3,12 @@
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
-import Button from "@/components/ui/Button/Button";
 import { ApiError } from "@/lib/api/ApiError";
 
 import { AUTH_ROUTES } from "../constants/routes";
 import { useHandleSuggestionQuery } from "../queries/useHandleSuggestionQuery";
 import { useMeQuery } from "../queries/useMeQuery";
+import LoadErrorScreen from "./LoadErrorScreen/LoadErrorScreen";
 import SignupProfileForm from "./SignupProfileForm";
 
 const SignupProfileScreen = () => {
@@ -29,16 +29,7 @@ const SignupProfileScreen = () => {
   }, [unauthorized, alreadyCompleted, router]);
 
   if (me.isError && !me.data && !unauthorized) {
-    return (
-      <main className="flex min-h-dvh flex-col items-center justify-center gap-6 bg-white px-6.75">
-        <p role="alert" className="text-body-m text-black">
-          정보를 불러오지 못했어요.
-        </p>
-        <Button size="m" onClick={() => void me.refetch()}>
-          다시 시도
-        </Button>
-      </main>
-    );
+    return <LoadErrorScreen onRetry={() => void me.refetch()} />;
   }
 
   if (!me.data || me.data.profileCompleted || suggestion.isPending) {

@@ -6,3 +6,8 @@ export const SIGNUP_MESSAGES = {
   serverError: "잠시 후 다시 시도해 주세요.",
   photoPermissionDenied: "사진 접근 권한이 필요해요.",
 } as const;
+
+export const LOAD_ERROR_MESSAGES = {
+  loadFailed: "정보를 불러오지 못했어요.",
+  retry: "다시 시도",
+} as const;
