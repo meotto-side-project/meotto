@@ -16,6 +16,7 @@ import {
   parseIncomingBridgeMessage,
   serializeOutgoingBridgeMessage,
 } from "@/components/features/webview/schemas/bridge";
+import { pickProfileImage } from "@/components/features/webview/utils/pickProfileImage";
 import {
   getPathname,
   isSameOrigin,
@@ -50,6 +51,7 @@ export default function AppWebView({
   const onboardingSeenRef = useRef(onboardingSeen);
   const authStateSentRef = useRef(false);
   const firstLoadEndedRef = useRef(false);
+  const pickingImageRef = useRef(false);
 
   // originWhitelist는 접두사 비교라 "http://a.com.evil"도 통과하므로 origin을 정확히 다시 비교한다.
   const handleShouldStartLoad = (request: ShouldStartLoadRequest) => {
@@ -72,6 +74,25 @@ export default function AppWebView({
     }
   };
 
+  // 웹이 연타해도 앨범이 여러 번 열리지 않도록 진행 중인 요청은 무시한다.
+  const handlePickProfileImage = async () => {
+    if (pickingImageRef.current) {
+      return;
+    }
+    pickingImageRef.current = true;
+    try {
+      const payload = await pickProfileImage();
+      webViewRef.current?.postMessage(
+        serializeOutgoingBridgeMessage({
+          type: BRIDGE_MESSAGE_TYPE.profileImagePicked,
+          payload,
+        }),
+      );
+    } finally {
+      pickingImageRef.current = false;
+    }
+  };
+
   const handleMessage = (event: WebViewMessageEvent) => {
     if (!isSameOrigin(event.nativeEvent.url, origin)) {
       return;
@@ -88,6 +109,9 @@ export default function AppWebView({
       case BRIDGE_MESSAGE_TYPE.authLogout:
         loggedInRef.current = false;
         void clearLoggedIn();
+        break;
+      case BRIDGE_MESSAGE_TYPE.pickProfileImage:
+        void handlePickProfileImage();
         break;
     }
   };
