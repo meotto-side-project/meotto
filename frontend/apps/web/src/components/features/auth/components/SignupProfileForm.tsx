@@ -42,9 +42,11 @@ const SignupProfileForm = ({
     initialProfileImageUrl,
     (reason) =>
       showToast(
-        reason === "denied"
-          ? SIGNUP_MESSAGES.photoPermissionDenied
-          : SIGNUP_MESSAGES.serverError,
+        {
+          denied: SIGNUP_MESSAGES.photoPermissionDenied,
+          pickFailed: SIGNUP_MESSAGES.photoLoadFailed,
+          uploadFailed: SIGNUP_MESSAGES.serverError,
+        }[reason],
       ),
   );
 

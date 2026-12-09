@@ -395,6 +395,21 @@ test("사진 권한이 거부되면 권한 안내 토스트를 보여준다", as
   expect(preview()).toHaveAttribute("src", INITIAL_IMAGE);
 });
 
+test("앱이 사진을 불러오지 못하면 사진 불러오기 실패 토스트를 보여준다", async () => {
+  renderSheet();
+  await nameInput();
+
+  await userEvent.click(photoButton());
+  dispatchPicked({ status: "error" });
+
+  await waitFor(() =>
+    expect(screen.getByRole("status")).toHaveTextContent(
+      ACCOUNT_MESSAGES.photoLoadFailed,
+    ),
+  );
+  expect(preview()).toHaveAttribute("src", INITIAL_IMAGE);
+});
+
 test("업로드가 실패하면 서버 오류 토스트를 보여주고 미리보기를 바꾸지 않는다", async () => {
   server.use(
     http.post(apiUrl(PROFILE_IMAGE_ENDPOINT), () =>

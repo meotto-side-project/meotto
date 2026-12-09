@@ -48,9 +48,11 @@ const ProfileEditForm = ({
     initialProfileImageUrl,
     (reason) =>
       showToast(
-        reason === "denied"
-          ? ACCOUNT_MESSAGES.photoPermissionDenied
-          : ACCOUNT_MESSAGES.serverError,
+        {
+          denied: ACCOUNT_MESSAGES.photoPermissionDenied,
+          pickFailed: ACCOUNT_MESSAGES.photoLoadFailed,
+          uploadFailed: ACCOUNT_MESSAGES.serverError,
+        }[reason],
       ),
   );
 

@@ -507,7 +507,7 @@ test("사진 권한이 거부되면 권한 안내 토스트를 보여준다", as
   );
 });
 
-test("사진 선택에 오류가 나면 서버 오류와 같은 토스트를 보여준다", async () => {
+test("사진 선택에 오류가 나면 사진 불러오기 실패 토스트를 보여준다", async () => {
   renderScreen();
   await nicknameInput();
 
@@ -516,7 +516,7 @@ test("사진 선택에 오류가 나면 서버 오류와 같은 토스트를 보
 
   await waitFor(() =>
     expect(screen.getByRole("status")).toHaveTextContent(
-      SIGNUP_MESSAGES.serverError,
+      SIGNUP_MESSAGES.photoLoadFailed,
     ),
   );
 });
