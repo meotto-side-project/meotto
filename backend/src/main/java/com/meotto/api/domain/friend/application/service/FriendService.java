@@ -13,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.meotto.api.domain.friend.domain.entity.FriendshipEntity;
 import com.meotto.api.domain.friend.domain.model.Friend;
 import com.meotto.api.domain.friend.domain.model.FriendListItem;
+import com.meotto.api.domain.friend.domain.model.FriendProfile;
 import com.meotto.api.domain.friend.domain.model.FriendSearchResult;
 import com.meotto.api.domain.friend.domain.repository.FriendshipRepository;
 import com.meotto.api.domain.friend.exception.FriendErrorCode;
@@ -81,6 +82,19 @@ public class FriendService {
 			.map(member -> new FriendListItem(
 				member.getId(), member.getNickname(), member.getHandle(), member.getProfileImageUrl()))
 			.toList();
+	}
+
+	@Transactional(readOnly = true)
+	public FriendProfile getProfile(Long memberId) {
+		Long currentMemberId = SecurityUtil.getCurrentUserId();
+		MemberEntity member = memberRepository.findByIdAndDeletedAtIsNull(memberId)
+			.orElseThrow(() -> new BusinessException(FriendErrorCode.MEMBER_NOT_FOUND));
+
+		boolean isFriend = friendshipRepository
+			.existsByMemberIdAndFriendIdAndDeletedAtIsNull(currentMemberId, memberId);
+
+		return new FriendProfile(
+			member.getId(), member.getNickname(), member.getHandle(), member.getProfileImageUrl(), isFriend);
 	}
 
 	public void addFriend(AddFriendRequest request) {

@@ -100,18 +100,6 @@ export const authHandlers = [
   http.get(apiUrl(AUTH_ENDPOINTS.handleSuggestion), () =>
     HttpResponse.json({ handle: "tomato_1234" }),
   ),
-  http.get(apiUrl(AUTH_ENDPOINTS.me), () =>
-    HttpResponse.json({
-      id: 1,
-      nickname: "토마토",
-      handle: null,
-      profileImageUrl: null,
-      notificationEnabled: true,
-      boardPublic: true,
-      sentPraiseVisibility: "ALL",
-      profileCompleted: false,
-    }),
-  ),
   http.post(apiUrl(AUTH_ENDPOINTS.signupProfile), async ({ request }) => {
     const body: unknown = await request.json();
     if (!nicknameSchema.safeParse(stringField(body, "nickname")).success) {
