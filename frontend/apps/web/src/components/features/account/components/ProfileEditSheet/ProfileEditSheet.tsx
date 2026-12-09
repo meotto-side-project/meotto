@@ -35,6 +35,11 @@ const ProfileEditForm = ({
 }: ProfileEditFormProps) => {
   const photoLabelId = useId();
   const { message, showToast } = useToast();
+  // 시트가 열린 동안 /me가 다시 불러와져도 비교 기준이 바뀌지 않도록 연 시점의 값을 고정한다.
+  const [baseline] = useState({
+    nickname: initialNickname,
+    profileImageUrl: initialProfileImageUrl,
+  });
   const [nickname, setNickname] = useState(initialNickname);
   const [nicknameTouched, setNicknameTouched] = useState(false);
   const [nicknameServerError, setNicknameServerError] = useState<string>();
@@ -50,8 +55,8 @@ const ProfileEditForm = ({
   );
 
   const nicknameValid = nicknameSchema.safeParse(nickname).success;
-  const nicknameChanged = nickname !== initialNickname;
-  const imageChanged = imageUrl !== initialProfileImageUrl;
+  const nicknameChanged = nickname !== baseline.nickname;
+  const imageChanged = imageUrl !== baseline.profileImageUrl;
   const canSave =
     (nicknameChanged || imageChanged) &&
     nicknameValid &&
@@ -102,10 +107,11 @@ const ProfileEditForm = ({
         value={nickname}
         placeholder="이름을 입력해주세요."
         autoComplete="off"
+        disabled={isPending}
         error={nicknameError}
         onChange={(event) => changeNickname(event.target.value)}
         onBlur={() => setNicknameTouched(true)}
-        onClear={() => changeNickname("")}
+        onClear={isPending ? undefined : () => changeNickname("")}
       />
       <div
         role="group"
@@ -135,7 +141,7 @@ const ProfileEditForm = ({
             type="button"
             aria-label="프로필 사진 변경"
             aria-busy={isUploading}
-            disabled={isUploading}
+            disabled={isUploading || isPending}
             onClick={pick}
             className="absolute inset-0 rounded-md disabled:bg-white/30"
           />

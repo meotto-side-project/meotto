@@ -311,6 +311,75 @@ test("저장 요청 중에는 저장을 다시 누를 수 없다", async () => {
   await waitFor(() => expect(onSaved).toHaveBeenCalledOnce());
 });
 
+test("저장 요청 중에는 이름 입력과 사진 카드도 막아 보낸 뒤의 변경이 사라지지 않게 한다", async () => {
+  let release: () => void = () => {};
+  server.use(
+    http.patch(apiUrl(ACCOUNT_ENDPOINTS.profile), async () => {
+      await new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      return new HttpResponse(null, { status: 204 });
+    }),
+  );
+  const { onSaved } = renderSheet();
+  await replaceName("새 이름");
+
+  await userEvent.click(saveButton());
+
+  await waitFor(() => expect(saveButton()).toBeDisabled());
+  expect(await nameInput()).toBeDisabled();
+  expect(photoButton()).toBeDisabled();
+  expect(
+    screen.queryByRole("button", { name: "이름 지우기" }),
+  ).not.toBeInTheDocument();
+  release();
+  await waitFor(() => expect(onSaved).toHaveBeenCalledOnce());
+});
+
+test("시트가 열린 동안 내 정보가 다시 불러와져도 손대지 않은 사진은 보내지 않는다", async () => {
+  const REFRESHED_IMAGE = "https://images.meotto.test/profile/refreshed.jpg";
+  const bodies = capturePatch();
+  renderSheet();
+  await nameInput();
+
+  updateMockMember({ profileImageUrl: REFRESHED_IMAGE });
+  await act(() =>
+    queryClient.invalidateQueries({ queryKey: accountQueryKeys.me() }),
+  );
+  await waitFor(() =>
+    expect(
+      queryClient.getQueryData<{ profileImageUrl: string }>(
+        accountQueryKeys.me(),
+      )?.profileImageUrl,
+    ).toBe(REFRESHED_IMAGE),
+  );
+  expect(saveButton()).toBeDisabled();
+
+  await replaceName("새 이름");
+  await userEvent.click(saveButton());
+
+  await waitFor(() => expect(bodies).toEqual([{ nickname: "새 이름" }]));
+});
+
+test("저장 후 내 정보 다시 불러오기가 실패해도 저장한 값을 캐시에 반영하고 시트를 닫는다", async () => {
+  const { onSaved } = renderSheet();
+  await replaceName("새 이름");
+  server.use(
+    http.get(apiUrl(ACCOUNT_ENDPOINTS.me), () =>
+      apiError("INTERNAL_SERVER_ERROR", 500),
+    ),
+  );
+
+  await userEvent.click(saveButton());
+
+  await waitFor(() => expect(onSaved).toHaveBeenCalledOnce());
+  expect(
+    queryClient.getQueryData<{ nickname: string; profileImageUrl: string }>(
+      accountQueryKeys.me(),
+    ),
+  ).toMatchObject({ nickname: "새 이름", profileImageUrl: INITIAL_IMAGE });
+});
+
 test("사진 권한이 거부되면 권한 안내 토스트를 보여준다", async () => {
   renderSheet();
   await nameInput();
