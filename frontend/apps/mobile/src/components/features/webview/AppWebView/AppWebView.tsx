@@ -20,6 +20,8 @@ import {
   getPathname,
   isSameOrigin,
 } from "@/components/features/webview/utils/url";
+import WebViewError from "@/components/features/webview/WebViewError/WebViewError";
+import WebViewLoading from "@/components/features/webview/WebViewLoading/WebViewLoading";
 import {
   clearLoggedIn,
   saveLoggedIn,
@@ -104,6 +106,13 @@ export default function AppWebView({
     );
   };
 
+  // 안드로이드는 로드가 실패해도 onError보다 onLoad를 먼저 불러 AUTH_STATE가 실패 페이지로 나간다.
+  // 다음 성공 로드에서 다시 한 번 보내도록 전송 기록을 되돌린다.
+  const handleError = () => {
+    authStateSentRef.current = false;
+  };
+
+  // 실패해도 onLoadEnd가 불리므로 스플래시는 그대로 한 번 숨겨진다.
   const handleLoadEnd = () => {
     if (firstLoadEndedRef.current) {
       return;
@@ -111,6 +120,15 @@ export default function AppWebView({
     firstLoadEndedRef.current = true;
     onFirstLoadEnd();
   };
+
+  // reload는 라이브러리 상태를 LOADING으로 바꾸고, 다시 실패하면 renderError가 다시 그려진다.
+  const handleRetry = () => {
+    webViewRef.current?.reload();
+  };
+
+  const renderError = () => <WebViewError onRetry={handleRetry} />;
+
+  const renderLoading = () => <WebViewLoading />;
 
   return (
     // 기본 제네릭(undefined)이면 TS 6에서 props가 never가 된다.
@@ -124,6 +142,9 @@ export default function AppWebView({
       onMessage={handleMessage}
       onLoad={handleLoad}
       onLoadEnd={handleLoadEnd}
+      onError={handleError}
+      renderError={renderError}
+      renderLoading={renderLoading}
       sharedCookiesEnabled
       thirdPartyCookiesEnabled
       webviewDebuggingEnabled={__DEV__}
