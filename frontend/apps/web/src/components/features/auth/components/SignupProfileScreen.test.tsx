@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
+import Providers from "@/app/providers";
 import { apiUrl } from "@/mocks/apiUrl";
 import { server } from "@/mocks/server";
 
@@ -17,6 +18,7 @@ const replace = vi.fn();
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace }),
+  usePathname: () => "/signup",
 }));
 
 const me = {
@@ -140,13 +142,19 @@ test("가입을 마친 회원이면 홈으로 이동하고 폼을 보여주지 �
   expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
 });
 
-test("로그인하지 않았으면(401) 로그인 화면으로 이동한다", async () => {
+test("로그인하지 않았으면(401) 오류 화면 없이 로그인 화면으로 한 번만 이동한다", async () => {
   server.use(
     http.get(apiUrl(AUTH_ENDPOINTS.me), () => apiError("UNAUTHORIZED", 401)),
   );
-  renderScreen();
+  render(
+    <Providers>
+      <SignupProfileScreen />
+    </Providers>,
+  );
 
   await waitFor(() => expect(replace).toHaveBeenCalledWith("/login"));
+  expect(replace).toHaveBeenCalledOnce();
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 });
 
 test("내 정보를 불러오지 못하면 안내와 다시 시도 버튼을 보여준다", async () => {

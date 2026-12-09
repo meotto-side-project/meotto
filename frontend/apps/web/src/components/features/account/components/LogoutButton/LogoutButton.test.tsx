@@ -8,6 +8,7 @@ import { AUTH_ENDPOINTS } from "@/components/features/auth/constants/url";
 import { apiUrl } from "@/mocks/apiUrl";
 import { server } from "@/mocks/server";
 
+import { ACCOUNT_MESSAGES } from "../../constants/messages";
 import { ACCOUNT_ENDPOINTS } from "../../constants/url";
 import LogoutButton from "./LogoutButton";
 
@@ -100,6 +101,7 @@ describe("이미 세션이 끝난 경우", () => {
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/login"));
     expect(replace).toHaveBeenCalledOnce();
     expect(postMessage).toHaveBeenCalledWith(LOGOUT_MESSAGE);
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
   });
 
   it("재발급 후 재시도도 401이면 로그인 화면으로 이동한다", async () => {
@@ -119,6 +121,9 @@ describe("세션을 유지하는 실패", () => {
     await waitFor(() => expect(getButton()).toBeEnabled());
     expect(postMessage).not.toHaveBeenCalled();
     expect(replace).not.toHaveBeenCalled();
+    expect(screen.getByRole("status")).toHaveTextContent(
+      ACCOUNT_MESSAGES.serverError,
+    );
   };
 
   it("서버 오류(5xx)면 전송·이동 없이 다시 누를 수 있다", async () => {
