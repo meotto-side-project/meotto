@@ -22,7 +22,17 @@ jobs:
         with:
           node-version: '20'
 
+      - name: Check backend changes
+        id: backend_changed
+        run: |
+          if git diff --name-only "${{ github.event.before }}" "${{ github.sha }}" -- backend | grep -q .; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Detect contract confirmation and notify
+        if: steps.backend_changed.outputs.changed == 'true'
         env:
           BEFORE_SHA: ${{ github.event.before }}
           AFTER_SHA: ${{ github.sha }}
