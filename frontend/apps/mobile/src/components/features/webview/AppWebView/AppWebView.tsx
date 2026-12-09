@@ -22,7 +22,11 @@ import {
 } from "@/components/features/webview/utils/url";
 import WebViewError from "@/components/features/webview/WebViewError/WebViewError";
 import WebViewLoading from "@/components/features/webview/WebViewLoading/WebViewLoading";
-import { saveLoggedIn, saveOnboardingSeen } from "@/lib/storage/flags";
+import {
+  clearLoggedIn,
+  saveLoggedIn,
+  saveOnboardingSeen,
+} from "@/lib/storage/flags";
 
 type AppWebViewProps = {
   origin: string;
@@ -80,6 +84,10 @@ export default function AppWebView({
       case BRIDGE_MESSAGE_TYPE.authLoginSuccess:
         loggedInRef.current = true;
         void saveLoggedIn();
+        break;
+      case BRIDGE_MESSAGE_TYPE.authLogout:
+        loggedInRef.current = false;
+        void clearLoggedIn();
         break;
     }
   };
@@ -139,6 +147,7 @@ export default function AppWebView({
       renderLoading={renderLoading}
       sharedCookiesEnabled
       thirdPartyCookiesEnabled
+      webviewDebuggingEnabled={__DEV__}
     />
   );
 }

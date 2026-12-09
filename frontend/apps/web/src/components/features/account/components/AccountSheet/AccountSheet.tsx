@@ -1,15 +1,10 @@
 "use client";
 
-import {
-  type ComponentProps,
-  type ReactNode,
-  useEffect,
-  useId,
-  useRef,
-} from "react";
+import { type ComponentProps, type ReactNode, useId, useRef } from "react";
 
 import CloseIcon from "@/components/ui/Icon/CloseIcon";
 import cn from "@/lib/helpers/cn";
+import { useModalBehavior } from "@/lib/hooks/useModalBehavior";
 
 const TITLE = "계정관리";
 
@@ -31,31 +26,8 @@ const AccountSheet = ({
 }: AccountSheetProps) => {
   const titleId = useId();
   const sheetRef = useRef<HTMLElement>(null);
-  const onCloseRef = useRef(onClose);
 
-  useEffect(() => {
-    onCloseRef.current = onClose;
-  }, [onClose]);
-
-  useEffect(() => {
-    if (!open) return;
-
-    const previousFocus = document.activeElement;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    sheetRef.current?.focus();
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onCloseRef.current();
-    };
-    document.addEventListener("keydown", handleKeyDown);
-
-    return () => {
-      document.removeEventListener("keydown", handleKeyDown);
-      document.body.style.overflow = previousOverflow;
-      if (previousFocus instanceof HTMLElement) previousFocus.focus();
-    };
-  }, [open]);
+  useModalBehavior(sheetRef, { enabled: open, onEscape: onClose });
 
   if (!open) return null;
 

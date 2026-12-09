@@ -1,9 +1,10 @@
 import { http, HttpResponse } from "msw";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { server } from "@/mocks/server";
 
 import { ApiError } from "./ApiError";
+import { AUTH_PATHS } from "./authPaths";
 import { del, get, patch, post } from "./client";
 
 const BASE = "https://api.test";
@@ -298,5 +299,363 @@ describe("응답 본문을 읽는 중의 실패", () => {
 
     expect(error).not.toBeInstanceOf(ApiError);
     expect(error).toBe(reason);
+  });
+});
+
+describe("토큰 재발급", () => {
+  const ME_PATH = "/api/members/me";
+  const LOGOUT_PATH = "/api/auth/logout";
+  const LOGOUT_MESSAGE = JSON.stringify({ type: "AUTH_LOGOUT" });
+
+  const invalidToken = () =>
+    HttpResponse.json(
+      { name: "INVALID_TOKEN", message: "유효하지 않은 토큰입니다." },
+      { status: 401 },
+    );
+
+  const errorResponse = (name: string, status: number) =>
+    HttpResponse.json({ name, message: name }, { status });
+
+  let postMessage: ReturnType<typeof vi.fn<(message: string) => void>>;
+
+  beforeEach(() => {
+    postMessage = vi.fn<(message: string) => void>();
+    window.ReactNativeWebView = { postMessage };
+  });
+
+  afterEach(() => {
+    delete window.ReactNativeWebView;
+  });
+
+  type Counter = { original: number; reissue: number };
+
+  function expiredUntilReissued(
+    path: string,
+    reissueResponse: () => Response | Promise<Response> = () =>
+      new HttpResponse(null, { status: 204 }),
+  ): Counter {
+    const counter: Counter = { original: 0, reissue: 0 };
+    let reissued = false;
+    server.use(
+      http.all(`${BASE}${path}`, () => {
+        counter.original += 1;
+        return reissued ? HttpResponse.json({ ok: true }) : invalidToken();
+      }),
+      http.post(`${BASE}${AUTH_PATHS.reissue}`, async () => {
+        counter.reissue += 1;
+        const response = await reissueResponse();
+        reissued = response.ok;
+        return response;
+      }),
+    );
+    return counter;
+  }
+
+  describe("401 재발급 성공", () => {
+    it("재발급 후 원요청을 한 번 다시 보내 그 결과를 돌려준다", async () => {
+      const counter = expiredUntilReissued(ME_PATH);
+
+      await expect(get(ME_PATH)).resolves.toEqual({ ok: true });
+
+      expect(counter).toEqual({ original: 2, reissue: 1 });
+      expect(postMessage).not.toHaveBeenCalled();
+    });
+
+    it("기본 목 핸들러의 재발급(204)으로도 재시도한다", async () => {
+      let calls = 0;
+      server.use(
+        http.get(`${BASE}${ME_PATH}`, () => {
+          calls += 1;
+          return calls === 1 ? invalidToken() : HttpResponse.json({ ok: true });
+        }),
+      );
+
+      await expect(get(ME_PATH)).resolves.toEqual({ ok: true });
+      expect(calls).toBe(2);
+    });
+
+    it("재시도에도 같은 본문, 헤더, signal을 쓴다", async () => {
+      const received: { body: string; header: string | null }[] = [];
+      let calls = 0;
+      server.use(
+        http.post(`${BASE}${ME_PATH}`, async ({ request }) => {
+          calls += 1;
+          received.push({
+            body: await request.text(),
+            header: request.headers.get("x-test"),
+          });
+          return calls === 1 ? invalidToken() : HttpResponse.json({ ok: true });
+        }),
+      );
+      const controller = new AbortController();
+      const spy = vi.spyOn(globalThis, "fetch");
+
+      await post(
+        ME_PATH,
+        { a: 1 },
+        {
+          headers: { "X-Test": "1" },
+          signal: controller.signal,
+        },
+      );
+
+      const body = JSON.stringify({ a: 1 });
+      expect(received).toEqual([
+        { body, header: "1" },
+        { body, header: "1" },
+      ]);
+      const originalCalls = spy.mock.calls.filter(
+        ([url]) => url === `${BASE}${ME_PATH}`,
+      );
+      expect(originalCalls).toHaveLength(2);
+      for (const [, init] of originalCalls) {
+        expect(init).toMatchObject({
+          signal: controller.signal,
+          credentials: "include",
+        });
+      }
+      spy.mockRestore();
+    });
+
+    it("재시도도 401이면 다시 재발급하지 않고 그 401을 던진다", async () => {
+      const counter: Counter = { original: 0, reissue: 0 };
+      server.use(
+        http.get(`${BASE}${ME_PATH}`, () => {
+          counter.original += 1;
+          return invalidToken();
+        }),
+        http.post(`${BASE}${AUTH_PATHS.reissue}`, () => {
+          counter.reissue += 1;
+          return new HttpResponse(null, { status: 204 });
+        }),
+      );
+
+      const error = await get(ME_PATH).catch((e: unknown) => e);
+
+      expect(error).toBeInstanceOf(ApiError);
+      expect(error).toMatchObject({ status: 401, code: "INVALID_TOKEN" });
+      expect(counter).toEqual({ original: 2, reissue: 1 });
+      expect(postMessage).not.toHaveBeenCalled();
+    });
+
+    it("401이 아닌 오류는 재발급하지 않는다", async () => {
+      let reissue = 0;
+      server.use(
+        http.get(`${BASE}${ME_PATH}`, () => errorResponse("FORBIDDEN", 403)),
+        http.post(`${BASE}${AUTH_PATHS.reissue}`, () => {
+          reissue += 1;
+          return new HttpResponse(null, { status: 204 });
+        }),
+      );
+
+      await expect(get(ME_PATH)).rejects.toMatchObject({ status: 403 });
+      expect(reissue).toBe(0);
+    });
+  });
+
+  describe("재발급 4xx 실패", () => {
+    it.each([
+      ["REFRESH_TOKEN_NOT_FOUND", 401],
+      ["INVALID_REFRESH_TOKEN", 401],
+      ["MISSING_COOKIE", 400],
+      ["MEMBER_NOT_FOUND", 404],
+    ] as const)(
+      "%s(%i)면 AUTH_LOGOUT을 보내고 원요청의 401을 던진다",
+      async (name, status) => {
+        const counter = expiredUntilReissued(ME_PATH, () =>
+          errorResponse(name, status),
+        );
+
+        const error = await get(ME_PATH).catch((e: unknown) => e);
+
+        expect(error).toBeInstanceOf(ApiError);
+        expect(error).toMatchObject({ status: 401, code: "INVALID_TOKEN" });
+        expect(counter).toEqual({ original: 1, reissue: 1 });
+        expect(postMessage).toHaveBeenCalledOnce();
+        expect(postMessage).toHaveBeenCalledWith(LOGOUT_MESSAGE);
+      },
+    );
+
+    it("앱 밖이면 AUTH_LOGOUT을 보내지 않고 401을 던진다", async () => {
+      delete window.ReactNativeWebView;
+      expiredUntilReissued(ME_PATH, () =>
+        errorResponse("REFRESH_TOKEN_NOT_FOUND", 401),
+      );
+
+      await expect(get(ME_PATH)).rejects.toMatchObject({
+        status: 401,
+        code: "INVALID_TOKEN",
+      });
+      expect(postMessage).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("재발급 네트워크 오류·5xx 실패", () => {
+    it("5xx면 AUTH_LOGOUT을 보내지 않고 재발급 오류를 던진다", async () => {
+      const counter = expiredUntilReissued(ME_PATH, () =>
+        errorResponse("INTERNAL_SERVER_ERROR", 500),
+      );
+
+      const error = await get(ME_PATH).catch((e: unknown) => e);
+
+      expect(error).toBeInstanceOf(ApiError);
+      expect(error).toMatchObject({
+        status: 500,
+        code: "INTERNAL_SERVER_ERROR",
+      });
+      expect(counter).toEqual({ original: 1, reissue: 1 });
+      expect(postMessage).not.toHaveBeenCalled();
+    });
+
+    it("네트워크 오류면 AUTH_LOGOUT을 보내지 않고 NETWORK_ERROR를 던진다", async () => {
+      expiredUntilReissued(ME_PATH, () => HttpResponse.error());
+
+      const error = await get(ME_PATH).catch((e: unknown) => e);
+
+      expect(error).toBeInstanceOf(ApiError);
+      expect(error).toMatchObject({ status: 0, code: "NETWORK_ERROR" });
+      expect(postMessage).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("동시 401", () => {
+    function gate() {
+      let open: () => void = () => undefined;
+      const opened = new Promise<void>((resolve) => {
+        open = resolve;
+      });
+      return { opened, open };
+    }
+
+    it("재발급은 한 번만 하고 결과를 공유한다", async () => {
+      const reissueGate = gate();
+      const counter = expiredUntilReissued(ME_PATH, async () => {
+        await reissueGate.opened;
+        return new HttpResponse(null, { status: 204 });
+      });
+
+      const pending = Promise.all([get(ME_PATH), get(ME_PATH), get(ME_PATH)]);
+      await vi.waitFor(() => expect(counter.reissue).toBe(1));
+      await vi.waitFor(() => expect(counter.original).toBe(3));
+      reissueGate.open();
+
+      await expect(pending).resolves.toEqual([
+        { ok: true },
+        { ok: true },
+        { ok: true },
+      ]);
+      expect(counter).toEqual({ original: 6, reissue: 1 });
+    });
+
+    it("공유한 재발급이 4xx로 실패하면 AUTH_LOGOUT은 한 번만 보낸다", async () => {
+      const reissueGate = gate();
+      const counter = expiredUntilReissued(ME_PATH, async () => {
+        await reissueGate.opened;
+        return errorResponse("INVALID_REFRESH_TOKEN", 401);
+      });
+
+      const pending = Promise.allSettled([get(ME_PATH), get(ME_PATH)]);
+      await vi.waitFor(() => expect(counter.original).toBe(2));
+      reissueGate.open();
+      const results = await pending;
+
+      for (const result of results) {
+        expect(result).toMatchObject({
+          status: "rejected",
+          reason: { status: 401, code: "INVALID_TOKEN" },
+        });
+      }
+      expect(counter.reissue).toBe(1);
+      expect(postMessage).toHaveBeenCalledOnce();
+    });
+
+    it("재발급이 끝나면 공유 상태를 비워 다음 401에서 다시 재발급한다", async () => {
+      const counter = expiredUntilReissued(ME_PATH, () =>
+        errorResponse("INTERNAL_SERVER_ERROR", 500),
+      );
+
+      await expect(get(ME_PATH)).rejects.toMatchObject({ status: 500 });
+      await expect(get(ME_PATH)).rejects.toMatchObject({ status: 500 });
+
+      expect(counter.reissue).toBe(2);
+    });
+
+    it("재발급을 기다리는 중 취소하면 그 요청만 취소 사유로 끝난다", async () => {
+      const reissueGate = gate();
+      const counter = expiredUntilReissued(ME_PATH, async () => {
+        await reissueGate.opened;
+        return new HttpResponse(null, { status: 204 });
+      });
+      const controller = new AbortController();
+      const reason = new Error("사용자가 취소함");
+
+      const aborted = get(ME_PATH, { signal: controller.signal }).catch(
+        (e: unknown) => e,
+      );
+      const other = get(ME_PATH);
+      await vi.waitFor(() => expect(counter.original).toBe(2));
+      await vi.waitFor(() => expect(counter.reissue).toBe(1));
+      controller.abort(reason);
+
+      expect(await aborted).toBe(reason);
+      reissueGate.open();
+      await expect(other).resolves.toEqual({ ok: true });
+      expect(counter).toEqual({ original: 3, reissue: 1 });
+    });
+  });
+
+  describe("재발급 대상 경로", () => {
+    it.each([
+      AUTH_PATHS.kakaoLogin,
+      AUTH_PATHS.appleLogin,
+      AUTH_PATHS.naverLogin,
+      AUTH_PATHS.reissue,
+    ])("%s의 401은 재발급하지 않는다", async (path) => {
+      let reissue = 0;
+      server.use(
+        http.post(`${BASE}${path}`, () => {
+          if (path === AUTH_PATHS.reissue) {
+            reissue += 1;
+          }
+          return errorResponse("INVALID_KAKAO_TOKEN", 401);
+        }),
+        http.post(`${BASE}${AUTH_PATHS.reissue}`, () => {
+          reissue += 1;
+          return new HttpResponse(null, { status: 204 });
+        }),
+      );
+
+      const error = await post(path, {}).catch((e: unknown) => e);
+
+      expect(error).toBeInstanceOf(ApiError);
+      expect(error).toMatchObject({ status: 401 });
+      expect(reissue).toBe(path === AUTH_PATHS.reissue ? 1 : 0);
+      expect(postMessage).not.toHaveBeenCalled();
+    });
+
+    it("쿼리 문자열이 붙어도 제외 경로로 본다", async () => {
+      let reissue = 0;
+      server.use(
+        http.post(`${BASE}${AUTH_PATHS.kakaoLogin}`, () =>
+          errorResponse("INVALID_KAKAO_TOKEN", 401),
+        ),
+        http.post(`${BASE}${AUTH_PATHS.reissue}`, () => {
+          reissue += 1;
+          return new HttpResponse(null, { status: 204 });
+        }),
+      );
+
+      await expect(
+        post(`${AUTH_PATHS.kakaoLogin}?from=test`, {}),
+      ).rejects.toMatchObject({ status: 401 });
+      expect(reissue).toBe(0);
+    });
+
+    it("로그아웃(C-7)의 401은 재발급 후 다시 보낸다", async () => {
+      const counter = expiredUntilReissued(LOGOUT_PATH);
+
+      await expect(post(LOGOUT_PATH)).resolves.toEqual({ ok: true });
+      expect(counter).toEqual({ original: 2, reissue: 1 });
+    });
   });
 });

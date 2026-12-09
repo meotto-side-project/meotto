@@ -16,6 +16,7 @@
 
 ## 결정 사항
 - 로그인 상태 유지: 토큰은 HttpOnly 쿠키가 맡고, 네이티브는 로그인 성공 시 웹이 보낸 `AUTH_LOGIN_SUCCESS`로 로그인 플래그만 저장한다. 앱은 시작할 때 이 플래그로 분기하고 `AUTH_STATE`로 웹에 전달한다.
+- 로그인 플래그 보정(MEO-96·MEO-94, 2026-12-03 승인): 웹은 세션이 끝난 것이 확정될 때(로그아웃 성공, 회원탈퇴 성공, 토큰 재발급 실패) 앱에 `AUTH_LOGOUT`을 보내고, 앱은 로그인 플래그를 지운다. `AUTH_STATE`는 화면 접근 판단에 쓰지 않고, 웹이 앱에 상태를 다시 요청하는 `WEB_READY`는 두지 않는다.
 - 닉네임의 길이·허용 문자 제한을 확정한다: 2~10자, 한글/영문/숫자/공백만 허용(이모지·특수문자 금지). `mypage-settings` Plan에서 먼저 확정한 규칙과 동일하다(`MemberErrorCode.INVALID_NICKNAME`). 사진 선택은 네이티브 앨범으로 확정한다(아래 항목).
 - 공유 링크 경로 형식을 확정한다: `https://meotto.io.kr/s/{token}`. 토큰 기반 경로라 아이디(handle)를 노출하지 않는다.
 - 공유 링크 토큰의 무효·만료 처리를 확정한다: **만료 없음**(TTL 없이 영구 유효), **재발급 기능 없음**(MVP 범위에 토큰 재설정 액션을 두지 않음). 회원이 탈퇴(소프트 삭제)하면 그 토큰만 자연히 무효가 된다. 토큰은 회원당 하나(get-or-create 방식으로 발급, `mypage-settings` C-6이 재사용)이며, 생성·보관 비용은 기존 MySQL 컨테이너에 문자열 한 줄을 더하는 수준이라 추가 금전적 비용이 들지 않는다.
@@ -36,6 +37,23 @@
 - **오류 처리(FE)**: `INVALID_NICKNAME`(400)은 이름 입력창, `HANDLE_DUPLICATED`(409)·`INVALID_HANDLE`(400)은 아이디 입력창 아래에 문구와 빨간 테두리로 보여준다. 5xx와 네트워크 실패는 토스트로 안내하고 입력값은 유지한다. `ALREADY_SIGNED_UP`(409)은 동시 가입이나 연타로만 생기므로 가입이 이미 끝난 것으로 보고 홈으로 이동한다.
 - 스플래시는 웹뷰가 뜨기 전에 보여야 하므로 네이티브(`FE-mobile`)다. 온보딩·로그인 화면은 웹(`FE-web`)이다. 공유 링크 진입(F-04)은 일반 브라우저에서도 열려야 하므로 웹이다.
 - 앱 설치 여부 분기, 딥링크 처리는 네이티브 몫이다(`T-F04-03`).
+- **`AUTH_STATE` 수신(웹, MEO-96, 보류)**: 웹에서 수신값을 쓰는 곳이 없어 구현하지 않는다(2026-12-03 결정). 한 번 구현했던 커밋 `c04e07f`를 `4d071f2`로 되돌렸으며, 사용처가 생기면 그 커밋을 되살려 재개한다. 아래는 재개할 때의 설계다. 앱은 웹뷰 첫 로드가 끝날 때 `{ type: "AUTH_STATE", payload: { loggedIn } }`(JSON 문자열)을 **한 번만** 보낸다. 웹은 `frontend/apps/web/src/lib/bridge/`에 수신부를 둔다(송신 `postToNative`와 같은 폴더).
+  - **메시지 놓침 방지**: hydration 뒤 `useEffect`에서 리스너를 붙이면 이미 지나간 메시지를 놓칠 수 있다. 루트 레이아웃 `<head>`에 일반 인라인 `<script>`(`lib/bridge/authStateBootstrapScript.ts`)로 최소 리스너를 먼저 붙여(`next/script`의 `beforeInteractive` 인라인은 Next 16 App Router에서 런타임 청크를 받은 뒤 실행되므로 쓰지 않는다) 마지막 `AUTH_STATE`를 모듈 밖 저장소에 보관하고, React는 `useSyncExternalStore`로 그 값을 구독한다. 이렇게 하면 리스너가 늦어도 값이 남는다. 앱은 `onLoad`(페이지 로드 완료) 시점에 보내므로 초기 스크립트에서 붙인 리스너가 먼저 준비된다. 웹이 앱에 상태를 다시 요청하는 메시지(`WEB_READY`)는 두지 않는다(아래 "상태 사용처" 참고, 놓쳐도 피해가 없음). 나중에 이 값이 중요해지면 요청 메시지 대신 앱이 페이지 스크립트보다 먼저 값을 넣는 방식(`injectedJavaScriptBeforeContentLoaded`)을 검토한다.
+  - **수신 대상**: iOS와 Android에서 이벤트가 `window`와 `document` 중 어디로 오는지 실기기로 확인해야 한다(확인 필요). 확인 전에는 둘 다에 붙이고 중복 수신은 무시한다.
+  - **검증과 무시**: 수신 문자열은 `JSON.parse` 실패와 Zod 검증 실패를 모두 무시한다. 계약에 없는 `type`도 무시한다(에러를 던지지 않는다). `NativeBridgeMessage`처럼 수신용 메시지 Zod 스키마를 `lib/bridge/`에 둔다.
+  - **상태 값**: `useAuthState`는 네 값 중 하나를 돌려준다. `outside-app`(일반 브라우저, `window.ReactNativeWebView` 없음. 리스너도 붙이지 않음), `pending`(앱 안이지만 아직 메시지를 받기 전), `loggedIn`, `loggedOut`. 앱 밖과 아직 못 받은 상태를 구분하기 위해서다.
+  - **상태 사용처: 화면 접근 판단에는 쓰지 않는다(결정)**: 로그인 여부의 기준은 서버(HttpOnly 쿠키)다. 앱은 이미 같은 플래그로 첫 화면(홈/로그인/온보딩)을 골라 웹을 열고(`frontend/apps/mobile/src/components/features/webview/utils/resolveStartPath.ts`), 플래그는 쿠키가 만료돼도 남을 수 있어 화면 접근 판단 기준으로 믿을 수 없다. 보호 화면 접근은 서버 응답으로 판단한다(401이면 재발급을 시도하고, 재발급도 실패하면 로그인 화면으로 보낸다. 아래 `AUTH_LOGOUT` 참고). 이 Task는 값을 받아 보관하고 읽는 훅(`useAuthState`)까지만 만들고 화면에는 연결하지 않는다.
+  - **앱 플래그 보정(`AUTH_LOGOUT`)**: 쿠키가 만료됐는데 플래그가 남으면 앱은 계속 홈으로 연다. 지금 앱에는 플래그를 지우는 기능이 없다(`frontend/apps/mobile/src/lib/storage/flags.ts`). 웹은 세션 종료가 확정될 때만 `AUTH_LOGOUT`을 보낸다.
+    - **401 하나로는 보내지 않는다**: access token은 30분, refresh token은 7일이다(`application.yml`). 30분마다 오는 401은 정상이고 재발급(C-5)으로 풀린다. 서버는 access token이 만료돼도 무효여도 똑같이 401 `INVALID_TOKEN`으로 응답한다(JWT 필터가 만료 예외를 삼키고 `CustomAuthenticationEntryPoint`가 `INVALID_TOKEN`을 쓴다). 클라이언트는 `EXPIRED_TOKEN`을 받을 수 없으므로 에러 이름이 아니라 상태코드 401로 재발급 여부를 정한다. 여기서 플래그를 지우면 refresh token이 살아 있어도 다음 앱 실행 때 로그인 화면이 열린다.
+    - **웹 API 클라이언트의 재발급**: 지금 웹 클라이언트(`frontend/apps/web/src/lib/api/client.ts`)는 401을 그대로 던지고 재발급을 하지 않는다. 401을 받으면 C-5를 한 번 호출하고 원래 요청을 한 번 다시 보낸다. 동시에 여러 요청이 401을 받아도 재발급은 한 번만 하고 결과를 공유한다. 로그인(C-1)과 재발급(C-5) 요청 자체의 401은 재발급하지 않는다(무한 반복 방지). 로그아웃(C-7)은 인증이 필요한 경로(`SecurityConfig`)라 access token이 만료되면 401이 오므로 다른 요청처럼 재발급 대상에 넣는다.
+    - **보내는 시점**: ① 재발급 실패: C-5가 4xx로 실패하면 이름과 관계없이 세션 종료로 본다(`REFRESH_TOKEN_NOT_FOUND`·`INVALID_REFRESH_TOKEN` 401, `MISSING_COOKIE` 400, 탈퇴 회원 `MEMBER_NOT_FOUND` 404 등). 네트워크 오류와 5xx는 세션 종료가 아니므로 보내지 않는다(잠깐 끊겼다고 로그아웃 처리되지 않게). ② 로그아웃(C-7) 성공, 또는 재발급 후에도 C-7이 401·재발급 실패로 끝난 경우(이미 세션이 없으므로 로그아웃된 것으로 본다). ③ 회원탈퇴(`mypage-settings` C-8) 성공. ①은 `T-F03-09`가, ②는 `mypage-settings` `T-F44-02`가, ③은 `mypage-settings` `T-F45-02`가 `T-F03-09`의 전송 함수 `notifyNativeLogout()`(`frontend/apps/web/src/lib/bridge/notifyNativeLogout.ts`)을 호출한다. 호출부가 받는 401은 "재발급까지 실패해 세션이 끝났다"는 뜻이다(재발급이 네트워크 오류·5xx로 실패하면 그 오류가 그대로 온다). 일반 브라우저(앱 밖)에서는 전송하지 않는다(`postToNative`가 이미 처리).
+    - **로그인 화면 이동은 이 Task 범위가 아니다**: 재발급 실패 후 로그인 화면으로 보내는 보호 경로 처리는 `mypage-settings` `T-F44-02`(보호 경로 접근 차단)가 맡는다. `T-F03-09`는 재발급 실패를 알 수 있게 오류(`ApiError`)를 그대로 던진다.
+    - **앱**: 같은 출처(웹 origin)에서 온 메시지만 처리한다(기존 `handleMessage`의 `isSameOrigin` 검사 유지, 다른 사이트가 플래그를 지우지 못하게). `AUTH_LOGOUT`을 받으면 `loggedIn` 플래그를 지우고 `AUTH_STATE`용 값(`loggedInRef`)도 `false`로 바꾼다. 화면 이동은 웹이 하므로 앱은 웹뷰를 다시 열지 않는다.
+  - **재설치 시 플래그 초기화(`T-F03-11`, MEO-94, 2026-12-03 승인)**: iOS는 앱을 지웠다 다시 깔아도 Keychain(`expo-secure-store`)에 `loggedIn`·`onboardingSeen`이 남아, 쿠키가 없는데 홈에서 시작한다. 앱을 지우면 같이 지워지는 문서 폴더(`expo-file-system`)에 설치 표시 파일을 두고, Keychain에도 "설치 표시를 남긴 적 있음" 키를 둔다.
+    - 시작할 때(플래그를 읽기 전) Keychain 키는 있는데 파일이 없으면 재설치로 보고 `loggedIn`·`onboardingSeen`을 모두 지운다(새로 설치한 앱처럼 온보딩부터). 그다음 파일과 Keychain 키를 다시 쓴다.
+    - 둘 다 없으면 새 설치이거나 이 기능이 들어간 버전으로의 첫 업데이트다. 업데이트 사용자의 로그인을 풀지 않도록 지우지 않고 표시만 쓴다.
+    - 파일·Keychain 읽기 실패는 지우지 않는 쪽으로 처리한다(잘못 지우면 로그인이 풀리고, 남으면 401·재발급 실패 때 `AUTH_LOGOUT`으로 바로잡힌다).
+    - `expo-file-system`은 `expo` 58이 이미 의존해 앱 빌드에 들어 있으며, `apps/mobile` 직접 의존성으로 추가한다(승인됨).
 
 ## 프론트엔드 범위
 - web: 온보딩 3장, 로그인 화면, 가입 프로필 입력 화면, 공유 링크 진입 라우트, 공통 API 클라이언트·인증 상태, MSW 구성(저장소 전체에서 한 번)
@@ -57,6 +75,7 @@
 | C-2 | GET | /api/members/handle-suggestion | 없음 | - | 200 `{ handle }` | - | F-03 | 확정 |
 | C-3 | POST | /api/members/me/signup-profile | 필요 | `{ nickname, handle, profileImageUrl? }`. 닉네임은 2~10자 한글/영문/숫자/공백만 허용, 아이디는 3~30자 영문/숫자/./_(마침표 연속·시작·끝 금지) | 201 없음 | `HANDLE_DUPLICATED`(409): 아이디 중복 / `INVALID_NICKNAME`(400) / `INVALID_HANDLE`(400) / `ALREADY_SIGNED_UP`(409): 이미 `handle`이 있는 회원이 다시 호출 | F-03 | 확정 |
 | C-4 | GET | /api/share-links/{token} | 없음 | - (경로의 `{token}`은 `https://meotto.io.kr/s/{token}` 링크에서 추출) | 200 `{ receiverId, receiverNickname }` | `SHARE_LINK_NOT_FOUND`(404): 토큰이 DB에 없음(존재 자체 안 함). `SHARE_LINK_INVALID`(410): 토큰은 있으나 소유 회원이 탈퇴(소프트 삭제)됨 | F-04 | 확정 |
+| C-5 | POST | /api/auth/reissue | `refresh_token` 쿠키 | - | 204 없음. 새 `access_token`/`refresh_token` 쿠키 | `REFRESH_TOKEN_NOT_FOUND`(401) / `INVALID_REFRESH_TOKEN`(401) / `MISSING_COOKIE`(400): 쿠키 없음 / `MEMBER_NOT_FOUND`(404): 탈퇴 회원 | F-03 | 확정 (이미 구현됨: `AuthController.reissue()`. Swagger `POST /api/auth/reissue` 응답 204 확인, 에러는 `AuthErrorCode`·`GlobalExceptionHandler` 코드 기준) |
 
 - 공통: 응답 상태코드와 오류 형식은 backend/CLAUDE.md의 "API 응답 표준"을 따른다 (`{ name, message }`).
 - 새 필드와 경로는 모두 Spec에 없는 설계(제안)이므로 승인 대상이다. 보류 행은 필드가 예상 형태이며 승인 대상이 아니다.
@@ -66,7 +85,8 @@
 | 방향 | type | payload | 용도 | 상태 |
 |---|---|---|---|---|
 | 웹 → 네이티브 | `AUTH_LOGIN_SUCCESS` | 없음 (`{ type }`만) | 로그인 성공 알림. 네이티브가 "로그인했음" 플래그를 저장한다. 토큰은 HttpOnly 쿠키라 payload에 없음 | 확정 |
-| 네이티브 → 웹 | `AUTH_STATE` | `{ loggedIn }` | 시작 시 네이티브 플래그 기준 로그인 상태 전달. 실제 메시지는 `{ type: "AUTH_STATE", payload: { loggedIn } }`이고, 앱은 웹뷰 첫 로드가 끝날 때(`onLoad`) **한 번만** 보낸다. 웹 수신부는 그보다 먼저 리스너를 붙여야 하며(hydration 뒤 `useEffect`면 놓칠 수 있음), 수신 이벤트가 iOS·Android에서 `window`/`document` 중 어디로 오는지 확인한다 | 확정. 쿠키가 만료됐는데 플래그가 남는 경우(웹이 401을 받으면 플래그를 지우는 보정)는 별도 확인 필요 |
+| 네이티브 → 웹 | `AUTH_STATE` | `{ loggedIn }` | 시작 시 네이티브 플래그 기준 로그인 상태 전달. 실제 메시지는 `{ type: "AUTH_STATE", payload: { loggedIn } }`이고, 앱은 웹뷰 첫 로드가 끝날 때(`onLoad`) **한 번만** 보낸다. 웹 수신부는 그보다 먼저 리스너를 붙여야 하며(hydration 뒤 `useEffect`면 놓칠 수 있음), 수신 이벤트가 iOS·Android에서 `window`/`document` 중 어디로 오는지 확인한다 | 확정. 쿠키가 만료됐는데 플래그가 남는 경우는 `AUTH_LOGOUT`으로 보정한다(재발급 실패·로그아웃 시) |
+| 웹 → 네이티브 | `AUTH_LOGOUT` | 없음 (`{ type }`만) | 세션 종료 확정 알림. 웹은 로그아웃(C-7) 성공(또는 이미 세션이 없어 C-7이 401로 끝남), 회원탈퇴(`mypage-settings` C-8) 성공, 토큰 재발급(C-5) 4xx 실패 때만 보낸다. 401 하나, 네트워크 오류, 5xx로는 보내지 않는다. 앱은 받으면 로그인 플래그를 지워 다음 실행 때 로그인 화면(온보딩을 봤으면) 또는 온보딩을 연다 | 확정 (2026-12-03 승인) |
 | 웹 → 네이티브 | `PICK_PROFILE_IMAGE` | 없음 | 프로필 사진 네이티브 선택(앨범) 요청. 가입 프로필 설정 화면과 프로필 변경 시트가 같이 쓴다 | 확정 |
 | 네이티브 → 웹 | `PROFILE_IMAGE_PICKED` | `{ status: "picked", mimeType: "image/jpeg", base64: string }` / `{ status: "cancelled" }` / `{ status: "denied" }`(사진 접근 권한 거부) / `{ status: "error" }` | 선택 결과. 앱은 사진을 긴 변 1024px로 줄이고 JPEG로 변환(HEIC 포함)해서 보낸다. 웹이 이 값을 파일로 만들어 `mypage-settings` C-3(`POST /api/members/me/profile-image`)로 업로드한다. 앱은 업로드하지 않는다(토큰이 HttpOnly 쿠키라 네이티브가 읽을 수 없음) | 확정 |
 
@@ -97,15 +117,21 @@
 | T-F03-05 | 로그인 화면(3개 소셜 버튼)과 로그인 성공 후 홈 이동 | FE-web | F-03 AC2 | frontend/apps/web/src/app/login/**, frontend/apps/web/src/components/features/auth/**, frontend/apps/web/src/lib/bridge/** | T-F01-98 | cd frontend && pnpm lint && pnpm check-types. 수동 확인: MSW 목 | MEO-54 |
 | T-F03-06 | 신규 가입 프로필 설정 화면(이름, 미리 채운 멋토 아이디, 사진 선택·미리보기·업로드), 입력창 오류 표시, 서버 오류 토스트, 가입 완료 회원 접근 가드. 뒤로가기는 로그인 화면으로만 이동(별도 취소 API 없음) | FE-web | F-03 | frontend/apps/web/src/app/signup/**, frontend/apps/web/src/components/features/auth/** | T-F01-98, T-F03-05, 계약 C-3 확정. 사진 선택의 앱 쪽 구현은 `mypage-settings`의 `T-F40-04`(FE-mobile, 소프트)다. 웹은 브리지 계약(확정)대로 구현하고, 앱이 없는 환경에서는 브리지 응답을 목으로 대체한다 | cd frontend && pnpm lint && pnpm check-types. 수동 확인: MSW 목 | MEO-57 |
 | T-F03-07 | 소셜 SDK 연동과 토큰 보관 브리지 | FE-mobile | F-03 | frontend/apps/mobile/src/** | 보류: 소셜 토큰 요청 브리지 계약 | 수동 확인: 실기기. cd frontend && pnpm lint && pnpm check-types | MEO-47 |
+| T-F03-08 | (보류) 앱이 보내는 로그인 상태(`AUTH_STATE`) 수신: 놓침 방지 리스너, Zod 검증, 앱 밖 무시, `useAuthState` 훅(`outside-app`/`pending`/`loggedIn`/`loggedOut`) (상태 사용처는 연결하지 않음) | FE-web | F-03 (AC 없음) | frontend/apps/web/src/lib/bridge/**, frontend/apps/web/src/app/layout.tsx | 보류: 웹 수신값 사용처 없음(2026-12-03). 구현 커밋 `c04e07f`는 `4d071f2`로 되돌림 | cd frontend && pnpm lint && pnpm check-types && pnpm test (파싱·무시·앱 밖 단위 테스트). 수동 확인: iOS·Android 실기기에서 `window`/`document` 수신 위치와 첫 로드 수신 여부 | MEO-96 (사용처 없음으로 종료) |
+| T-F03-09 | 웹 API 클라이언트 토큰 재발급(상태코드 401 → C-5 한 번, 원요청 한 번 재시도, 동시 요청은 재발급 공유, C-1·C-5는 제외, C-7은 포함)과 재발급 4xx 실패 시 `AUTH_LOGOUT` 전송(네트워크 오류·5xx는 미전송). 로그아웃 때 쓸 전송 함수 제공. `postToNative` 메시지 타입에 `AUTH_LOGOUT` 추가 | FE-web | F-03 (AC 없음) | frontend/apps/web/src/lib/api/**, frontend/apps/web/src/lib/bridge/**, frontend/apps/web/src/mocks/handlers/auth.ts, frontend/apps/web/src/components/features/auth/constants/** | 계약 C-5, 브리지 `AUTH_LOGOUT` 확정 | cd frontend && pnpm lint && pnpm check-types && pnpm test (재발급 성공·4xx 실패·5xx 실패, 동시 401, 제외 경로, 앱 밖 미전송 단위 테스트) | MEO-94 (연결) |
+| T-F03-10 | 앱이 같은 출처의 `AUTH_LOGOUT`을 받으면 로그인 플래그 삭제(`flags.ts`에 삭제 함수 추가, `AppWebView` 메시지 처리, 브리지 스키마·상수) | FE-mobile | F-01, F-03 | frontend/apps/mobile/src/lib/storage/**, frontend/apps/mobile/src/components/features/webview/** | 브리지 `AUTH_LOGOUT` 확정 | cd frontend && pnpm lint && pnpm check-types. 수동 확인: 시뮬레이터에서 로그아웃 후 앱을 다시 켜면 로그인 화면이 열림, 다른 출처 페이지의 `AUTH_LOGOUT`은 무시됨 (모바일 테스트 도구 미설치, MEO-58) | MEO-94 (연결) |
+| T-F03-11 | 재설치 시 Keychain 로그인·온보딩 표시 초기화(문서 폴더 설치 표시 파일 + Keychain 기록 키, 첫 업데이트는 지우지 않음). `expo-file-system` 직접 의존성 추가 | FE-mobile | F-01 | frontend/apps/mobile/src/lib/storage/**, frontend/apps/mobile/package.json, frontend/pnpm-lock.yaml | 의존성 추가 승인 | cd frontend && pnpm lint && pnpm check-types. 수동 확인: iOS 실기기·시뮬레이터에서 로그인 후 앱 삭제·재설치 시 온보딩부터 시작, 앱 업데이트(재설치 아님) 시 로그인 유지 (모바일 테스트 도구 미설치, MEO-58) | MEO-94 (연결) |
 | T-F04-01 | 공유 링크 해석 API(C-4)와 `ShareLink` Entity | BE | F-04 AC3 | backend/src/main/java/com/meotto/api/domain/sharelink/** | T-F03-01, 계약 C-4 확정 | cd backend && ./gradlew spotlessCheck checkstyleMain test | MEO-53 |
 | T-F04-02 | 공유 링크 진입 라우트에서 토마토 보내기(F-24)로 이동 | FE-web | F-04 AC3 | frontend/apps/web/src/app/(public)/**, frontend/apps/web/src/proxy.ts, frontend/apps/web/src/components/features/share-link/**, frontend/apps/web/src/mocks/** | T-F01-98, 링크 경로 형식 확정 | cd frontend && pnpm lint && pnpm check-types. 수동 확인: MSW 목 | MEO-55 |
 | T-F04-03 | 딥링크 수신과 앱 설치 여부 분기(앱 로그인 또는 앱스토어) | FE-mobile | F-04, home F-16 | frontend/apps/mobile/src/** | 링크 경로 형식 확정 / 보류: 앱 설치 감지 방식 | 수동 확인: 실기기. cd frontend && pnpm lint && pnpm check-types | MEO-48 |
 | T-F01-99 | 실서버 연동 확인(목 끄고 C-2 및 확정된 계약 확인) | FE-web | F-02~F-04 | - | T-F03-02, T-F03-03, T-F04-01 | 수동 확인: `NEXT_PUBLIC_API_MOCKING` 끄고 로그인·프로필 흐름. 목으로만 본 AC는 "실서버 연동 미검증" | MEO-56 |
 
-AC 연결: F-01 AC14·AC15 → T-F01-01(모바일 테스트 도구 미설치로 사람 확인). F-02 AC1 → T-F02-01. F-03 AC2 → T-F03-02, T-F03-05. F-04 AC3 → T-F04-01, T-F04-02. 연결되지 않은 AC 없음.
+AC 연결: F-01 AC14·AC15 → T-F01-01(모바일 테스트 도구 미설치로 사람 확인). F-02 AC1 → T-F02-01. F-03 AC2 → T-F03-02, T-F03-05. F-04 AC3 → T-F04-01, T-F04-02. 연결되지 않은 AC 없음. `T-F03-08`~`T-F03-11`은 브리지·세션 보정이라 연결되는 AC가 없다(F-01 시작 분기 정확성에 기여).
 
 ## 보류 질문
 - 프로필을 마치지 않은 회원이 프로필 설정 관련 API(`me`, `handle-suggestion`, `profile-image`, `signup-profile`, `logout`) 외의 API를 부를 때의 처리(BE가 아직 언급하지 않음, 막지 않으면 FE 가드만으로는 우회 가능)
+- `AUTH_STATE`를 쓸 곳이 생기면 `T-F03-08`을 재개한다. 그때 iOS·Android에서 `window`와 `document` 중 어디로 오는지 실기기로 확인한다. `WEB_READY` 요청 메시지는 두지 않기로 결정했다
+- 웹을 일반 브라우저의 여러 탭에서 쓸 때의 토큰 재발급 경합: 동시 재발급 공유(`T-F03-09`)는 탭 하나 안에서만 동작한다. 탭 A가 재발급해 refresh token이 바뀐 뒤 탭 B가 옛 refresh token으로 재발급하면 4xx를 받아 로그아웃 처리된다. 지금은 앱 웹뷰 하나만 쓰므로 문제가 없고, 웹을 브라우저에서도 로그인해 쓰게 되면 탭 간 공유(예: `BroadcastChannel`, Web Locks)를 검토한다 (PR #138 리뷰)
 - 닉네임 길이/허용 문자, 아이디(handle) 규칙(3~30자, 영문(대소문자)/숫자/마침표(`.`)/언더스코어(`_`), 마침표 연속·시작·끝 금지, DB는 `utf8mb4_unicode_ci`로 대소문자 구분 없이 유일성 검사)은 모두 확정됨
 - 소셜 로그인 팝업 자체의 취소 처리, 소셜 계정 통합(카카오·Apple 등으로 가입한 계정을 하나로 합칠지) 여부. 가입 프로필 입력 중 이탈 후 재로그인했을 때의 처리와 뒤로가기 정책은 확정됨 — "결정 사항" 참고
 - 앱 설치 감지 방식. 공유 링크 경로 형식과 토큰 무효·만료 처리(만료 없음, 재발급 없음, 탈퇴 시에만 무효)는 확정됨 — "결정 사항" 참고
