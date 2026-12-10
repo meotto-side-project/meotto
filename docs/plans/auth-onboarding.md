@@ -23,7 +23,7 @@
 - 가입 프로필 설정 화면(Figma 11/16, Spec 반영): 화면 라벨은 `이름`(서버 필드 `nickname`), 멋토 아이디는 C-2 제안값을 입력창에 미리 채워 보여준다(placeholder 아님, `@` 없음), 사진은 네이티브 사진 선택(앨범)이며 비율 제한은 없다, 가입 `완료` 후 홈으로 이동, 이미 가입을 마친 회원은 접근하면 홈으로 이동, 입력값 오류는 해당 입력창 아래 문구 + 빨간 계열 테두리, 서버 오류(5xx, 네트워크 실패)는 토스트.
 - 스플래시 이후 분기(MEO-45): 네이티브는 `loggedIn`, `onboardingSeen` 플래그를 `expo-secure-store`에 저장한다. 시작 경로는 `loggedIn` → `/`, `onboardingSeen` → `/login`, 둘 다 없으면 `/onboarding`이다. `onboardingSeen`은 웹뷰가 `/login`에 처음 도달할 때 저장한다(새 브리지 메시지 없음). 스플래시는 검정 배경 + Meotto 로고(Figma 11/02)이며 웹뷰 첫 로드가 끝나면 숨긴다.
 - 사진 선택 브리지: 앱은 사진만 골라 주고 업로드는 웹이 한다. 웹이 `PICK_PROFILE_IMAGE`를 보내면 앱이 줄인 JPEG를 base64로 `PROFILE_IMAGE_PICKED`에 담아 돌려주고, 웹이 `profile-image`로 올려 받은 `imageUrl`을 미리보기와 `C-3`의 `profileImageUrl`에 쓴다(계약은 아래 "웹뷰 브리지 메시지 계약"). 웹 쪽 사진 선택 코드는 프로필 변경 시트(`mypage-settings` T-F40-03)와 함께 쓰도록 `frontend/apps/web/src/lib/profileImage/`에 있다(MEO-74에서 `features/auth`에서 옮김).
-- 오류 문구: 이름 규칙 위반 "이름은 2~10자의 한글, 영문, 숫자, 공백만 쓸 수 있어요.", 아이디 형식 오류 "아이디는 3~30자의 영문, 숫자, 마침표(.), 밑줄(_)만 쓸 수 있고 마침표는 처음·끝·연속으로 쓸 수 없어요.", 아이디 중복 "이미 사용 중인 아이디예요.", 서버 오류 토스트 "잠시 후 다시 시도해 주세요."(3초), 사진 권한 거부 "사진 접근 권한이 필요해요."
+- 오류 문구: 이름 규칙 위반 "이름은 2~10자의 한글, 영문, 숫자, 공백만 쓸 수 있어요.", 아이디 형식 오류 "아이디는 3~30자의 영문, 숫자, 마침표(.), 밑줄(_)만 쓸 수 있고 마침표는 처음·끝·연속으로 쓸 수 없어요.", 아이디 중복 "이미 사용 중인 아이디예요.", 서버 오류 토스트 "잠시 후 다시 시도해 주세요."(3초), 사진 권한 거부(`denied`) 토스트 "사진 접근 권한이 필요해요.", 사진 선택 실패(`error`) 토스트 "사진을 불러오지 못했어요.", 취소(`cancelled`)는 안내 없음. 권한 거부 시 설정 앱 열기 버튼은 두지 않는다(새 브리지 메시지가 필요해 이후 별도 기능으로, 2026-12-09 결정)
 
 ## 기술 설계
 - 인증의 중심은 `Member`다. 소셜 로그인(카카오·Apple, 네이버는 검수 대기로 보류)으로 가입과 로그인을 처리하고, 응답의 `needsProfileSetup`으로 프로필 입력 화면 진입 여부를 가른다. 신규 회원은 `C-3`으로 프로필을 완료해야 가입이 끝난다.
@@ -107,6 +107,7 @@
 |---|---|---|---|---|---|---|---|
 | T-F01-00 | 웹 공통 준비: API 클라이언트, `{name,message}` 에러 파서, 인증 쿼리 키·엔드포인트 상수, auth Zod 스키마 | FE-web | F-01~F-04 | frontend/apps/web/src/lib/**, frontend/apps/web/src/components/features/auth/constants/**, frontend/apps/web/src/components/features/auth/schemas/** | 계약 C-2 확정 | cd frontend && pnpm lint && pnpm check-types | MEO-44 |
 | T-F01-01 | 네이티브 스플래시와 시작 분기(온보딩 또는 홈) | FE-mobile | F-01 | frontend/apps/mobile/** | - (로그인 플래그 방식은 MEO-54에서 확정, 분기 조건은 MEO-45에서 확정) | 수동 확인: 시뮬레이터. cd frontend && pnpm lint && pnpm check-types | MEO-45 |
+| T-F01-02 | 웹뷰 첫 로드 실패 시 네이티브 에러 화면과 다시 시도 (문구는 디자이너 확인 전 임시) | FE-mobile | F-01 | frontend/apps/mobile/src/** | T-F01-01 | cd frontend && pnpm lint && pnpm check-types. 수동 확인: 비행기 모드로 실행 → 안내 화면 → 다시 시도 → 안내 화면 → 비행기 모드 해제 → 다시 시도 → 웹 화면 | MEO-97 |
 | T-F01-98 | MSW 구성: 별도 구현 없음. `msw` 설치와 `NEXT_PUBLIC_API_MOCKING` 구성은 MEO-38(PR #25)에서 한다 | FE-web | - | - | T-F01-00 | MEO-38 머지로 대체. 인증 API 핸들러(`handlers/auth.ts`)는 각 FE Task가 계약 표 기준으로 만든다 | MEO-38 (연결) |
 | T-F02-01 | 온보딩 3장 슬라이드(인디케이터, 카피, 마지막 장 `멋토 시작하기`) | FE-web | F-02 AC1 | frontend/apps/web/src/app/onboarding/**, frontend/apps/web/src/components/features/onboarding/**, frontend/apps/web/public/images/onboarding/** | T-F01-00 | cd frontend && pnpm lint && pnpm check-types && pnpm test. AC는 컴포넌트 테스트(`OnboardingCarousel.test.tsx`) | MEO-50 |
 | T-F03-01 | `Member` Entity·Repository·마이그레이션 (스키마 승인 필요) | BE | F-03 | backend/src/main/java/com/meotto/api/domain/member/** | 데이터 모델 승인 | cd backend && ./gradlew spotlessCheck checkstyleMain test | MEO-46 |

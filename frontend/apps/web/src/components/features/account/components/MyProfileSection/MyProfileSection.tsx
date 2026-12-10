@@ -7,7 +7,7 @@ import Button from "@/components/ui/Button/Button";
 import cn from "@/lib/helpers/cn";
 
 import { ACCOUNT_MESSAGES } from "../../constants/messages";
-import { useMyProfileQuery } from "../../queries/useMyProfileQuery";
+import { useMeQuery } from "../../queries/useMeQuery";
 
 interface MyProfileSectionProps extends Omit<
   ComponentProps<"section">,
@@ -21,7 +21,7 @@ const MyProfileSection = ({
   className,
   ...props
 }: MyProfileSectionProps) => {
-  const { data, isError, refetch } = useMyProfileQuery();
+  const { data, isError, refetch } = useMeQuery();
 
   if (!data) {
     return (

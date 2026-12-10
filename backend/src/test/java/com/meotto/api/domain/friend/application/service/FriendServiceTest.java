@@ -23,6 +23,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import com.meotto.api.domain.friend.domain.entity.FriendshipEntity;
 import com.meotto.api.domain.friend.domain.model.Friend;
 import com.meotto.api.domain.friend.domain.model.FriendListItem;
+import com.meotto.api.domain.friend.domain.model.FriendProfile;
 import com.meotto.api.domain.friend.domain.model.FriendSearchResult;
 import com.meotto.api.domain.friend.domain.repository.FriendshipRepository;
 import com.meotto.api.domain.friend.exception.FriendErrorCode;
@@ -319,6 +320,88 @@ class FriendServiceTest {
 
 			assertThat(results).hasSize(1);
 			assertThat(results.get(0).isFriend()).isFalse();
+		}
+	}
+
+	@Test
+	void getProfile_정상이면_필드가_매핑된다() {
+		MemberEntity member = MemberEntity.from(
+			Member.create("친구", null, OAuthProvider.KAKAO, "provider-id"));
+		member.updateHandle("tomato_lover");
+		ReflectionTestUtils.setField(member, "id", 2L);
+		when(memberRepository.findByIdAndDeletedAtIsNull(2L)).thenReturn(Optional.of(member));
+		when(friendshipRepository.existsByMemberIdAndFriendIdAndDeletedAtIsNull(1L, 2L)).thenReturn(false);
+
+		try (MockedStatic<SecurityUtil> mocked = mockStatic(SecurityUtil.class)) {
+			mocked.when(SecurityUtil::getCurrentUserId).thenReturn(1L);
+
+			FriendProfile profile = friendService.getProfile(2L);
+
+			assertThat(profile.id()).isEqualTo(2L);
+			assertThat(profile.nickname()).isEqualTo("친구");
+			assertThat(profile.handle()).isEqualTo("tomato_lover");
+		}
+	}
+
+	@Test
+	void getProfile_상대가_존재하지않으면_MEMBER_NOT_FOUND_예외() {
+		when(memberRepository.findByIdAndDeletedAtIsNull(2L)).thenReturn(Optional.empty());
+
+		try (MockedStatic<SecurityUtil> mocked = mockStatic(SecurityUtil.class)) {
+			mocked.when(SecurityUtil::getCurrentUserId).thenReturn(1L);
+
+			assertThatThrownBy(() -> friendService.getProfile(2L))
+				.isInstanceOf(BusinessException.class)
+				.satisfies(e -> assertThat(((BusinessException)e).getErrorCode())
+					.isEqualTo(FriendErrorCode.MEMBER_NOT_FOUND));
+		}
+	}
+
+	@Test
+	void getProfile_상대가_탈퇴회원이면_MEMBER_NOT_FOUND_예외() {
+		when(memberRepository.findByIdAndDeletedAtIsNull(2L)).thenReturn(Optional.empty());
+
+		try (MockedStatic<SecurityUtil> mocked = mockStatic(SecurityUtil.class)) {
+			mocked.when(SecurityUtil::getCurrentUserId).thenReturn(1L);
+
+			assertThatThrownBy(() -> friendService.getProfile(2L))
+				.isInstanceOf(BusinessException.class)
+				.satisfies(e -> assertThat(((BusinessException)e).getErrorCode())
+					.isEqualTo(FriendErrorCode.MEMBER_NOT_FOUND));
+		}
+	}
+
+	@Test
+	void getProfile_이미친구면_isFriend가_true() {
+		MemberEntity member = MemberEntity.from(
+			Member.create("친구", null, OAuthProvider.KAKAO, "provider-id"));
+		ReflectionTestUtils.setField(member, "id", 2L);
+		when(memberRepository.findByIdAndDeletedAtIsNull(2L)).thenReturn(Optional.of(member));
+		when(friendshipRepository.existsByMemberIdAndFriendIdAndDeletedAtIsNull(1L, 2L)).thenReturn(true);
+
+		try (MockedStatic<SecurityUtil> mocked = mockStatic(SecurityUtil.class)) {
+			mocked.when(SecurityUtil::getCurrentUserId).thenReturn(1L);
+
+			FriendProfile profile = friendService.getProfile(2L);
+
+			assertThat(profile.isFriend()).isTrue();
+		}
+	}
+
+	@Test
+	void getProfile_친구가_아니면_isFriend가_false() {
+		MemberEntity member = MemberEntity.from(
+			Member.create("친구아님", null, OAuthProvider.KAKAO, "provider-id"));
+		ReflectionTestUtils.setField(member, "id", 2L);
+		when(memberRepository.findByIdAndDeletedAtIsNull(2L)).thenReturn(Optional.of(member));
+		when(friendshipRepository.existsByMemberIdAndFriendIdAndDeletedAtIsNull(1L, 2L)).thenReturn(false);
+
+		try (MockedStatic<SecurityUtil> mocked = mockStatic(SecurityUtil.class)) {
+			mocked.when(SecurityUtil::getCurrentUserId).thenReturn(1L);
+
+			FriendProfile profile = friendService.getProfile(2L);
+
+			assertThat(profile.isFriend()).isFalse();
 		}
 	}
 }

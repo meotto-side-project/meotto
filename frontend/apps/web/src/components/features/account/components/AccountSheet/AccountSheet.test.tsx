@@ -216,6 +216,29 @@ describe("onBack을 주면", () => {
   });
 });
 
+it("Tab 포커스가 시트 밖으로 나가지 않는다", async () => {
+  const user = userEvent.setup();
+  render(
+    <>
+      <button type="button">뒤 화면</button>
+      <AccountSheet open onClose={() => {}}>
+        <button type="button">로그아웃</button>
+      </AccountSheet>
+    </>,
+  );
+  const close = screen.getByRole("button", { name: "계정관리 닫기" });
+  const logout = screen.getByRole("button", { name: "로그아웃" });
+
+  await user.tab();
+  expect(close).toHaveFocus();
+  await user.tab();
+  expect(logout).toHaveFocus();
+  await user.tab();
+  expect(close).toHaveFocus();
+  await user.tab({ shift: true });
+  expect(logout).toHaveFocus();
+});
+
 describe("배경 스크롤 잠금", () => {
   beforeEach(() => {
     document.body.style.overflow = "auto";

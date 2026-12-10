@@ -8,7 +8,7 @@ import {
 } from "@/components/features/auth/schemas/auth";
 
 import { apiUrl } from "../apiUrl";
-import { getMockMember, updateMockMember } from "../data/memberState";
+import { updateMockMember } from "../data/memberState";
 
 const loginSuccess = () =>
   HttpResponse.json({ needsProfileSetup: false, memberId: 1 });
@@ -100,7 +100,6 @@ export const authHandlers = [
   http.get(apiUrl(AUTH_ENDPOINTS.handleSuggestion), () =>
     HttpResponse.json({ handle: "tomato_1234" }),
   ),
-  http.get(apiUrl(AUTH_ENDPOINTS.me), () => HttpResponse.json(getMockMember())),
   http.post(apiUrl(AUTH_ENDPOINTS.signupProfile), async ({ request }) => {
     const body: unknown = await request.json();
     if (!nicknameSchema.safeParse(stringField(body, "nickname")).success) {

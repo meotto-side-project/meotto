@@ -12,7 +12,7 @@ import { useProfileImagePicker } from "@/lib/profileImage/useProfileImagePicker"
 
 import { ACCOUNT_ERROR_NAMES } from "../../constants/errorNames";
 import { ACCOUNT_MESSAGES } from "../../constants/messages";
-import { useMyProfileQuery } from "../../queries/useMyProfileQuery";
+import { useMeQuery } from "../../queries/useMeQuery";
 import { useUpdateProfileMutation } from "../../queries/useUpdateProfileMutation";
 import {
   nicknameSchema,
@@ -170,7 +170,7 @@ const ProfileEditSheet = ({
   onClose,
   onSaved,
 }: ProfileEditSheetProps) => {
-  const { data, isError, refetch } = useMyProfileQuery();
+  const { data, isError, refetch } = useMeQuery();
 
   return (
     <AccountSheet open={open} title={TITLE} onBack={onBack} onClose={onClose}>
