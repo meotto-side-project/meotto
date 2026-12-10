@@ -2,7 +2,7 @@
 
 - Spec: docs/specs/auth-onboarding.md
 - F-ID: F-01 ~ F-04
-- 상태: approved
+- 상태: approved (2026-12-10 소셜 토큰 요청 브리지 갱신 승인: `T-F03-07`, `T-F03-12`, `T-F03-13`)
 - 선행 Plan: (없음) 소프트 가정: `send-stamp`(F-24), `home`(F-10~F-12, F-16)
 - Linear 상위 이슈: FE MEO-43, BE MEO-26 (기존 이슈 재사용)
 
@@ -25,6 +25,15 @@
 - 사진 선택 브리지: 앱은 사진만 골라 주고 업로드는 웹이 한다. 웹이 `PICK_PROFILE_IMAGE`를 보내면 앱이 줄인 JPEG를 base64로 `PROFILE_IMAGE_PICKED`에 담아 돌려주고, 웹이 `profile-image`로 올려 받은 `imageUrl`을 미리보기와 `C-3`의 `profileImageUrl`에 쓴다(계약은 아래 "웹뷰 브리지 메시지 계약").
 - 오류 문구: 이름 규칙 위반 "이름은 2~10자의 한글, 영문, 숫자, 공백만 쓸 수 있어요.", 아이디 형식 오류 "아이디는 3~30자의 영문, 숫자, 마침표(.), 밑줄(_)만 쓸 수 있고 마침표는 처음·끝·연속으로 쓸 수 없어요.", 아이디 중복 "이미 사용 중인 아이디예요.", 서버 오류 토스트 "잠시 후 다시 시도해 주세요."(3초), 사진 권한 거부(`denied`) 토스트 "사진 접근 권한이 필요해요.", 사진 선택 실패(`error`) 토스트 "사진을 불러오지 못했어요.", 취소(`cancelled`)는 안내 없음. 권한 거부 시 설정 앱 열기 버튼은 두지 않는다(새 브리지 메시지가 필요해 이후 별도 기능으로, 2026-12-09 결정)
 
+- 소셜 토큰 요청 브리지(MEO-47, 2026-12-10 사용자 확정):
+  - 카카오는 네이티브 카카오 SDK로 액세스 토큰을 받는다. 웹 OAuth는 쓰지 않으므로 C-1과 BE는 바뀌지 않는다. 카카오톡 앱이 없을 때 카카오계정 로그인으로 넘어가는 것은 SDK에 맡긴다.
+  - Apple은 iOS에서만 네이티브 Apple 로그인으로 `identityToken`을 받는다. `aud`는 앱 bundle ID라 BE의 `apple.bundle-id` 검증을 그대로 통과한다. Android 앱에서는 Apple 버튼을 숨긴다.
+  - 일반 브라우저(앱 밖)는 소셜 로그인을 지원하지 않고 앱에서 로그인하라는 안내를 보여 준다(문구는 확인 필요). 웹 OAuth로 지원하려면 BE 변경(카카오 인가 코드 교환, Apple 여러 `aud` 허용)과 탭 간 재발급 공유가 필요해 이후 별도 기능으로 둔다.
+  - 계약은 아래 "웹뷰 브리지 메시지 계약"의 `REQUEST_SOCIAL_TOKEN`/`SOCIAL_TOKEN_RESULT`. 진행 중 재요청은 무시하고, 결과는 같은 출처 페이지에만 보낸다.
+  - 이 브리지가 없는 옛 앱 버전은 고려하지 않는다(스토어 출시 전). 웹은 응답 시간 제한을 두지 않는다.
+  - 앱 식별값: iOS `bundleIdentifier`와 Android `package`는 `com.meotto`(BE `APPLE_BUNDLE_ID` 기본값과 같음), 앱 scheme은 `meotto`. 카카오 네이티브 앱 키는 `EXPO_PUBLIC_KAKAO_NATIVE_APP_KEY` 환경 변수로 받고 값은 나중에 넣는다. 카카오 개발자 콘솔에 iOS bundle ID와 Android package·키 해시를 등록해야 한다.
+  - 외부 URL 처리: 웹뷰 안에서는 같은 출처만 연다(현행 유지). 그 밖의 URL은 `https:`, `itms-apps:`, `market:`만 시스템으로 넘기고 나머지(`http:`, `intent:`, `tel:`, 다른 앱 커스텀 스킴 등)는 막는다.
+
 ## 기술 설계
 - 인증의 중심은 `Member`다. 소셜 로그인(카카오·Apple, 네이버는 검수 대기로 보류)으로 가입과 로그인을 처리하고, 응답의 `needsProfileSetup`으로 프로필 입력 화면 진입 여부를 가른다. 신규 회원은 `C-3`으로 프로필을 완료해야 가입이 끝난다.
 - **가입 이탈·재로그인 처리 확정**: `needsProfileSetup`은 "이번에 회원이 새로 생성됐는지"가 아니라 "`handle`이 아직 없는지"로 계산한다. `handle`은 가입 완료 API(`C-3`)를 통과해야만 채워지므로, 프로필 입력 중 이탈했다가 나중에 다시 로그인해도 `handle`이 null이면 그대로 `needsProfileSetup: true`가 와서 다시 프로필 화면으로 보낼 수 있다. 프로필 설정 화면의 뒤로가기는 별도 "가입 취소" API 없이 로그인 화면으로만 이동하면 된다(서버의 부분 가입 상태는 그대로 두고, 다음 로그인 때 이 필드가 다시 안내한다).
@@ -37,6 +46,9 @@
 - **오류 처리(FE)**: `INVALID_NICKNAME`(400)은 이름 입력창, `HANDLE_DUPLICATED`(409)·`INVALID_HANDLE`(400)은 아이디 입력창 아래에 문구와 빨간 테두리로 보여준다. 5xx와 네트워크 실패는 토스트로 안내하고 입력값은 유지한다. `ALREADY_SIGNED_UP`(409)은 동시 가입이나 연타로만 생기므로 가입이 이미 끝난 것으로 보고 홈으로 이동한다.
 - 스플래시는 웹뷰가 뜨기 전에 보여야 하므로 네이티브(`FE-mobile`)다. 온보딩·로그인 화면은 웹(`FE-web`)이다. 공유 링크 진입(F-04)은 일반 브라우저에서도 열려야 하므로 웹이다.
 - 앱 설치 여부 분기, 딥링크 처리는 네이티브 몫이다(`T-F04-03`).
+- **소셜 토큰 요청(웹, `T-F03-13`)**: `requestSocialToken`의 자리표시 값을 브리지 요청으로 바꾼다. 웹이 `REQUEST_SOCIAL_TOKEN`을 보내고 `SOCIAL_TOKEN_RESULT`를 기다린다(`subscribeProfileImagePicked`와 같은 방식으로 `lib/bridge/`에 구독 함수, `window`·`document` 둘 다 수신, Zod로 검증하고 계약 밖 메시지는 무시). 요청한 `provider`와 결과의 `provider`가 같을 때만 받는다. `success`면 기존처럼 C-1을 부르고, `cancelled`는 안내 없이 버튼만 다시 켜고, `error`·`unavailable`은 기존 실패 문구("로그인에 실패했어요. 다시 시도해 주세요.")를 보여 준다. 결과를 기다리는 동안과 C-1 요청 중에는 버튼을 비활성으로 둔다(연타 방지). `window.ReactNativeWebView`가 없으면(앱 밖) 요청하지 않고 앱 안내를 보여 준다. Android 웹뷰(User-Agent로 판별)에서는 Apple 버튼을 그리지 않는다. 앱도 Android에서 Apple 요청을 받으면 `unavailable`을 돌려 이중으로 막는다.
+- **소셜 SDK 연동(앱, `T-F03-07`)**: `AppWebView.handleMessage`에 `REQUEST_SOCIAL_TOKEN`을 추가하고, 사진 선택처럼 진행 중 ref로 중복 요청을 무시한다. 카카오 SDK 후보는 `@react-native-seoul/kakao-login`, Apple은 `expo-apple-authentication`이다(둘 다 의존성 추가 승인 필요, 구현 시 Expo 58 호환과 config plugin을 확인). 네이티브 SDK가 들어가므로 Expo Go가 아니라 dev build로 확인한다. 앱 키를 환경 변수로 읽으려면 `app.json`을 `app.config.ts`로 바꾸거나 config plugin 인자로 넘겨야 한다. 앱은 받은 토큰을 저장하지 않고 웹에 넘기기만 한다(토큰 보관 없음, 로그인 유지는 HttpOnly 쿠키).
+- **외부 URL 허용 목록(앱, `T-F03-12`)**: `handleShouldStartLoad`에서 같은 출처와 `about:blank`가 아닌 URL은 스킴을 확인해 `https:`, `itms-apps:`, `market:`만 `Linking.openURL`로 넘긴다. iOS에서 다른 출처의 iframe 로드도 이 콜백으로 오지만, 지금 웹은 외부 iframe을 쓰지 않으므로 별도 처리하지 않는다(쓰게 되면 `isTopFrame === false`는 통과시킨다).
 - **`AUTH_STATE` 수신(웹, MEO-96, 보류)**: 웹에서 수신값을 쓰는 곳이 없어 구현하지 않는다(2026-12-03 결정). 한 번 구현했던 커밋 `c04e07f`를 `4d071f2`로 되돌렸으며, 사용처가 생기면 그 커밋을 되살려 재개한다. 아래는 재개할 때의 설계다. 앱은 웹뷰 첫 로드가 끝날 때 `{ type: "AUTH_STATE", payload: { loggedIn } }`(JSON 문자열)을 **한 번만** 보낸다. 웹은 `frontend/apps/web/src/lib/bridge/`에 수신부를 둔다(송신 `postToNative`와 같은 폴더).
   - **메시지 놓침 방지**: hydration 뒤 `useEffect`에서 리스너를 붙이면 이미 지나간 메시지를 놓칠 수 있다. 루트 레이아웃 `<head>`에 일반 인라인 `<script>`(`lib/bridge/authStateBootstrapScript.ts`)로 최소 리스너를 먼저 붙여(`next/script`의 `beforeInteractive` 인라인은 Next 16 App Router에서 런타임 청크를 받은 뒤 실행되므로 쓰지 않는다) 마지막 `AUTH_STATE`를 모듈 밖 저장소에 보관하고, React는 `useSyncExternalStore`로 그 값을 구독한다. 이렇게 하면 리스너가 늦어도 값이 남는다. 앱은 `onLoad`(페이지 로드 완료) 시점에 보내므로 초기 스크립트에서 붙인 리스너가 먼저 준비된다. 웹이 앱에 상태를 다시 요청하는 메시지(`WEB_READY`)는 두지 않는다(아래 "상태 사용처" 참고, 놓쳐도 피해가 없음). 나중에 이 값이 중요해지면 요청 메시지 대신 앱이 페이지 스크립트보다 먼저 값을 넣는 방식(`injectedJavaScriptBeforeContentLoaded`)을 검토한다.
   - **수신 대상**: iOS와 Android에서 이벤트가 `window`와 `document` 중 어디로 오는지 실기기로 확인해야 한다(확인 필요). 확인 전에는 둘 다에 붙이고 중복 수신은 무시한다.
@@ -57,7 +69,7 @@
 
 ## 프론트엔드 범위
 - web: 온보딩 3장, 로그인 화면, 가입 프로필 입력 화면, 공유 링크 진입 라우트, 공통 API 클라이언트·인증 상태, MSW 구성(저장소 전체에서 한 번)
-- mobile: 네이티브 스플래시와 시작 분기, 소셜 로그인 SDK 연동(필요 시)과 토큰 보관 브리지, 딥링크·앱스토어 분기, 프로필 사진 네이티브 선택 브리지(`mypage-settings`의 `T-F40-04`가 담당, 가입 화면도 같은 브리지를 쓴다)
+- mobile: 네이티브 스플래시와 시작 분기, 소셜 로그인 SDK 연동(카카오, iOS Apple)과 토큰 요청 브리지(토큰 보관 없음), 외부 URL 허용 목록, 딥링크·앱스토어 분기, 프로필 사진 네이티브 선택 브리지(`mypage-settings`의 `T-F40-04`가 담당, 가입 화면도 같은 브리지를 쓴다)
 
 ## 백엔드 범위
 - 도메인/패키지: `domain/member`(회원 Entity, 아이디 제안·중복 검증), `domain/auth`(소셜 로그인, 토큰 발급), `domain/sharelink`(공유 링크 해석)
@@ -89,13 +101,16 @@
 | 웹 → 네이티브 | `AUTH_LOGOUT` | 없음 (`{ type }`만) | 세션 종료 확정 알림. 웹은 로그아웃(C-7) 성공(또는 이미 세션이 없어 C-7이 401로 끝남), 회원탈퇴(`mypage-settings` C-8) 성공, 토큰 재발급(C-5) 4xx 실패 때만 보낸다. 401 하나, 네트워크 오류, 5xx로는 보내지 않는다. 앱은 받으면 로그인 플래그를 지워 다음 실행 때 로그인 화면(온보딩을 봤으면) 또는 온보딩을 연다 | 확정 (2026-12-03 승인) |
 | 웹 → 네이티브 | `PICK_PROFILE_IMAGE` | 없음 | 프로필 사진 네이티브 선택(앨범) 요청. 가입 프로필 설정 화면과 프로필 변경 시트가 같이 쓴다 | 확정 |
 | 네이티브 → 웹 | `PROFILE_IMAGE_PICKED` | `{ status: "picked", mimeType: "image/jpeg", base64: string }` / `{ status: "cancelled" }` / `{ status: "denied" }`(사진 접근 권한 거부) / `{ status: "error" }` | 선택 결과. 앱은 사진을 긴 변 1024px로 줄이고 JPEG로 변환(HEIC 포함)해서 보낸다. 웹이 이 값을 파일로 만들어 `mypage-settings` C-3(`POST /api/members/me/profile-image`)로 업로드한다. 앱은 업로드하지 않는다(토큰이 HttpOnly 쿠키라 네이티브가 읽을 수 없음) | 확정 |
+| 웹 → 네이티브 | `REQUEST_SOCIAL_TOKEN` | `{ provider: "kakao" \| "apple" }` | 소셜 SDK 로그인 요청. 로그인 화면 버튼이 보낸다. 앱은 같은 출처 메시지만 처리하고, 진행 중인 요청이 있으면 새 요청을 무시한다 | 확정 (2026-12-10 사용자 확정) |
+| 네이티브 → 웹 | `SOCIAL_TOKEN_RESULT` | `{ provider, status: "success", token: string }` / `{ provider, status: "cancelled" }` / `{ provider, status: "unavailable" }`(이 플랫폼에서 지원 안 함, 예: Android에서 `apple`) / `{ provider, status: "error" }` | 요청 결과. `token`은 카카오면 액세스 토큰(C-1 `/api/auth/kakao`의 `accessToken`), Apple이면 `identityToken`(C-1 `/api/auth/apple`). 앱은 토큰을 저장하지 않는다. 웹은 요청한 `provider`와 같은 결과만 받는다 | 확정 (2026-12-10 사용자 확정) |
 
 ## 구현 순서와 의존성
 1. API 계약 표 승인 (`확정` 행: C-1, C-2, C-3, C-4)
 2. 공통 준비 `T-F01-00`, MSW 구성 `T-F01-98`(MEO-38/PR #25로 대체)
 3. BE Task들 ∥ FE Task들(MSW 목)
 4. 실서버 연동 확인 `T-F01-99` (BE 완료 후)
-5. 보류 Task(`T-F03-07`, `T-F04-03`)는 질문 해소 후 `/plan-feature auth-onboarding`(갱신)으로 계약을 확정한 뒤 시작
+5. 소셜 토큰 요청 브리지(2026-12-10 갱신): Plan 승인 → `T-F03-13`(FE-web, 브리지 응답 목으로 구현) ∥ `T-F03-07`(FE-mobile, 의존성 승인 후) ∥ `T-F03-12`(FE-mobile) → 실기기에서 카카오·iOS Apple 로그인 확인(`T-F01-99`)
+6. 보류 Task(`T-F04-03`)는 질문 해소 후 `/plan-feature auth-onboarding`(갱신)으로 계약을 확정한 뒤 시작
 
 ## 테스트 전략
 - BE: `MemberService`(아이디 제안·중복), `AuthService`(소셜 토큰 검증은 외부 호출을 목킹) 서비스 단위 테스트
@@ -116,7 +131,9 @@
 | T-F03-04 | 가입 프로필 완료 API(C-3) 아이디 유일성 검증 | BE | F-03 | backend/src/main/java/com/meotto/api/domain/member/** | T-F03-01, 계약 C-3 확정 — 구현 완료 | cd backend && ./gradlew spotlessCheck checkstyleMain test | MEO-52 |
 | T-F03-05 | 로그인 화면(3개 소셜 버튼)과 로그인 성공 후 홈 이동 | FE-web | F-03 AC2 | frontend/apps/web/src/app/login/**, frontend/apps/web/src/components/features/auth/**, frontend/apps/web/src/lib/bridge/** | T-F01-98 | cd frontend && pnpm lint && pnpm check-types. 수동 확인: MSW 목 | MEO-54 |
 | T-F03-06 | 신규 가입 프로필 설정 화면(이름, 미리 채운 멋토 아이디, 사진 선택·미리보기·업로드), 입력창 오류 표시, 서버 오류 토스트, 가입 완료 회원 접근 가드. 뒤로가기는 로그인 화면으로만 이동(별도 취소 API 없음) | FE-web | F-03 | frontend/apps/web/src/app/signup/**, frontend/apps/web/src/components/features/auth/** | T-F01-98, T-F03-05, 계약 C-3 확정. 사진 선택의 앱 쪽 구현은 `mypage-settings`의 `T-F40-04`(FE-mobile, 소프트)다. 웹은 브리지 계약(확정)대로 구현하고, 앱이 없는 환경에서는 브리지 응답을 목으로 대체한다 | cd frontend && pnpm lint && pnpm check-types. 수동 확인: MSW 목 | MEO-57 |
-| T-F03-07 | 소셜 SDK 연동과 토큰 보관 브리지 | FE-mobile | F-03 | frontend/apps/mobile/src/** | 보류: 소셜 토큰 요청 브리지 계약 | 수동 확인: 실기기. cd frontend && pnpm lint && pnpm check-types | MEO-47 |
+| T-F03-07 | 소셜 SDK 연동과 토큰 요청 브리지(보관 없음): 카카오 SDK·iOS Apple 로그인, `REQUEST_SOCIAL_TOKEN` 처리와 `SOCIAL_TOKEN_RESULT` 응답, 진행 중 요청 무시, Android `apple`은 `unavailable`. `app.json` 식별값(`com.meotto`, scheme `meotto`)과 카카오 앱 키 환경 변수 | FE-mobile | F-03 (소셜 로그인 앱 안 동작, Android Apple, 연타) | frontend/apps/mobile/src/**, frontend/apps/mobile/app.json(또는 app.config.ts), frontend/apps/mobile/package.json, frontend/pnpm-lock.yaml | 브리지 `REQUEST_SOCIAL_TOKEN`·`SOCIAL_TOKEN_RESULT` 확정, 의존성 추가 승인(카카오 SDK, `expo-apple-authentication`), 카카오 네이티브 앱 키 발급·콘솔 등록 | cd frontend && pnpm lint && pnpm check-types. 수동 확인: dev build 실기기에서 카카오(카카오톡 앱 있음/없음)·iOS Apple 로그인 성공·취소, Android Apple 요청 시 `unavailable` (모바일 테스트 도구 미설치, MEO-58) | MEO-47 |
+| T-F03-12 | 웹뷰 외부 URL 허용 목록: 같은 출처 밖 URL은 `https:`·`itms-apps:`·`market:`만 시스템으로 넘기고 나머지는 막음 | FE-mobile | F-03 | frontend/apps/mobile/src/components/features/webview/** | - | cd frontend && pnpm lint && pnpm check-types. 수동 확인: 시뮬레이터에서 외부 https 링크는 시스템 브라우저로 열리고 `tel:`·`intent:`·커스텀 스킴은 열리지 않음 (MEO-58) | MEO-47 (연결) |
+| T-F03-13 | 로그인 화면 소셜 토큰 요청: `requestSocialToken`을 브리지 요청·결과 구독으로 교체, 결과별 처리(취소 무안내, 실패 문구), 대기 중 버튼 비활성, 앱 밖 안내, Android 웹뷰 Apple 버튼 숨김. `postToNative` 타입에 `REQUEST_SOCIAL_TOKEN` 추가 | FE-web | F-03 (소셜 로그인 앱 안 동작, Android Apple, 앱 밖 안내, 연타) | frontend/apps/web/src/components/features/auth/**, frontend/apps/web/src/lib/bridge/** | 브리지 `REQUEST_SOCIAL_TOKEN`·`SOCIAL_TOKEN_RESULT` 확정, 앱 밖 안내 문구(확인 필요: 확정 전에는 문구만 비워 두지 말고 구현을 멈추고 묻는다) | cd frontend && pnpm lint && pnpm check-types && pnpm test (결과 구독 파싱·무시, success→C-1 호출, cancelled·error·unavailable, 대기 중 비활성, 앱 밖 안내, Android UA에서 Apple 숨김) | MEO-47 (연결) |
 | T-F03-08 | (보류) 앱이 보내는 로그인 상태(`AUTH_STATE`) 수신: 놓침 방지 리스너, Zod 검증, 앱 밖 무시, `useAuthState` 훅(`outside-app`/`pending`/`loggedIn`/`loggedOut`) (상태 사용처는 연결하지 않음) | FE-web | F-03 (AC 없음) | frontend/apps/web/src/lib/bridge/**, frontend/apps/web/src/app/layout.tsx | 보류: 웹 수신값 사용처 없음(2026-12-03). 구현 커밋 `c04e07f`는 `4d071f2`로 되돌림 | cd frontend && pnpm lint && pnpm check-types && pnpm test (파싱·무시·앱 밖 단위 테스트). 수동 확인: iOS·Android 실기기에서 `window`/`document` 수신 위치와 첫 로드 수신 여부 | MEO-96 (사용처 없음으로 종료) |
 | T-F03-09 | 웹 API 클라이언트 토큰 재발급(상태코드 401 → C-5 한 번, 원요청 한 번 재시도, 동시 요청은 재발급 공유, C-1·C-5는 제외, C-7은 포함)과 재발급 4xx 실패 시 `AUTH_LOGOUT` 전송(네트워크 오류·5xx는 미전송). 로그아웃 때 쓸 전송 함수 제공. `postToNative` 메시지 타입에 `AUTH_LOGOUT` 추가 | FE-web | F-03 (AC 없음) | frontend/apps/web/src/lib/api/**, frontend/apps/web/src/lib/bridge/**, frontend/apps/web/src/mocks/handlers/auth.ts, frontend/apps/web/src/components/features/auth/constants/** | 계약 C-5, 브리지 `AUTH_LOGOUT` 확정 | cd frontend && pnpm lint && pnpm check-types && pnpm test (재발급 성공·4xx 실패·5xx 실패, 동시 401, 제외 경로, 앱 밖 미전송 단위 테스트) | MEO-94 (연결) |
 | T-F03-10 | 앱이 같은 출처의 `AUTH_LOGOUT`을 받으면 로그인 플래그 삭제(`flags.ts`에 삭제 함수 추가, `AppWebView` 메시지 처리, 브리지 스키마·상수) | FE-mobile | F-01, F-03 | frontend/apps/mobile/src/lib/storage/**, frontend/apps/mobile/src/components/features/webview/** | 브리지 `AUTH_LOGOUT` 확정 | cd frontend && pnpm lint && pnpm check-types. 수동 확인: 시뮬레이터에서 로그아웃 후 앱을 다시 켜면 로그인 화면이 열림, 다른 출처 페이지의 `AUTH_LOGOUT`은 무시됨 (모바일 테스트 도구 미설치, MEO-58) | MEO-94 (연결) |
@@ -126,13 +143,14 @@
 | T-F04-03 | 딥링크 수신과 앱 설치 여부 분기(앱 로그인 또는 앱스토어) | FE-mobile | F-04, home F-16 | frontend/apps/mobile/src/** | 링크 경로 형식 확정 / 보류: 앱 설치 감지 방식 | 수동 확인: 실기기. cd frontend && pnpm lint && pnpm check-types | MEO-48 |
 | T-F01-99 | 실서버 연동 확인(목 끄고 C-2 및 확정된 계약 확인) | FE-web | F-02~F-04 | - | T-F03-02, T-F03-03, T-F04-01 | 수동 확인: `NEXT_PUBLIC_API_MOCKING` 끄고 로그인·프로필 흐름. 목으로만 본 AC는 "실서버 연동 미검증" | MEO-56 |
 
-AC 연결: F-01 AC14·AC15 → T-F01-01(모바일 테스트 도구 미설치로 사람 확인). F-02 AC1 → T-F02-01. F-03 AC2 → T-F03-02, T-F03-05. F-04 AC3 → T-F04-01, T-F04-02. 연결되지 않은 AC 없음. `T-F03-08`~`T-F03-11`은 브리지·세션 보정이라 연결되는 AC가 없다(F-01 시작 분기 정확성에 기여).
+AC 연결: F-01 AC14·AC15 → T-F01-01(모바일 테스트 도구 미설치로 사람 확인). F-02 AC1 → T-F02-01. F-03 AC2 → T-F03-02, T-F03-05. F-04 AC3 → T-F04-01, T-F04-02. F-03 소셜 로그인 앱 안 동작·Android Apple 숨김·연타 방지 → T-F03-13(웹, 자동) + T-F03-07(앱, 실기기 수동). F-03 앱 밖 안내 → T-F03-13. 연결되지 않은 AC 없음. `T-F03-08`~`T-F03-11`은 브리지·세션 보정이라 연결되는 AC가 없다(F-01 시작 분기 정확성에 기여).
 
 ## 보류 질문
 - 프로필을 마치지 않은 회원이 프로필 설정 관련 API(`me`, `handle-suggestion`, `profile-image`, `signup-profile`, `logout`) 외의 API를 부를 때의 처리(BE가 아직 언급하지 않음, 막지 않으면 FE 가드만으로는 우회 가능)
 - `AUTH_STATE`를 쓸 곳이 생기면 `T-F03-08`을 재개한다. 그때 iOS·Android에서 `window`와 `document` 중 어디로 오는지 실기기로 확인한다. `WEB_READY` 요청 메시지는 두지 않기로 결정했다
 - 웹을 일반 브라우저의 여러 탭에서 쓸 때의 토큰 재발급 경합: 동시 재발급 공유(`T-F03-09`)는 탭 하나 안에서만 동작한다. 탭 A가 재발급해 refresh token이 바뀐 뒤 탭 B가 옛 refresh token으로 재발급하면 4xx를 받아 로그아웃 처리된다. 지금은 앱 웹뷰 하나만 쓰므로 문제가 없고, 웹을 브라우저에서도 로그인해 쓰게 되면 탭 간 공유(예: `BroadcastChannel`, Web Locks)를 검토한다 (PR #138 리뷰)
 - 닉네임 길이/허용 문자, 아이디(handle) 규칙(3~30자, 영문(대소문자)/숫자/마침표(`.`)/언더스코어(`_`), 마침표 연속·시작·끝 금지, DB는 `utf8mb4_unicode_ci`로 대소문자 구분 없이 유일성 검사)은 모두 확정됨
-- 소셜 로그인 팝업 자체의 취소 처리, 소셜 계정 통합(카카오·Apple 등으로 가입한 계정을 하나로 합칠지) 여부. 가입 프로필 입력 중 이탈 후 재로그인했을 때의 처리와 뒤로가기 정책은 확정됨 — "결정 사항" 참고
+- 소셜 계정 통합(카카오·Apple 등으로 가입한 계정을 하나로 합칠지) 여부. 가입 프로필 입력 중 이탈 후 재로그인했을 때의 처리와 뒤로가기 정책, 소셜 로그인 취소 처리(안내 없이 버튼만 다시 켬, `T-F03-13`)는 확정됨 — "결정 사항" 참고
 - 앱 설치 감지 방식. 공유 링크 경로 형식과 토큰 무효·만료 처리(만료 없음, 재발급 없음, 탈퇴 시에만 무효)는 확정됨 — "결정 사항" 참고
 - 비회원 보내는 사람 이름 설정 여부 (Spec Open Questions 2)
+- 소셜 토큰 브리지 후속(2026-12-10 spec-analyst 비차단, 구현을 막지 않음): ① 일반 브라우저 앱 안내 문구(`T-F03-13`이 확정 전 멈춤) ② Spec F-03에 네이버 보류(검수 대기) 표시 여부, 브리지 `provider`에 `naver`를 미리 넣지 않음 ③ 회원탈퇴 시 Apple 토큰 철회(App Store 심사 요건, 하려면 `authorizationCode`를 브리지와 C-1에 추가) ④ 로그아웃·탈퇴 시 카카오 SDK 세션 정리(logout/unlink) ⑤ BE 보안 보강: 카카오 토큰 app_id 확인(`/v1/user/access_token_info`), Apple nonce 확인 ⑥ 카카오 동의 항목 최소화(회원번호만) ⑦ `frontend-mobile.md`의 "로그인 토큰은 expo-secure-store" 문구가 결정 사항(플래그만 보관)과 어긋남
