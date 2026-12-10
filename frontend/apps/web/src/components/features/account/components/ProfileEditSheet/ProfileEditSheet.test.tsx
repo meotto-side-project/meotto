@@ -361,6 +361,22 @@ test("시트가 열린 동안 내 정보가 다시 불러와져도 손대지 않
   await waitFor(() => expect(bodies).toEqual([{ nickname: "새 이름" }]));
 });
 
+test("저장 후 내 정보 다시 불러오기가 끝나지 않아도 저장을 마치고 시트를 닫는다", async () => {
+  const { onSaved } = renderSheet();
+  await replaceName("새 이름");
+  server.use(
+    http.get(apiUrl(ACCOUNT_ENDPOINTS.me), () => new Promise<never>(() => {})),
+  );
+
+  await userEvent.click(saveButton());
+
+  await waitFor(() => expect(onSaved).toHaveBeenCalledOnce());
+  expect(
+    queryClient.getQueryData<{ nickname: string }>(accountQueryKeys.me())
+      ?.nickname,
+  ).toBe("새 이름");
+});
+
 test("저장 후 내 정보 다시 불러오기가 실패해도 저장한 값을 캐시에 반영하고 시트를 닫는다", async () => {
   const { onSaved } = renderSheet();
   await replaceName("새 이름");

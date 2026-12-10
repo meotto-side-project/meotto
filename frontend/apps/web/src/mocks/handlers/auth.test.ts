@@ -138,6 +138,26 @@ test("사진 없이 가입하면 내 정보의 사진은 그대로 둔다", asyn
   });
 });
 
+test("이미 가입을 마친 회원이 다시 가입하면 ALREADY_SIGNED_UP 409를 돌려주고 첫 값을 유지한다", async () => {
+  await signupProfile({ nickname: "첫 이름", handle: "first_user" });
+
+  const response = await signupProfile({
+    nickname: "둘째 이름",
+    handle: "second_user",
+  });
+
+  expect(response.status).toBe(409);
+  expect(await response.json()).toMatchObject({
+    name: AUTH_ERROR_NAMES.alreadySignedUp,
+  });
+  const me = await fetch(apiUrl(AUTH_ENDPOINTS.me));
+  expect(await me.json()).toMatchObject({
+    nickname: "첫 이름",
+    handle: "first_user",
+    profileCompleted: true,
+  });
+});
+
 test("가입이 실패하면 내 정보는 미완료 상태로 남는다", async () => {
   await signupProfile({ nickname: "토마토", handle: "meotto" });
 

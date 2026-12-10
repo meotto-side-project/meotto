@@ -8,7 +8,7 @@ import {
 } from "@/components/features/auth/schemas/auth";
 
 import { apiUrl } from "../apiUrl";
-import { updateMockMember } from "../data/memberState";
+import { getMockMember, updateMockMember } from "../data/memberState";
 
 const loginSuccess = () =>
   HttpResponse.json({ needsProfileSetup: false, memberId: 1 });
@@ -102,6 +102,13 @@ export const authHandlers = [
   ),
   http.post(apiUrl(AUTH_ENDPOINTS.signupProfile), async ({ request }) => {
     const body: unknown = await request.json();
+    if (getMockMember().handle !== null) {
+      return errorResponse(
+        AUTH_ERROR_NAMES.alreadySignedUp,
+        "이미 가입을 마친 회원입니다.",
+        409,
+      );
+    }
     if (!nicknameSchema.safeParse(stringField(body, "nickname")).success) {
       return errorResponse(
         AUTH_ERROR_NAMES.invalidNickname,

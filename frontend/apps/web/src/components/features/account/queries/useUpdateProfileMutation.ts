@@ -18,7 +18,8 @@ export const useUpdateProfileMutation = () => {
       queryClient.setQueryData<MemberResponse>(accountQueryKeys.me(), (prev) =>
         prev ? { ...prev, ...request } : prev,
       );
-      return queryClient.invalidateQueries({ queryKey: accountQueryKeys.me() });
+      // 다시 불러오기를 기다리면 네트워크가 끊겼을 때 저장이 끝나지 않은 채 남으므로 뒤에서 돌린다.
+      void queryClient.invalidateQueries({ queryKey: accountQueryKeys.me() });
     },
   });
 };
