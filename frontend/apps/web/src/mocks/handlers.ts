@@ -2,6 +2,7 @@ import type { AnyHandler } from "msw";
 
 import { accountHandlers } from "./handlers/account";
 import { authHandlers } from "./handlers/auth";
+import { friendsHandlers } from "./handlers/friends";
 import { shareLinkHandlers } from "./handlers/shareLink";
 
 // 기능별 핸들러는 src/mocks/handlers/[feature].ts에 두고 이 목록에만 추가한다.
@@ -10,4 +11,5 @@ export const handlers: AnyHandler[] = [
   ...authHandlers,
   ...shareLinkHandlers,
   ...accountHandlers,
+  ...friendsHandlers,
 ];
