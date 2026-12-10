@@ -44,3 +44,8 @@ const InteractiveSheet = ({ children }: { children: ReactNode }) => {
 export const Open: Story = {
   render: ({ children }) => <InteractiveSheet>{children}</InteractiveSheet>,
 };
+
+export const WithBack: Story = {
+  name: "하위 시트(뒤로가기)",
+  args: { title: "프로필 변경", onBack: () => {} },
+};

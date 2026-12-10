@@ -3,31 +3,21 @@ import { http, HttpResponse } from "msw";
 import { ACCOUNT_ERROR_NAMES } from "@/components/features/account/constants/errorNames";
 import { ACCOUNT_ENDPOINTS } from "@/components/features/account/constants/url";
 import {
-  type MemberResponse,
+  nicknameSchema,
   updateSentPraiseVisibilityRequestSchema,
   updateSettingsRequestSchema,
 } from "@/components/features/account/schemas/account";
 
 import { apiUrl } from "../apiUrl";
+import {
+  getMockMember,
+  resetMockMember,
+  updateMockMember,
+} from "../data/memberState";
 
-// 가입 프로필 화면(auth)도 이 GET /me 응답을 쓰므로 가입 직후 회원을 기본값으로 둔다.
-const initialMe = (): MemberResponse => ({
-  id: 1,
-  nickname: "토마토",
-  handle: null,
-  profileImageUrl: null,
-  notificationEnabled: true,
-  boardPublic: true,
-  sentPraiseVisibility: "ALL",
-  profileCompleted: false,
-});
-
-let me = initialMe();
-
-// PATCH 결과를 이후 GET에 반영하려고 메모리 상태를 둔다. 테스트는 beforeEach에서 초기화한다.
-export const resetAccountMockState = () => {
-  me = initialMe();
-};
+// 회원 상태는 가입 완료(auth 핸들러)와 같이 쓰도록 data/memberState 하나에 둔다.
+// 테스트는 setup.ts에서 매번 초기화하고, 기존 테스트가 부르는 이 함수도 같은 상태를 초기화한다.
+export const resetAccountMockState = resetMockMember;
 
 const readJson = async (request: Request): Promise<unknown> => {
   try {
@@ -37,12 +27,43 @@ const readJson = async (request: Request): Promise<unknown> => {
   }
 };
 
+const invalidNickname = () =>
+  HttpResponse.json(
+    {
+      name: ACCOUNT_ERROR_NAMES.invalidNickname,
+      message: "이름 형식이 올바르지 않습니다.",
+    },
+    { status: 400 },
+  );
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null;
+
 export const accountHandlers = [
-  http.get(apiUrl(ACCOUNT_ENDPOINTS.me), () => HttpResponse.json(me)),
+  http.get(apiUrl(ACCOUNT_ENDPOINTS.me), () =>
+    HttpResponse.json(getMockMember()),
+  ),
+  http.patch(apiUrl(ACCOUNT_ENDPOINTS.profile), async ({ request }) => {
+    const body = await readJson(request);
+    if (!isRecord(body)) {
+      return invalidNickname();
+    }
+    const { nickname, profileImageUrl } = body;
+    if (nickname !== undefined && !nicknameSchema.safeParse(nickname).success) {
+      return invalidNickname();
+    }
+    updateMockMember({
+      ...(typeof nickname === "string" ? { nickname } : {}),
+      ...(typeof profileImageUrl === "string" ? { profileImageUrl } : {}),
+    });
+    return new HttpResponse(null, { status: 204 });
+  }),
   http.patch(apiUrl(ACCOUNT_ENDPOINTS.settings), async ({ request }) => {
-    const parsed = updateSettingsRequestSchema.safeParse(await request.json());
+    const parsed = updateSettingsRequestSchema.safeParse(
+      await readJson(request),
+    );
     if (parsed.success) {
-      me = { ...me, ...parsed.data };
+      updateMockMember(parsed.data);
     }
 
     return new HttpResponse(null, { status: 204 });
@@ -63,7 +84,7 @@ export const accountHandlers = [
         );
       }
 
-      me = { ...me, sentPraiseVisibility: parsed.data.visibility };
+      updateMockMember({ sentPraiseVisibility: parsed.data.visibility });
       return new HttpResponse(null, { status: 204 });
     },
   ),
