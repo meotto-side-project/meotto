@@ -20,6 +20,9 @@ const patchSettings = (body: unknown) =>
 const patchVisibility = (body: unknown) =>
   patchJson(ACCOUNT_ENDPOINTS.sentPraiseVisibility, body);
 
+const patchProfile = (body: unknown) =>
+  patchJson(ACCOUNT_ENDPOINTS.profile, body);
+
 const getMe = async () => {
   const response = await fetch(apiUrl(ACCOUNT_ENDPOINTS.me));
   return { status: response.status, body: await response.json() };
@@ -61,11 +64,13 @@ test("PATCH로 보낸 필드만 이후 GET /me에 반영된다", async () => {
 test("상태 초기화 후에는 기본값으로 돌아간다", async () => {
   await patchSettings({ notificationEnabled: false, boardPublic: false });
   await patchVisibility({ visibility: "PRIVATE" });
+  await patchProfile({ nickname: "새 이름" });
 
   resetAccountMockState();
   const { body } = await getMe();
 
   expect(body).toMatchObject({
+    nickname: "토마토",
     notificationEnabled: true,
     boardPublic: true,
     sentPraiseVisibility: "ALL",
@@ -121,6 +126,70 @@ describe("PATCH /me/settings/sent-praise-visibility (C-5)", () => {
     expect(response.status).toBe(400);
     expect(await response.json()).toMatchObject({
       name: ACCOUNT_ERROR_NAMES.invalidVisibility,
+    });
+  });
+});
+
+describe("PATCH /me/profile (C-2)", () => {
+  test("이름과 사진을 보내면 204 본문 없음을 돌려주고 내 정보에 반영한다", async () => {
+    const response = await patchProfile({
+      nickname: "새 이름",
+      profileImageUrl: "https://images.meotto.test/profile/new.jpg",
+    });
+
+    expect(response.status).toBe(204);
+    expect(await response.text()).toBe("");
+    expect((await getMe()).body).toMatchObject({
+      nickname: "새 이름",
+      profileImageUrl: "https://images.meotto.test/profile/new.jpg",
+    });
+  });
+
+  test("이름만 보내면 이름만 바꾸고 사진은 그대로 둔다", async () => {
+    await patchProfile({
+      profileImageUrl: "https://images.meotto.test/profile/old.jpg",
+    });
+
+    const response = await patchProfile({ nickname: "이름만" });
+
+    expect(response.status).toBe(204);
+    expect((await getMe()).body).toMatchObject({
+      nickname: "이름만",
+      profileImageUrl: "https://images.meotto.test/profile/old.jpg",
+    });
+  });
+
+  test("사진만 보내면 사진만 바꾸고 이름은 그대로 둔다", async () => {
+    const response = await patchProfile({
+      profileImageUrl: "https://images.meotto.test/profile/only.jpg",
+    });
+
+    expect(response.status).toBe(204);
+    expect((await getMe()).body).toMatchObject({
+      nickname: "토마토",
+      profileImageUrl: "https://images.meotto.test/profile/only.jpg",
+    });
+  });
+
+  test.each(["a", "가".repeat(11), "토마토🍅", "토마토!", ""])(
+    "이름이 규칙을 벗어나면(%j) INVALID_NICKNAME 400을 돌려주고 바꾸지 않는다",
+    async (nickname) => {
+      const response = await patchProfile({ nickname });
+
+      expect(response.status).toBe(400);
+      expect(await response.json()).toMatchObject({
+        name: ACCOUNT_ERROR_NAMES.invalidNickname,
+      });
+      expect((await getMe()).body).toMatchObject({ nickname: "토마토" });
+    },
+  );
+
+  test("이름이 문자열이 아니면 INVALID_NICKNAME 400을 돌려준다", async () => {
+    const response = await patchProfile({ nickname: 123 });
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({
+      name: ACCOUNT_ERROR_NAMES.invalidNickname,
     });
   });
 });

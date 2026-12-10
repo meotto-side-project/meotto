@@ -33,14 +33,9 @@ export const memberMeResponseSchema = z.object({
   profileCompleted: z.boolean(),
 });
 
-export const profileImageResponseSchema = z.object({
-  imageUrl: z.string(),
-});
-
 export type SocialLoginResponse = z.infer<typeof socialLoginResponseSchema>;
 export type HandleSuggestionResponse = z.infer<
   typeof handleSuggestionResponseSchema
 >;
 export type SignupProfileRequest = z.infer<typeof signupProfileRequestSchema>;
 export type MemberMeResponse = z.infer<typeof memberMeResponseSchema>;
-export type ProfileImageResponse = z.infer<typeof profileImageResponseSchema>;

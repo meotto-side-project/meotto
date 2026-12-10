@@ -6,6 +6,7 @@ import CloseIcon from "./CloseIcon";
 import DownloadIcon from "./DownloadIcon";
 import EmojiIcon from "./EmojiIcon";
 import HomeIcon from "./HomeIcon";
+import ImageIcon from "./ImageIcon";
 import PencilIcon from "./PencilIcon";
 import StarIcon from "./StarIcon";
 
@@ -27,6 +28,7 @@ const outline = [
   ["Close", CloseIcon],
   ["ChevronLeft", ChevronLeftIcon],
   ["Pencil", PencilIcon],
+  ["Image", ImageIcon],
 ] as const;
 
 const filled = [

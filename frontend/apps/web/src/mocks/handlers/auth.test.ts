@@ -1,5 +1,3 @@
-import { File as NodeFile } from "node:buffer";
-
 import { expect, test } from "vitest";
 
 import { AUTH_ERROR_NAMES } from "@/components/features/auth/constants/errorNames";
@@ -111,35 +109,62 @@ test("이미 쓰는 아이디면 HANDLE_DUPLICATED 409를 돌려준다", async (
   });
 });
 
-// jsdom의 FormData·File은 Node fetch가 multipart로 직렬화하지 못한다.
-// Response로 얻은 Node(undici) FormData와 node:buffer File을 쓴다.
-const uploadImage = async (file?: File) => {
-  const body = await new Response(new URLSearchParams()).formData();
-  if (file) {
-    body.append("file", file);
-  }
-  return fetch(apiUrl(AUTH_ENDPOINTS.profileImage), { method: "POST", body });
-};
+test("가입을 마치면 내 정보에 이름, 아이디, 사진과 가입 완료가 반영된다", async () => {
+  await signupProfile({
+    nickname: "새 이름",
+    handle: "new_handle",
+    profileImageUrl: "https://images.meotto.test/profile/mock.jpg",
+  });
 
-test("사진을 올리면 imageUrl과 201을 돌려준다", async () => {
-  const response = await uploadImage(
-    new NodeFile(["x"], "a.jpg", { type: "image/jpeg" }) as unknown as File,
-  );
+  const response = await fetch(apiUrl(AUTH_ENDPOINTS.me));
 
-  expect(response.status).toBe(201);
-  expect(await response.json()).toEqual({
-    imageUrl: "https://images.meotto.test/profile/mock.jpg",
+  expect(await response.json()).toMatchObject({
+    nickname: "새 이름",
+    handle: "new_handle",
+    profileImageUrl: "https://images.meotto.test/profile/mock.jpg",
+    profileCompleted: true,
   });
 });
 
-test("파일이 없거나 비어 있으면 INVALID_IMAGE 400을 돌려준다", async () => {
-  const missing = await uploadImage();
-  const empty = await uploadImage(new NodeFile([], "a.jpg") as unknown as File);
+test("사진 없이 가입하면 내 정보의 사진은 그대로 둔다", async () => {
+  await signupProfile({ nickname: "새 이름", handle: "new_handle" });
 
-  for (const response of [missing, empty]) {
-    expect(response.status).toBe(400);
-    expect(await response.json()).toMatchObject({
-      name: AUTH_ERROR_NAMES.invalidImage,
-    });
-  }
+  const response = await fetch(apiUrl(AUTH_ENDPOINTS.me));
+
+  expect(await response.json()).toMatchObject({
+    handle: "new_handle",
+    profileImageUrl: null,
+    profileCompleted: true,
+  });
+});
+
+test("이미 가입을 마친 회원이 다시 가입하면 ALREADY_SIGNED_UP 409를 돌려주고 첫 값을 유지한다", async () => {
+  await signupProfile({ nickname: "첫 이름", handle: "first_user" });
+
+  const response = await signupProfile({
+    nickname: "둘째 이름",
+    handle: "second_user",
+  });
+
+  expect(response.status).toBe(409);
+  expect(await response.json()).toMatchObject({
+    name: AUTH_ERROR_NAMES.alreadySignedUp,
+  });
+  const me = await fetch(apiUrl(AUTH_ENDPOINTS.me));
+  expect(await me.json()).toMatchObject({
+    nickname: "첫 이름",
+    handle: "first_user",
+    profileCompleted: true,
+  });
+});
+
+test("가입이 실패하면 내 정보는 미완료 상태로 남는다", async () => {
+  await signupProfile({ nickname: "토마토", handle: "meotto" });
+
+  const response = await fetch(apiUrl(AUTH_ENDPOINTS.me));
+
+  expect(await response.json()).toMatchObject({
+    handle: null,
+    profileCompleted: false,
+  });
 });
