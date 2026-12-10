@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
@@ -7,6 +8,7 @@ import Providers from "@/app/providers";
 import { apiUrl } from "@/mocks/apiUrl";
 import { server } from "@/mocks/server";
 
+import { authQueryKeys } from "../../constants/queryKeys";
 import { AUTH_ENDPOINTS } from "../../constants/url";
 import AuthGuard from "./AuthGuard";
 
@@ -103,6 +105,31 @@ it("프로필을 마치지 않은 회원이면 보호된 내용 없이 프로필
   expect(screen.queryByText(PROTECTED_TEXT)).not.toBeInTheDocument();
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   expect(postMessage).not.toHaveBeenCalled();
+});
+
+it("캐시에 가입 전 정보가 남아 있어도 다시 불러온 정보가 프로필 완료면 이동하지 않는다", async () => {
+  server.use(http.get(apiUrl(AUTH_ENDPOINTS.me), () => meResponse(true)));
+  const queryClient = new QueryClient();
+  queryClient.setQueryData(authQueryKeys.me(), {
+    id: 1,
+    nickname: "토마토",
+    handle: null,
+    profileImageUrl: null,
+    notificationEnabled: true,
+    boardPublic: true,
+    sentPraiseVisibility: "ALL",
+    profileCompleted: false,
+  });
+  render(
+    <QueryClientProvider client={queryClient}>
+      <AuthGuard>
+        <p>{PROTECTED_TEXT}</p>
+      </AuthGuard>
+    </QueryClientProvider>,
+  );
+
+  expect(await screen.findByText(PROTECTED_TEXT)).toBeInTheDocument();
+  expect(replace).not.toHaveBeenCalled();
 });
 
 describe("세션 종료", () => {

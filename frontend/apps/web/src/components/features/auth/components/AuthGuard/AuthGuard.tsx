@@ -16,7 +16,9 @@ interface AuthGuardProps {
 const AuthGuard = ({ children }: AuthGuardProps) => {
   const router = useRouter();
   const me = useMeQuery();
-  const needsProfileSetup = me.data?.profileCompleted === false;
+  // 가입 직후에는 캐시에 가입 전 정보가 남아 있으므로 다시 불러온 결과로만 판단한다.
+  const needsProfileSetup =
+    me.data?.profileCompleted === false && !me.isFetching;
 
   useEffect(() => {
     if (needsProfileSetup) router.replace(AUTH_ROUTES.signup);
