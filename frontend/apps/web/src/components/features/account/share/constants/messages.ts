@@ -9,4 +9,8 @@ export const SHARE_BOARD_MESSAGES = {
   copyFailure: "링크를 복사하지 못했어요",
   loadError: "공유 링크를 불러오지 못했어요.",
   retry: "다시 시도",
+  snsLabel: "SNS",
+  kakaoShareAriaLabel: "카카오톡으로 공유",
+  naverShareAriaLabel: "네이버로 공유",
+  moreShareAriaLabel: "더보기",
 } as const;

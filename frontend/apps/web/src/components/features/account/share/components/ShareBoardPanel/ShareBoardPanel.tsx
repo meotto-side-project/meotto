@@ -11,6 +11,8 @@ import cn from "@/lib/helpers/cn";
 import SettingsSection from "../../../settings/components/SettingsSection/SettingsSection";
 import { SHARE_BOARD_MESSAGES } from "../../constants/messages";
 import { copyText } from "../../utils/copyText";
+import type { ShareResult } from "../../utils/shareOrCopy";
+import SnsShareList from "../SnsShareList/SnsShareList";
 
 const QR_SIZE = 100;
 
@@ -55,14 +57,22 @@ const ShareBoardPanel = ({ state, ...props }: ShareBoardPanelProps) => {
 
   const url = state.status === "success" ? state.url : null;
 
-  const handleCopy = async () => {
-    if (!url) return;
-    const copied = await copyText(url);
+  const showCopyResult = (copied: boolean) => {
     showToast(
       copied
         ? SHARE_BOARD_MESSAGES.copySuccess
         : SHARE_BOARD_MESSAGES.copyFailure,
     );
+  };
+
+  const handleCopy = async () => {
+    if (!url) return;
+    showCopyResult(await copyText(url));
+  };
+
+  const handleShareResult = (result: ShareResult) => {
+    if (result === "copied") showCopyResult(true);
+    if (result === "copy-failed") showCopyResult(false);
   };
 
   return (
@@ -125,6 +135,12 @@ const ShareBoardPanel = ({ state, ...props }: ShareBoardPanelProps) => {
               />
             )}
           </button>
+        </li>
+        <li className={cn(cardClassName, "h-19 items-center justify-between")}>
+          <span className={labelClassName}>
+            {SHARE_BOARD_MESSAGES.snsLabel}
+          </span>
+          <SnsShareList url={url} onShareResult={handleShareResult} />
         </li>
       </ul>
       <Toast message={toastMessage} />

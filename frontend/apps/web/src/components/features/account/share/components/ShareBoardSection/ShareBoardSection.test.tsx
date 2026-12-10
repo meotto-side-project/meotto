@@ -54,9 +54,118 @@ const mockExecCommand = (result: boolean) => {
   return execCommand;
 };
 
+const mockNavigatorShare = (impl: () => Promise<void>) => {
+  const share = vi.fn(impl);
+  Object.defineProperty(navigator, "share", {
+    configurable: true,
+    writable: true,
+    value: share,
+  });
+  return share;
+};
+
+const findMoreButton = async () => {
+  const button = await screen.findByRole("button", {
+    name: SHARE_BOARD_MESSAGES.moreShareAriaLabel,
+  });
+  await waitFor(() => expect(button).toBeEnabled());
+  return button;
+};
+
 afterEach(() => {
   vi.restoreAllMocks();
   Reflect.deleteProperty(document, "execCommand");
+  Reflect.deleteProperty(navigator, "share");
+});
+
+describe("SNS 공유", () => {
+  test("네이버 링크는 인코딩한 공유 url을 새 창으로 연다", async () => {
+    renderSection();
+
+    const link = await screen.findByRole("link", {
+      name: SHARE_BOARD_MESSAGES.naverShareAriaLabel,
+    });
+
+    expect(link).toHaveAttribute(
+      "href",
+      `https://share.naver.com/web/shareView?url=${encodeURIComponent(MEMBER_SHARE_LINK_MOCK_URL)}`,
+    );
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link.getAttribute("rel")).toContain("noopener");
+  });
+
+  test("더보기는 공유 시트가 있으면 url로 연다", async () => {
+    const user = userEvent.setup();
+    const share = mockNavigatorShare(() => Promise.resolve());
+    renderSection();
+
+    await user.click(await findMoreButton());
+
+    expect(share).toHaveBeenCalledExactlyOnceWith({
+      url: MEMBER_SHARE_LINK_MOCK_URL,
+    });
+  });
+
+  test("카카오톡은 키가 정해지기 전까지 공유 시트를 url로 연다", async () => {
+    const user = userEvent.setup();
+    const share = mockNavigatorShare(() => Promise.resolve());
+    renderSection();
+
+    const kakao = await screen.findByRole("button", {
+      name: SHARE_BOARD_MESSAGES.kakaoShareAriaLabel,
+    });
+    await waitFor(() => expect(kakao).toBeEnabled());
+    await user.click(kakao);
+
+    expect(share).toHaveBeenCalledExactlyOnceWith({
+      url: MEMBER_SHARE_LINK_MOCK_URL,
+    });
+  });
+
+  test("공유 시트를 취소하면 토스트를 보여주지 않는다", async () => {
+    const user = userEvent.setup();
+    const writeText = vi.spyOn(navigator.clipboard, "writeText");
+    const share = mockNavigatorShare(() =>
+      Promise.reject(new DOMException("cancel", "AbortError")),
+    );
+    renderSection();
+
+    await user.click(await findMoreButton());
+
+    await waitFor(() => expect(share).toHaveBeenCalled());
+    expect(writeText).not.toHaveBeenCalled();
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
+  });
+
+  test("공유 시트가 없으면 링크를 복사하고 성공 토스트를 보여준다", async () => {
+    const user = userEvent.setup();
+    const writeText = vi.spyOn(navigator.clipboard, "writeText");
+    renderSection();
+
+    await user.click(await findMoreButton());
+
+    expect(writeText).toHaveBeenCalledExactlyOnceWith(
+      MEMBER_SHARE_LINK_MOCK_URL,
+    );
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      SHARE_BOARD_MESSAGES.copySuccess,
+    );
+  });
+
+  test("불러오는 중에는 SNS 공유를 누를 수 없다", () => {
+    renderSection();
+
+    expect(
+      screen.getByRole("button", {
+        name: SHARE_BOARD_MESSAGES.moreShareAriaLabel,
+      }),
+    ).toBeDisabled();
+    expect(
+      screen.queryByRole("link", {
+        name: SHARE_BOARD_MESSAGES.naverShareAriaLabel,
+      }),
+    ).not.toBeInTheDocument();
+  });
 });
 
 describe("공유 링크 표시", () => {
