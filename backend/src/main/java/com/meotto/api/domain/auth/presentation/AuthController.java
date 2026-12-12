@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.meotto.api.domain.auth.application.service.AuthService;
 import com.meotto.api.domain.auth.presentation.request.AppleLoginRequest;
 import com.meotto.api.domain.auth.presentation.request.KakaoLoginRequest;
+import com.meotto.api.domain.auth.presentation.request.NaverLoginRequest;
 import com.meotto.api.domain.auth.presentation.response.LoginResponse;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -41,6 +42,15 @@ public class AuthController {
 		@RequestBody
 		AppleLoginRequest request, HttpServletResponse response) {
 		return authService.loginWithApple(request.identityToken(), response);
+	}
+
+	@Operation(summary = "네이버 소셜 로그인")
+	@PostMapping("/naver")
+	public LoginResponse loginWithNaver(
+		@Valid
+		@RequestBody
+		NaverLoginRequest request, HttpServletResponse response) {
+		return authService.loginWithNaver(request.accessToken(), response);
 	}
 
 	@Operation(summary = "토큰 재발급")
