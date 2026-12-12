@@ -4,7 +4,7 @@
 - F-ID: F-20 ~ F-24
 - 상태: approved
 - 선행 Plan: `friends`(F-50, F-52) 하드 / `auth-onboarding`(F-04, ShareLink) 하드 / `home`(F-14, F-10~F-12) 소프트(가정으로 진행, 미작성) / `notifications`(F-60) 소프트(가정으로 진행, 미작성) / `mypage-settings`(F-42, F-43) 소프트
-- Linear 상위 이슈: (미연동)
+- Linear 상위 이슈: FE MEO-118, BE MEO-119
 
 ## 선행 Plan과 가정
 
@@ -109,16 +109,16 @@ F-20 바텀시트의 친구 0명 빈 상태 문구는 `friends.md` Plan이 이�
 
 | ID | 제목 | 영역 | F-ID / AC | 수정 경로 | 선행 | 검증 방법 | Linear |
 |---|---|---|---|---|---|---|---|
-| T-F20-00 | `domain/stamp` 공통 모델: `Stamp`/`SenderType` 모델, `StampEntity`/`StampKeywordEntity`, Repository, `StampErrorCode`, DB 마이그레이션(`stamp`, `stamp_keyword`) | BE | F-20~F-24 | backend/src/main/java/com/meotto/api/domain/stamp/**, backend/src/main/resources/db/migration/** | 데이터 모델 변경 승인 | cd backend && ./gradlew spotlessCheck checkstyleMain test | |
-| T-F20-01 | 친구 선택 바텀시트(검색 입력 + 격자 + 체크 선택 + `X` 닫기) | FE-web | F-20 AC | frontend/apps/web/src/components/features/send-stamp/**, frontend/apps/web/src/app/send-stamp/** | T-F01-98, friends 계약 C-1·C-2(구현됨) | cd frontend && pnpm lint && pnpm check-types. 수동 확인: MSW 목 | |
-| T-F21-01 | 전송 API(C-1): 회원/비회원 통합 처리, 친구 관계 검증, 키워드/메시지 조건부 필수 검증, 알림 트리거 호출 지점 | BE | F-21, F-22 AC | backend/src/main/java/com/meotto/api/domain/stamp/** | T-F20-00, 계약 C-1 확정 | cd backend && ./gradlew spotlessCheck checkstyleMain test | |
-| T-F21-02 | 메시지 작성 화면: `To` 헤더, 키워드 칩 10개(신규 컴포넌트), 메시지 textarea+카운터, CTA 활성화 조건 | FE-web | F-21 AC | frontend/apps/web/src/components/features/send-stamp/**, frontend/apps/web/src/components/ui/KeywordChip/** | T-F20-01, 계약 C-1 확정 | cd frontend && pnpm lint && pnpm check-types. 수동 확인: MSW 목 | |
-| T-F22-01 | 롱프레스 토마토찍기: 완료 시 도장 찍힘 + 버튼 `편지 보내기`로 전환, `<`로 취소 시 입력 유지, 찍은 뒤 칩/메시지 수정 불가, 전송 중 재클릭 방지 | FE-web | F-22 AC | frontend/apps/web/src/components/features/send-stamp/** | T-F21-02 | cd frontend && pnpm lint && pnpm check-types. 수동 확인: MSW 목 + 실기기(네이티브 제스처 충돌) | |
-| T-F23-01 | 전달 완료 화면: 날짜/To/키워드/메시지 렌더(로컬 상태), `확인` 시 홈/비회원 홈 이동 | FE-web | F-23 AC | frontend/apps/web/src/components/features/send-stamp/**, frontend/apps/web/src/app/send-stamp/** | T-F22-01, 계약 C-1 확정 | cd frontend && pnpm lint && pnpm check-types. 수동 확인: MSW 목 | |
-| T-F23-02 | 가정 재검증: `home` Plan 확정 후 F-10/F-11/F-12 이동 라우팅을 실제 계약과 대조 | FE-web | F-23 | frontend/apps/web/src/components/features/send-stamp/** | `home` Plan 확정 | 수동 확인: 라우팅 대조 | |
-| T-F23-03 | 가정 재검증: `notifications` Plan 확정 후 알림 트리거 호출부를 실제 계약으로 교체 | BE | F-22 | backend/src/main/java/com/meotto/api/domain/stamp/** | `notifications` Plan 확정 | cd backend && ./gradlew spotlessCheck checkstyleMain test | |
-| T-F24-01 | 비회원 전송 지원: `SecurityConfig` permitAll 설정, `shareLinkToken`→`receiverId` 서버측 해석, 비회원 플로우 저장(`senderId=null`, `senderType=GUEST`) | BE | F-24 AC | backend/src/main/java/com/meotto/api/domain/stamp/**, backend/src/main/java/com/meotto/api/global/config/** | T-F21-01 | cd backend && ./gradlew spotlessCheck checkstyleMain test | |
-| T-F24-02 | 비회원 진입 도착 화면: 공유 링크로 진입 시 친구 선택 생략하고 F-21부터 시작, `shareLinkToken` 전달, 전송 후 비회원 홈 이동 | FE-web | F-24 AC | frontend/apps/web/src/app/(public)/send-stamp/**, frontend/apps/web/src/components/features/send-stamp/** | T-F21-02, auth-onboarding `T-F04-02`(구현됨) | cd frontend && pnpm lint && pnpm check-types. 수동 확인: MSW 목 | |
-| T-F20-99 | 실서버 연동 확인 | FE-web | F-20~F-24 | - | T-F21-01, T-F24-01 | 수동 확인: `NEXT_PUBLIC_API_MOCKING` 끄고 친구 선택→메시지 작성→전송→전달 완료 전체 흐름(회원), 공유 링크 진입→전송 흐름(비회원). 목으로만 본 AC는 "실서버 연동 미검증" | |
+| T-F20-00 | `domain/stamp` 공통 모델: `Stamp`/`SenderType` 모델, `StampEntity`/`StampKeywordEntity`, Repository, `StampErrorCode`, DB 마이그레이션(`stamp`, `stamp_keyword`) | BE | F-20~F-24 | backend/src/main/java/com/meotto/api/domain/stamp/**, backend/src/main/resources/db/migration/** | 데이터 모델 변경 승인 | cd backend && ./gradlew spotlessCheck checkstyleMain test | MEO-120 |
+| T-F20-01 | 친구 선택 바텀시트(검색 입력 + 격자 + 체크 선택 + `X` 닫기) | FE-web | F-20 AC | frontend/apps/web/src/components/features/send-stamp/**, frontend/apps/web/src/app/send-stamp/** | T-F01-98, friends 계약 C-1·C-2(구현됨) | cd frontend && pnpm lint && pnpm check-types. 수동 확인: MSW 목 | MEO-121 |
+| T-F21-01 | 전송 API(C-1): 회원/비회원 통합 처리, 친구 관계 검증, 키워드/메시지 조건부 필수 검증, 알림 트리거 호출 지점 | BE | F-21, F-22 AC | backend/src/main/java/com/meotto/api/domain/stamp/** | T-F20-00, 계약 C-1 확정 | cd backend && ./gradlew spotlessCheck checkstyleMain test | MEO-124 |
+| T-F21-02 | 메시지 작성 화면: `To` 헤더, 키워드 칩 10개(신규 컴포넌트), 메시지 textarea+카운터, CTA 활성화 조건 | FE-web | F-21 AC | frontend/apps/web/src/components/features/send-stamp/**, frontend/apps/web/src/components/ui/KeywordChip/** | T-F20-01, 계약 C-1 확정 | cd frontend && pnpm lint && pnpm check-types. 수동 확인: MSW 목 | MEO-125 |
+| T-F22-01 | 롱프레스 토마토찍기: 완료 시 도장 찍힘 + 버튼 `편지 보내기`로 전환, `<`로 취소 시 입력 유지, 찍은 뒤 칩/메시지 수정 불가, 전송 중 재클릭 방지 | FE-web | F-22 AC | frontend/apps/web/src/components/features/send-stamp/** | T-F21-02 | cd frontend && pnpm lint && pnpm check-types. 수동 확인: MSW 목 + 실기기(네이티브 제스처 충돌) | MEO-126 |
+| T-F23-01 | 전달 완료 화면: 날짜/To/키워드/메시지 렌더(로컬 상태), `확인` 시 홈/비회원 홈 이동 | FE-web | F-23 AC | frontend/apps/web/src/components/features/send-stamp/**, frontend/apps/web/src/app/send-stamp/** | T-F22-01, 계약 C-1 확정 | cd frontend && pnpm lint && pnpm check-types. 수동 확인: MSW 목 | MEO-128 |
+| T-F23-02 | 가정 재검증: `home` Plan 확정 후 F-10/F-11/F-12 이동 라우팅을 실제 계약과 대조 | FE-web | F-23 | frontend/apps/web/src/components/features/send-stamp/** | `home` Plan 확정 | 수동 확인: 라우팅 대조 | MEO-122 |
+| T-F23-03 | 가정 재검증: `notifications` Plan 확정 후 알림 트리거 호출부를 실제 계약으로 교체 | BE | F-22 | backend/src/main/java/com/meotto/api/domain/stamp/** | `notifications` Plan 확정 | cd backend && ./gradlew spotlessCheck checkstyleMain test | MEO-123 |
+| T-F24-01 | 비회원 전송 지원: `SecurityConfig` permitAll 설정, `shareLinkToken`→`receiverId` 서버측 해석, 비회원 플로우 저장(`senderId=null`, `senderType=GUEST`) | BE | F-24 AC | backend/src/main/java/com/meotto/api/domain/stamp/**, backend/src/main/java/com/meotto/api/global/config/** | T-F21-01 | cd backend && ./gradlew spotlessCheck checkstyleMain test | MEO-127 |
+| T-F24-02 | 비회원 진입 도착 화면: 공유 링크로 진입 시 친구 선택 생략하고 F-21부터 시작, `shareLinkToken` 전달, 전송 후 비회원 홈 이동 | FE-web | F-24 AC | frontend/apps/web/src/app/(public)/send-stamp/**, frontend/apps/web/src/components/features/send-stamp/** | T-F21-02, auth-onboarding `T-F04-02`(구현됨) | cd frontend && pnpm lint && pnpm check-types. 수동 확인: MSW 목 | MEO-129 |
+| T-F20-99 | 실서버 연동 확인 | FE-web | F-20~F-24 | - | T-F21-01, T-F24-01 | 수동 확인: `NEXT_PUBLIC_API_MOCKING` 끄고 친구 선택→메시지 작성→전송→전달 완료 전체 흐름(회원), 공유 링크 진입→전송 흐름(비회원). 목으로만 본 AC는 "실서버 연동 미검증" | MEO-130 |
 
 AC 연결: "친구 선택해야 진행 가능" → T-F20-01. "비회원은 친구 선택 생략" → T-F24-02. "`To` 표시" → T-F21-02. "키워드 개수 제한 없음" → T-F21-02. "키워드·메시지 중 하나 이상, 공백 메시지는 메시지 없음으로 처리" → T-F21-01, T-F21-02. "롱프레스 완료해야 도장 찍힘" → T-F22-01. "찍은 뒤 칩/메시지 수정 불가, `<` 취소 시 입력 유지" → T-F22-01. "편지 보내기 시점에 전송" → T-F21-01, T-F22-01. "전달 완료 화면 표시 항목" → T-F23-01. "확인 시 홈/비회원 홈 이동" → T-F23-01(가정), T-F23-02(재검증). "전송 완료 후 푸시 알림" → T-F21-01(트리거만), T-F23-03(재검증). "비회원 홈 내 칭찬판 만들기" → home Plan 범위(참조만, Task 없음). "비회원 발신 기록은 가입 후 연결 안 됨" → T-F24-01. 연결되지 않은 AC 없음.
