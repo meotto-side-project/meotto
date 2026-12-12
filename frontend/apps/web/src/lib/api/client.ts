@@ -35,8 +35,7 @@ async function send(
   options: RequestOptions,
 ): Promise<Response> {
   const headers = new Headers(options.headers);
-  const isFormData = body instanceof FormData;
-  if (body !== undefined && !isFormData) {
+  if (body !== undefined && !(body instanceof FormData)) {
     headers.set("Content-Type", "application/json");
   }
 

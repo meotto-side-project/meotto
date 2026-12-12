@@ -99,13 +99,16 @@ describe("요청 구성", () => {
     const formData = new FormData();
     formData.append("file", new Blob(["x"]), "a.jpg");
 
-    await post(PATH, formData);
+    try {
+      await post(PATH, formData);
 
-    expect(spy).toHaveBeenCalledOnce();
-    const init = spy.mock.calls[0]?.[1];
-    expect(init?.body).toBe(formData);
-    expect(new Headers(init?.headers).has("content-type")).toBe(false);
-    spy.mockRestore();
+      expect(spy).toHaveBeenCalledOnce();
+      const init = spy.mock.calls[0]?.[1];
+      expect(init?.body).toBe(formData);
+      expect(new Headers(init?.headers).has("content-type")).toBe(false);
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it("호출자가 넘긴 헤더를 함께 보낸다", async () => {
