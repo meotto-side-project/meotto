@@ -7,7 +7,11 @@ declare global {
 export type NativeBridgeMessage =
   | { type: "AUTH_LOGIN_SUCCESS" }
   | { type: "AUTH_LOGOUT" }
-  | { type: "PICK_PROFILE_IMAGE" };
+  | { type: "PICK_PROFILE_IMAGE" }
+  | {
+      type: "REQUEST_SOCIAL_TOKEN";
+      payload: { provider: "kakao" | "apple" };
+    };
 
 export function postToNative(message: NativeBridgeMessage): void {
   if (typeof window === "undefined") {
