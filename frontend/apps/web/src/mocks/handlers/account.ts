@@ -88,6 +88,10 @@ export const accountHandlers = [
       return new HttpResponse(null, { status: 204 });
     },
   ),
+  http.post(
+    apiUrl(ACCOUNT_ENDPOINTS.logout),
+    () => new HttpResponse(null, { status: 204 }),
+  ),
   http.delete(
     apiUrl(ACCOUNT_ENDPOINTS.withdraw),
     () => new HttpResponse(null, { status: 204 }),
