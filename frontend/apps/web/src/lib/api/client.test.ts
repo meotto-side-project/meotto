@@ -93,6 +93,21 @@ describe("요청 구성", () => {
     expect(captured[0]?.contentType).toBeNull();
   });
 
+  it("FormData 본문은 JSON으로 바꾸지 않고 Content-Type도 지정하지 않는다", async () => {
+    server.use(http.post(`${BASE}${PATH}`, () => HttpResponse.json({})));
+    const spy = vi.spyOn(globalThis, "fetch");
+    const formData = new FormData();
+    formData.append("file", new Blob(["x"]), "a.jpg");
+
+    await post(PATH, formData);
+
+    expect(spy).toHaveBeenCalledOnce();
+    const init = spy.mock.calls[0]?.[1];
+    expect(init?.body).toBe(formData);
+    expect(new Headers(init?.headers).has("content-type")).toBe(false);
+    spy.mockRestore();
+  });
+
   it("호출자가 넘긴 헤더를 함께 보낸다", async () => {
     let received: string | null = null;
     server.use(

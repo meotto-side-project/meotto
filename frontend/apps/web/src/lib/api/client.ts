@@ -17,6 +17,17 @@ function getBaseUrl(): string {
   return process.env.NEXT_PUBLIC_API_URL ?? "";
 }
 
+// FormData는 브라우저가 boundary를 포함한 Content-Type을 채우도록 그대로 보낸다.
+function toRequestBody(body: unknown): BodyInit | undefined {
+  if (body === undefined) {
+    return undefined;
+  }
+  if (body instanceof FormData) {
+    return body;
+  }
+  return JSON.stringify(body);
+}
+
 async function send(
   method: string,
   path: string,
@@ -24,7 +35,8 @@ async function send(
   options: RequestOptions,
 ): Promise<Response> {
   const headers = new Headers(options.headers);
-  if (body !== undefined) {
+  const isFormData = body instanceof FormData;
+  if (body !== undefined && !isFormData) {
     headers.set("Content-Type", "application/json");
   }
 
@@ -32,7 +44,7 @@ async function send(
     return await fetch(`${getBaseUrl()}${path}`, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: toRequestBody(body),
       credentials: "include",
       signal: options.signal,
     });
