@@ -3,11 +3,13 @@
 import { type ComponentProps, type ReactNode, useRef, useState } from "react";
 
 import BottomTabBar from "@/components/ui/BottomTabBar/BottomTabBar";
+import Button from "@/components/ui/Button/Button";
 import CloseIcon from "@/components/ui/Icon/CloseIcon";
 import IconButton from "@/components/ui/IconButton/IconButton";
 import Logo from "@/components/ui/Logo/Logo";
 import cn from "@/lib/helpers/cn";
 
+import { FRIEND_SEARCH_MESSAGES } from "../../constants/messages";
 import { useDebouncedValue } from "../../hooks/useDebouncedValue";
 import { useFriendSearchQuery } from "../../queries/useFriendSearchQuery";
 import { type FriendSearchItem } from "../../schemas/friends";
@@ -33,8 +35,16 @@ const FriendSearchScreen = ({
   const [query, setQuery] = useState(initialQuery);
   const inputRef = useRef<HTMLInputElement>(null);
   const debouncedQuery = useDebouncedValue(query, SEARCH_DEBOUNCE_MS);
-  const { data } = useFriendSearchQuery(debouncedQuery);
-  const results = query.trim() === "" ? [] : (data ?? []);
+  const { data, isPending, isPlaceholderData, isError, isSuccess, refetch } =
+    useFriendSearchQuery(debouncedQuery);
+  const isSearching = query.trim() !== "";
+  const results = isSearching ? (data ?? []) : [];
+  const hasResults = results.length > 0;
+  const showLoading =
+    isSearching && !isError && !hasResults && (isPending || isPlaceholderData);
+  const showEmpty =
+    isSearching && isSuccess && !isPlaceholderData && !hasResults;
+  const showError = isSearching && isError;
 
   const handleClear = () => {
     setQuery("");
@@ -86,15 +96,41 @@ const FriendSearchScreen = ({
           취소
         </button>
       </div>
-      <ul className="mt-8.75">
-        {results.map((item) => (
-          <FriendSearchRow
-            key={item.id}
-            item={item}
-            action={renderAction?.(item)}
-          />
-        ))}
-      </ul>
+      {(showLoading || showEmpty || showError) && (
+        <div className="flex flex-1 flex-col items-center justify-center">
+          {showLoading && (
+            <p role="status" className="text-body-m text-gray-700">
+              {FRIEND_SEARCH_MESSAGES.loading}
+            </p>
+          )}
+          {showEmpty && (
+            <p role="status" className="text-body-m text-gray-700">
+              {FRIEND_SEARCH_MESSAGES.empty}
+            </p>
+          )}
+          {showError && (
+            <div className="flex flex-col items-center gap-6">
+              <p role="alert" className="text-body-m text-black">
+                {FRIEND_SEARCH_MESSAGES.failed}
+              </p>
+              <Button size="m" onClick={() => void refetch()}>
+                {FRIEND_SEARCH_MESSAGES.retry}
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
+      {hasResults && (
+        <ul className="mt-8.75" aria-busy={isPlaceholderData}>
+          {results.map((item) => (
+            <FriendSearchRow
+              key={item.id}
+              item={item}
+              action={renderAction?.(item)}
+            />
+          ))}
+        </ul>
+      )}
       <div className="pointer-events-none fixed inset-x-0 bottom-0 h-[calc(env(safe-area-inset-bottom)+var(--spacing)*29.5)] bg-linear-to-b from-gray-50/0 to-gray-50" />
       <BottomTabBar
         activeTab="friend"

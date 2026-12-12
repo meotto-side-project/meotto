@@ -130,7 +130,7 @@ it("trailing 슬롯에 isFriend 상태별 요소를 렌더링한다", async () =
   expect(within(rows[1]).getByText("친구 추가")).toBeInTheDocument();
 });
 
-it("결과가 없으면 목록이 비어 있다", async () => {
+it("결과가 없으면 안내 문구를 보여준다", async () => {
   const user = userEvent.setup();
   renderScreen();
 
@@ -139,9 +139,68 @@ it("결과가 없으면 목록이 비어 있다", async () => {
     "없는사람",
   );
 
-  await vi.waitFor(() =>
-    expect(screen.queryAllByRole("listitem")).toHaveLength(0),
+  expect(await screen.findByText("검색 결과가 없어요.")).toBeInTheDocument();
+  expect(screen.queryAllByRole("listitem")).toHaveLength(0);
+});
+
+it("검색 중에는 로딩 문구를 보여주고 결과가 오면 사라진다", async () => {
+  server.use(
+    http.get(apiUrl("/api/friends/search"), async () => {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      return HttpResponse.json([]);
+    }),
   );
+  const user = userEvent.setup();
+  renderScreen();
+
+  await user.type(screen.getByRole("textbox", { name: "이름 검색" }), "지");
+
+  expect(await screen.findByText("검색 중이에요.")).toBeInTheDocument();
+  expect(screen.queryByText("검색 결과가 없어요.")).not.toBeInTheDocument();
+  expect(await screen.findByText("검색 결과가 없어요.")).toBeInTheDocument();
+  expect(screen.queryByText("검색 중이에요.")).not.toBeInTheDocument();
+});
+
+it("입력이 비어 있으면 로딩, 결과 없음, 에러 문구가 없다", () => {
+  renderScreen();
+
+  expect(screen.queryByText("검색 중이에요.")).not.toBeInTheDocument();
+  expect(screen.queryByText("검색 결과가 없어요.")).not.toBeInTheDocument();
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+});
+
+it("검색이 실패하면 에러 문구를 보여주고 다시 시도로 복구한다", async () => {
+  let fail = true;
+  server.use(
+    http.get(apiUrl("/api/friends/search"), () =>
+      fail
+        ? HttpResponse.json({ name: "INTERNAL_ERROR" }, { status: 500 })
+        : HttpResponse.json([
+            {
+              id: 3,
+              nickname: "이토마",
+              handle: "tomato_lee",
+              profileImageUrl: null,
+              isFriend: false,
+            },
+          ]),
+    ),
+  );
+  const user = userEvent.setup();
+  renderScreen();
+
+  await user.type(screen.getByRole("textbox", { name: "이름 검색" }), "토마");
+
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "검색하지 못했어요.",
+  );
+  expect(screen.queryByText("검색 결과가 없어요.")).not.toBeInTheDocument();
+
+  fail = false;
+  await user.click(screen.getByRole("button", { name: "다시 시도" }));
+
+  expect(await screen.findByText("이토마")).toBeInTheDocument();
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 });
 
 it("지우기(X)를 누르면 입력과 결과가 초기화된다", async () => {
