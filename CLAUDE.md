@@ -57,7 +57,7 @@ Spec → Plan → Tasks → Linear → Implementation → Test → Verification 
 | FE 린트 | `frontend/` | `pnpm lint` |
 | FE 타입 | `frontend/` | `pnpm check-types` |
 | FE 빌드 | `frontend/` | `pnpm build` |
-| FE 단위·컴포넌트 테스트 | `frontend/` | `pnpm test` (Vitest + React Testing Library, `create-test` 참고) |
+| FE 단위·컴포넌트 테스트 | `frontend/` | `pnpm test` (웹: Vitest + React Testing Library, 모바일: jest-expo + React Native Testing Library, `create-test` 참고) |
 | FE E2E | `frontend/` | `pnpm test:e2e` (Playwright, `create-e2e` 참고) |
 | FE Storybook 빌드 | `frontend/` | `pnpm --filter web build-storybook` (문서용, 테스트 아님) |
 

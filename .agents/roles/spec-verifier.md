@@ -22,7 +22,7 @@ description: 구현 결과가 Spec의 AC와 Plan의 API 계약을 충족하는�
 3. 검증 영역 안에서 변경된 부분에 해당하는 검증 명령만 실행한다 (`CLAUDE.md`의 검증 명령 표). 영역이 BE면 FE 명령을, FE면 BE 명령을 실행하지 않는다.
    - BE: `cd backend && ./gradlew spotlessCheck checkstyleMain test`
    - FE: `cd frontend && pnpm lint && pnpm check-types` (빌드가 영향받으면 `pnpm build`)
-   - FE-web 테스트: `cd frontend && pnpm test`, 웹 E2E는 `pnpm test:e2e`. 모바일 테스트 도구(jest-expo, Maestro)는 미설치이므로 모바일 테스트는 미검증.
+   - FE 테스트: `cd frontend && pnpm test` (웹 Vitest, 모바일 jest-expo), 웹 E2E는 `pnpm test:e2e`. 모바일 E2E 도구(Maestro)는 미설치이므로 모바일 E2E는 미검증.
 4. AC마다 구현 근거와 검증 근거를 찾아 판정한다.
 5. API 계약 정적 대조:
    - **기준 선정**: 엔드포인트마다 `METHOD + path`로 Swagger를 먼저 조회한다. 조회 명령은 `.claude/rules/specs.md` "API 계약 참조 순서" 1번의 것을 쓴다 (HTTP 상태·JSON 구조 검사 후 `.paths["<path>"]["<method>"]` 조회). operation이 있으면 Swagger, 응답이 유효하고 operation이 없을 때만 Plan 표가 기준이다. 요청 실패(HTTP 에러, 타임아웃)나 문서 이상(JSON 파싱 실패, `.paths` 없음)은 "없음"이 아니라 접근 실패다. 접근 실패는 Plan 표로 대체하되 리포트 "API 계약 대조" 표 비고에 `Swagger 미확인(이유)`을 적고 통과로 쓰지 않는다. 전체 순서는 `.claude/rules/specs.md`의 "API 계약 참조 순서"를 따른다.
