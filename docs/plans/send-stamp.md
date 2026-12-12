@@ -79,7 +79,7 @@ F-20 바텀시트의 친구 0명 빈 상태 문구는 `friends.md` Plan이 이�
 
 | 대상 | 변경 | 비고 |
 |---|---|---|
-| `stamp` 테이블(신규) | `id, sender_id(BIGINT, nullable), sender_type(VARCHAR, MEMBER/GUEST), receiver_id(BIGINT, not null), message(VARCHAR, nullable), read_at(DATETIME, nullable), created_at, updated_at, deleted_at` | `read_at`은 `my-board` F-13("내 토마토 확인")이 채우는 컬럼이라 이 Plan에서는 컬럼만 만들고 채우는 로직은 만들지 않는다(가정, `my-board` T-F30-03에서 재검증) |
+| `stamp` 테이블(신규) | `id, sender_id(BIGINT, nullable), sender_type(VARCHAR, MEMBER/GUEST), receiver_id(BIGINT, not null), message(VARCHAR, nullable), read_at(DATETIME, nullable), created_at, updated_at, deleted_at` | `read_at`은 `home` F-13("내 토마토 확인")이 채우는 컬럼이라 이 Plan에서는 컬럼만 만들고 채우는 로직은 만들지 않는다(정정, 2026-12-12: F-13은 my-board가 아니라 home 소유 F-ID. `home` Plan의 `T-F13-01`이 구현함) |
 | `stamp_keyword` 테이블(신규) | `id, stamp_id(BIGINT, not null), keyword(VARCHAR, not null), created_at` + unique `(stamp_id, keyword)` | 고정 10종 키워드는 코드 상수로 관리하고 별도 마스터 테이블을 두지 않는다(제안) |
 
 ## API 계약
