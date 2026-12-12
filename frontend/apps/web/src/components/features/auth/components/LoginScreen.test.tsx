@@ -28,6 +28,8 @@ const kakaoButton = () =>
   screen.getByRole("button", { name: "카카오톡으로 시작하기" });
 const appleButton = () =>
   screen.getByRole("button", { name: "Apple로 시작하기" });
+const naverButton = () =>
+  screen.getByRole("button", { name: "네이버로 시작하기" });
 
 const renderScreen = () =>
   render(
@@ -46,7 +48,7 @@ const enterApp = () => {
   return postMessage;
 };
 
-const socialTokenRequest = (provider: "kakao" | "apple") =>
+const socialTokenRequest = (provider: "kakao" | "apple" | "naver") =>
   JSON.stringify({ type: "REQUEST_SOCIAL_TOKEN", payload: { provider } });
 
 const sendTokenResult = (payload: Record<string, string>) =>
@@ -71,9 +73,7 @@ test("3개 소셜 로그인 버튼을 보여준다", () => {
   renderScreen();
 
   expect(kakaoButton()).toBeEnabled();
-  expect(
-    screen.getByRole("button", { name: "네이버로 시작하기" }),
-  ).toBeInTheDocument();
+  expect(naverButton()).toBeEnabled();
   expect(appleButton()).toBeEnabled();
 });
 
@@ -129,6 +129,62 @@ test("Apple 버튼을 누르면 받은 identityToken으로 로그인해 홈으�
 
   await waitFor(() => expect(replace).toHaveBeenCalledWith("/"));
   expect(requestBody).toEqual({ identityToken: "apple-identity-token" });
+});
+
+test("네이버 버튼을 누르면 앱에 토큰을 요청하고, 받은 액세스 토큰으로 로그인해 홈으로 이동한다", async () => {
+  const user = userEvent.setup();
+  const postMessage = enterApp();
+  let requestBody: unknown;
+  server.use(
+    http.post(apiUrl(AUTH_ENDPOINTS.naverLogin), async ({ request }) => {
+      requestBody = await request.json();
+      return HttpResponse.json({ needsProfileSetup: false, memberId: 1 });
+    }),
+  );
+  renderScreen();
+
+  await user.click(naverButton());
+
+  expect(postMessage).toHaveBeenCalledWith(socialTokenRequest("naver"));
+  sendTokenResult({
+    provider: "naver",
+    status: "success",
+    token: "naver-token",
+  });
+
+  await waitFor(() => expect(replace).toHaveBeenCalledWith("/"));
+  expect(requestBody).toEqual({ accessToken: "naver-token" });
+  expect(postMessage).toHaveBeenCalledWith(
+    JSON.stringify({ type: "AUTH_LOGIN_SUCCESS" }),
+  );
+});
+
+test("네이버 C-1 로그인이 INVALID_NAVER_TOKEN으로 실패하면 실패 문구를 보여주고 이동하지 않는다", async () => {
+  const user = userEvent.setup();
+  enterApp();
+  renderScreen();
+
+  await user.click(naverButton());
+  sendTokenResult({ provider: "naver", status: "success", token: "" });
+
+  expect(await screen.findByRole("alert")).toHaveTextContent(LOGIN_FAILED);
+  expect(replace).not.toHaveBeenCalled();
+  expect(naverButton()).toBeEnabled();
+});
+
+test("네이버 로그인을 취소하면 안내 없이 버튼이 다시 켜진다", async () => {
+  const user = userEvent.setup();
+  enterApp();
+  renderScreen();
+
+  await user.click(naverButton());
+  expect(naverButton()).toBeDisabled();
+  expect(kakaoButton()).toBeDisabled();
+  sendTokenResult({ provider: "naver", status: "cancelled" });
+
+  await waitFor(() => expect(naverButton()).toBeEnabled());
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  expect(replace).not.toHaveBeenCalled();
 });
 
 test("신규 회원이면 프로필 입력으로 이동한다", async () => {
@@ -215,9 +271,11 @@ test("결과를 기다리는 동안 버튼이 비활성이고, 연타해도 요�
   await user.click(kakaoButton());
   await user.click(kakaoButton());
   await user.click(appleButton());
+  await user.click(naverButton());
 
   expect(kakaoButton()).toBeDisabled();
   expect(appleButton()).toBeDisabled();
+  expect(naverButton()).toBeDisabled();
   expect(postMessage).toHaveBeenCalledOnce();
   expect(postMessage).toHaveBeenCalledWith(socialTokenRequest("kakao"));
 });
@@ -266,6 +324,7 @@ test("C-1 요청 중에도 버튼이 비활성이다", async () => {
 test.each([
   ["카카오톡으로 시작하기", kakaoButton],
   ["Apple로 시작하기", appleButton],
+  ["네이버로 시작하기", naverButton],
 ])(
   "앱 밖에서 %s를 누르면 앱 안내 문구를 보여주고 로그인을 진행하지 않는다",
   async (_, getButton) => {
@@ -296,6 +355,7 @@ test("Android 앱에서는 Apple 버튼을 보여주지 않는다", () => {
     screen.queryByRole("button", { name: "Apple로 시작하기" }),
   ).not.toBeInTheDocument();
   expect(kakaoButton()).toBeInTheDocument();
+  expect(naverButton()).toBeEnabled();
 });
 
 test("iOS 앱에서는 Apple 버튼을 보여준다", () => {

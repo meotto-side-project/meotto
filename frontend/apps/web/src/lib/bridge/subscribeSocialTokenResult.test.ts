@@ -62,6 +62,36 @@ test("document로 온 메시지도 처리하고, 버블링돼도 한 번만 전�
   unsubscribe();
 });
 
+test("네이버 결과를 전달한다", () => {
+  const listener = vi.fn();
+  const unsubscribe = subscribeSocialTokenResult("naver", listener);
+
+  dispatchOnWindow({
+    type: "SOCIAL_TOKEN_RESULT",
+    payload: { provider: "naver", status: "success", token: "naver-token" },
+  });
+
+  expect(listener).toHaveBeenCalledWith({
+    provider: "naver",
+    status: "success",
+    token: "naver-token",
+  });
+  unsubscribe();
+});
+
+test("계약 밖 provider 결과는 네이버 구독에도 전달하지 않는다", () => {
+  const listener = vi.fn();
+  const unsubscribe = subscribeSocialTokenResult("naver", listener);
+
+  dispatchOnWindow({
+    type: "SOCIAL_TOKEN_RESULT",
+    payload: { provider: "google", status: "success", token: "google-token" },
+  });
+
+  expect(listener).not.toHaveBeenCalled();
+  unsubscribe();
+});
+
 test("요청한 provider와 다른 결과는 무시한다", () => {
   const listener = vi.fn();
   const unsubscribe = subscribeSocialTokenResult("kakao", listener);
@@ -86,7 +116,7 @@ test.each([
   },
   {
     type: "SOCIAL_TOKEN_RESULT",
-    payload: { provider: "naver", status: "cancelled" },
+    payload: { provider: "google", status: "cancelled" },
   },
   {
     type: "SOCIAL_TOKEN_RESULT",

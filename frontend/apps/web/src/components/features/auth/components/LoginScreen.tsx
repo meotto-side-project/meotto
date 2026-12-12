@@ -30,9 +30,8 @@ const LoginScreen = () => {
         />
         <SocialLoginButton
           provider="naver"
-          disabled
-          className="disabled:opacity-100"
-          title="네이버 로그인은 준비 중이에요"
+          disabled={isPending}
+          onClick={() => void login("naver")}
         />
         {!isAndroidApp && (
           <SocialLoginButton

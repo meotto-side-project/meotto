@@ -10,7 +10,7 @@ export type NativeBridgeMessage =
   | { type: "PICK_PROFILE_IMAGE" }
   | {
       type: "REQUEST_SOCIAL_TOKEN";
-      payload: { provider: "kakao" | "apple" };
+      payload: { provider: "kakao" | "apple" | "naver" };
     };
 
 export function postToNative(message: NativeBridgeMessage): void {

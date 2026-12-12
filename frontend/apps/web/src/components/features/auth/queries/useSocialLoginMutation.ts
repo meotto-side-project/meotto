@@ -9,7 +9,7 @@ import {
   socialLoginResponseSchema,
 } from "../schemas/auth";
 
-export type SocialLoginProvider = "kakao" | "apple";
+export type SocialLoginProvider = "kakao" | "apple" | "naver";
 
 interface SocialLoginVariables {
   provider: SocialLoginProvider;
@@ -21,6 +21,8 @@ const loginRequestByProvider = {
     post<unknown>(AUTH_ENDPOINTS.kakaoLogin, { accessToken: token }),
   apple: (token: string) =>
     post<unknown>(AUTH_ENDPOINTS.appleLogin, { identityToken: token }),
+  naver: (token: string) =>
+    post<unknown>(AUTH_ENDPOINTS.naverLogin, { accessToken: token }),
 } satisfies Record<SocialLoginProvider, (token: string) => Promise<unknown>>;
 
 const loginRequest = async ({

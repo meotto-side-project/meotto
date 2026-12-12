@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { listenNativeMessage } from "./listenNativeMessage";
 
-const socialProviderSchema = z.enum(["kakao", "apple"]);
+const socialProviderSchema = z.enum(["kakao", "apple", "naver"]);
 
 const socialTokenResultSchema = z.object({
   type: z.literal("SOCIAL_TOKEN_RESULT"),
