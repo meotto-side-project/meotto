@@ -11,6 +11,7 @@ import { server } from "@/mocks/server";
 
 import { ACCOUNT_ENDPOINTS } from "../../../constants/url";
 import { SHARE_BOARD_MESSAGES } from "../../constants/messages";
+import { KAKAO_SDK } from "../../utils/kakaoSdk";
 import ShareBoardSection from "./ShareBoardSection";
 
 const renderSection = () =>
@@ -76,6 +77,8 @@ afterEach(() => {
   vi.restoreAllMocks();
   Reflect.deleteProperty(document, "execCommand");
   Reflect.deleteProperty(navigator, "share");
+  Reflect.deleteProperty(window, "Kakao");
+  vi.unstubAllEnvs();
 });
 
 describe("SNS 공유", () => {
@@ -106,19 +109,77 @@ describe("SNS 공유", () => {
     });
   });
 
-  test("카카오톡은 키가 정해지기 전까지 공유 시트를 url로 연다", async () => {
-    const user = userEvent.setup();
-    const share = mockNavigatorShare(() => Promise.resolve());
-    renderSection();
+  describe("카카오톡", () => {
+    const findKakaoButton = async () => {
+      const button = await screen.findByRole("button", {
+        name: SHARE_BOARD_MESSAGES.kakaoShareAriaLabel,
+      });
+      await waitFor(() => expect(button).toBeEnabled());
+      return button;
+    };
 
-    const kakao = await screen.findByRole("button", {
-      name: SHARE_BOARD_MESSAGES.kakaoShareAriaLabel,
+    const mockKakaoSdk = (sendScrap: () => unknown) => {
+      const sdk = {
+        init: vi.fn(),
+        isInitialized: () => true,
+        Share: { sendScrap: vi.fn(sendScrap) },
+      };
+      window.Kakao = sdk;
+      return sdk;
+    };
+
+    test("SDK가 준비돼 있으면 sendScrap으로 공유 링크를 보낸다", async () => {
+      const user = userEvent.setup();
+      const { Share } = mockKakaoSdk(() => undefined);
+      const share = mockNavigatorShare(() => Promise.resolve());
+      renderSection();
+
+      await user.click(await findKakaoButton());
+
+      expect(Share.sendScrap).toHaveBeenCalledExactlyOnceWith({
+        requestUrl: MEMBER_SHARE_LINK_MOCK_URL,
+      });
+      expect(share).not.toHaveBeenCalled();
     });
-    await waitFor(() => expect(kakao).toBeEnabled());
-    await user.click(kakao);
 
-    expect(share).toHaveBeenCalledExactlyOnceWith({
-      url: MEMBER_SHARE_LINK_MOCK_URL,
+    test("SDK가 없으면 공유 시트를 url로 연다", async () => {
+      const user = userEvent.setup();
+      const share = mockNavigatorShare(() => Promise.resolve());
+      renderSection();
+
+      await user.click(await findKakaoButton());
+
+      expect(share).toHaveBeenCalledExactlyOnceWith({
+        url: MEMBER_SHARE_LINK_MOCK_URL,
+      });
+    });
+
+    test("sendScrap이 실패하면 공유 시트로 대신한다", async () => {
+      const user = userEvent.setup();
+      mockKakaoSdk(() => {
+        throw new Error("sdk error");
+      });
+      const share = mockNavigatorShare(() => Promise.resolve());
+      renderSection();
+
+      await user.click(await findKakaoButton());
+
+      await waitFor(() =>
+        expect(share).toHaveBeenCalledExactlyOnceWith({
+          url: MEMBER_SHARE_LINK_MOCK_URL,
+        }),
+      );
+    });
+
+    test("카카오 JS 키가 없으면 SDK 스크립트를 넣지 않는다", async () => {
+      vi.stubEnv("NEXT_PUBLIC_KAKAO_JS_KEY", "");
+      renderSection();
+
+      await findKakaoButton();
+
+      expect(
+        document.querySelector(`script[src="${KAKAO_SDK.src}"]`),
+      ).not.toBeInTheDocument();
     });
   });
 

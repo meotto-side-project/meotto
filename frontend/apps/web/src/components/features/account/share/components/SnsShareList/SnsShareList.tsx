@@ -6,8 +6,10 @@ import NaverIcon from "@/components/ui/SocialIcon/NaverIcon";
 import cn from "@/lib/helpers/cn";
 
 import { SHARE_BOARD_MESSAGES } from "../../constants/messages";
+import { shareToKakao } from "../../utils/kakaoSdk";
 import { shareOrCopy, type ShareResult } from "../../utils/shareOrCopy";
 import { getNaverShareUrl } from "../../utils/shareUrls";
+import KakaoSdkScript from "../KakaoSdkScript/KakaoSdkScript";
 
 type SnsShareAction =
   | { kind: "link"; getHref: (url: string) => string }
@@ -28,8 +30,8 @@ const SNS_SHARE_TARGETS: readonly SnsShareTarget[] = [
     label: SHARE_BOARD_MESSAGES.kakaoShareAriaLabel,
     Icon: KakaoIcon,
     className: "bg-kakao text-gray-900",
-    // 카카오 JS 키가 정해지기 전까지 더보기와 같은 공유 시트를 쓴다. 키가 들어오면 SDK 공유로 바꾼다.
-    action: { kind: "button", run: shareOrCopy },
+    // SDK가 준비되지 않았을 때는 더보기와 같은 공유 시트로 대신한다(shareToKakao 참고).
+    action: { kind: "button", run: shareToKakao },
   },
   {
     id: "naver",
@@ -62,41 +64,44 @@ const SnsShareList = ({
   ...props
 }: SnsShareListProps) => {
   return (
-    <ul className={cn("flex items-center gap-1.75", className)} {...props}>
-      {SNS_SHARE_TARGETS.map(({ id, label, Icon, className, action }) => {
-        const icon = <Icon className="size-4.5" />;
+    <>
+      <KakaoSdkScript />
+      <ul className={cn("flex items-center gap-1.75", className)} {...props}>
+        {SNS_SHARE_TARGETS.map(({ id, label, Icon, className, action }) => {
+          const icon = <Icon className="size-4.5" />;
 
-        return (
-          <li key={id}>
-            {action.kind === "link" ? (
-              <a
-                href={url ? action.getHref(url) : undefined}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={label}
-                aria-disabled={url ? undefined : true}
-                className={cn(circleClassName, className)}
-              >
-                {icon}
-              </a>
-            ) : (
-              <button
-                type="button"
-                aria-label={label}
-                disabled={!url}
-                onClick={async () => {
-                  if (!url) return;
-                  onShareResult(await action.run(url));
-                }}
-                className={cn(circleClassName, className)}
-              >
-                {icon}
-              </button>
-            )}
-          </li>
-        );
-      })}
-    </ul>
+          return (
+            <li key={id}>
+              {action.kind === "link" ? (
+                <a
+                  href={url ? action.getHref(url) : undefined}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={label}
+                  aria-disabled={url ? undefined : true}
+                  className={cn(circleClassName, className)}
+                >
+                  {icon}
+                </a>
+              ) : (
+                <button
+                  type="button"
+                  aria-label={label}
+                  disabled={!url}
+                  onClick={async () => {
+                    if (!url) return;
+                    onShareResult(await action.run(url));
+                  }}
+                  className={cn(circleClassName, className)}
+                >
+                  {icon}
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </>
   );
 };
 
