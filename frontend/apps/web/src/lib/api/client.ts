@@ -1,5 +1,6 @@
 import { notifyNativeLogout } from "@/lib/bridge/notifyNativeLogout";
 
+import { type ApiError, SessionEndedError } from "./ApiError";
 import { AUTH_PATHS, NO_REISSUE_PATHS } from "./authPaths";
 import { networkError, parseError } from "./parseError";
 
@@ -84,6 +85,10 @@ function waitUnlessAborted<T>(
   });
 }
 
+function toSessionEnded(error: ApiError): SessionEndedError {
+  return new SessionEndedError(error.code, error.message);
+}
+
 function canReissue(path: string): boolean {
   const [pathname = path] = path.split("?");
   return !NO_REISSUE_PATHS.has(pathname);
@@ -101,9 +106,12 @@ async function request<T>(
     const unauthorized = await parseError(response, options.signal);
     const result = await waitUnlessAborted(reissueOnce(), options.signal);
     if (result === "session-ended") {
-      throw unauthorized;
+      throw toSessionEnded(unauthorized);
     }
     response = await send(method, path, body, options);
+    if (response.status === 401) {
+      throw toSessionEnded(await parseError(response, options.signal));
+    }
   }
 
   if (!response.ok) {

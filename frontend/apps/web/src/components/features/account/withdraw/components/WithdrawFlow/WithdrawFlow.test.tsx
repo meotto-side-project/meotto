@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
+import { AUTH_PATHS } from "@/lib/api/authPaths";
 import { apiUrl } from "@/mocks/apiUrl";
 import { server } from "@/mocks/server";
 
@@ -225,6 +226,33 @@ test("탈퇴 요청이 실패하면 완료 팝업 없이 확인 팝업을 닫고
   expect(confirmDialog()).not.toBeInTheDocument();
   expect(doneDialog()).not.toBeInTheDocument();
   expect(replace).not.toHaveBeenCalled();
+});
+
+test("재발급까지 실패해 세션이 끝나면 에러 토스트 없이 확인 팝업만 닫는다", async () => {
+  useWithdrawResponse(() =>
+    HttpResponse.json(
+      { name: "UNAUTHORIZED", message: "서버 메시지" },
+      { status: 401 },
+    ),
+  );
+  server.use(
+    http.post(apiUrl(AUTH_PATHS.reissue), () =>
+      HttpResponse.json(
+        { name: "INVALID_REFRESH_TOKEN", message: "서버 메시지" },
+        { status: 401 },
+      ),
+    ),
+  );
+  renderFlow();
+  await openConfirm();
+
+  await clickButton(WITHDRAW_MESSAGES.submit);
+  await waitFor(() => expect(confirmDialog()).not.toBeInTheDocument());
+
+  expect(screen.getByRole("status")).not.toHaveTextContent(
+    WITHDRAW_MESSAGES.serverError,
+  );
+  expect(doneDialog()).not.toBeInTheDocument();
 });
 
 test("네트워크 실패도 에러 토스트로 안내한다", async () => {
