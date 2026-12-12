@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
+import { isSessionEnded } from "@/lib/api/ApiError";
 import { postToNative } from "@/lib/bridge/postToNative";
 import {
   type ProfileImagePickedPayload,
@@ -47,7 +48,12 @@ export const useProfileImagePicker = (
       );
       mutate(file, {
         onSuccess: ({ imageUrl: uploaded }) => setImageUrl(uploaded),
-        onError: () => onFailure("uploadFailed"),
+        onError: (error) => {
+          if (isSessionEnded(error)) {
+            return;
+          }
+          onFailure("uploadFailed");
+        },
       });
     } catch {
       onFailure("pickFailed");

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { server } from "@/mocks/server";
 
-import { ApiError } from "./ApiError";
+import { ApiError, isSessionEnded } from "./ApiError";
 import { AUTH_PATHS } from "./authPaths";
 import { del, get, patch, post } from "./client";
 
@@ -91,6 +91,24 @@ describe("요청 구성", () => {
 
     expect(captured[0]?.body).toBe("");
     expect(captured[0]?.contentType).toBeNull();
+  });
+
+  it("FormData 본문은 JSON으로 바꾸지 않고 Content-Type도 지정하지 않는다", async () => {
+    server.use(http.post(`${BASE}${PATH}`, () => HttpResponse.json({})));
+    const spy = vi.spyOn(globalThis, "fetch");
+    const formData = new FormData();
+    formData.append("file", new Blob(["x"]), "a.jpg");
+
+    try {
+      await post(PATH, formData);
+
+      expect(spy).toHaveBeenCalledOnce();
+      const init = spy.mock.calls[0]?.[1];
+      expect(init?.body).toBe(formData);
+      expect(new Headers(init?.headers).has("content-type")).toBe(false);
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it("호출자가 넘긴 헤더를 함께 보낸다", async () => {
@@ -656,6 +674,112 @@ describe("토큰 재발급", () => {
 
       await expect(post(LOGOUT_PATH)).resolves.toEqual({ ok: true });
       expect(counter).toEqual({ original: 2, reissue: 1 });
+    });
+  });
+
+  describe("세션 종료 식별", () => {
+    it.each([
+      ["REFRESH_TOKEN_NOT_FOUND", 401],
+      ["MISSING_COOKIE", 400],
+      ["MEMBER_NOT_FOUND", 404],
+    ] as const)(
+      "재발급이 %s(%i)로 실패하면 세션 종료 오류를 던진다",
+      async (name, status) => {
+        expiredUntilReissued(ME_PATH, () => errorResponse(name, status));
+
+        const error = await get(ME_PATH).catch((e: unknown) => e);
+
+        expect(isSessionEnded(error)).toBe(true);
+        expect(error).toBeInstanceOf(ApiError);
+        expect(error).toMatchObject({ status: 401, code: "INVALID_TOKEN" });
+      },
+    );
+
+    it("재발급 성공 후 재시도도 401이면 세션 종료 오류를 던진다", async () => {
+      server.use(http.get(`${BASE}${ME_PATH}`, () => invalidToken()));
+
+      const error = await get(ME_PATH).catch((e: unknown) => e);
+
+      expect(isSessionEnded(error)).toBe(true);
+      expect(error).toMatchObject({ status: 401, code: "INVALID_TOKEN" });
+    });
+
+    it("로그아웃(C-7)이 재발급 4xx로 끝나도 세션 종료 오류를 던진다", async () => {
+      expiredUntilReissued(LOGOUT_PATH, () =>
+        errorResponse("INVALID_REFRESH_TOKEN", 401),
+      );
+
+      const error = await post(LOGOUT_PATH).catch((e: unknown) => e);
+
+      expect(isSessionEnded(error)).toBe(true);
+    });
+
+    it("재발급이 5xx로 실패하면 세션 종료 오류가 아니다", async () => {
+      expiredUntilReissued(ME_PATH, () =>
+        errorResponse("INTERNAL_SERVER_ERROR", 500),
+      );
+
+      const error = await get(ME_PATH).catch((e: unknown) => e);
+
+      expect(error).toMatchObject({ status: 500 });
+      expect(isSessionEnded(error)).toBe(false);
+    });
+
+    it("재발급이 네트워크 오류로 실패하면 세션 종료 오류가 아니다", async () => {
+      expiredUntilReissued(ME_PATH, () => HttpResponse.error());
+
+      const error = await get(ME_PATH).catch((e: unknown) => e);
+
+      expect(error).toMatchObject({ status: 0, code: "NETWORK_ERROR" });
+      expect(isSessionEnded(error)).toBe(false);
+    });
+
+    it("재발급 성공 후 재시도가 5xx면 세션 종료 오류가 아니다", async () => {
+      let calls = 0;
+      server.use(
+        http.get(`${BASE}${ME_PATH}`, () => {
+          calls += 1;
+          return calls === 1
+            ? invalidToken()
+            : errorResponse("INTERNAL_SERVER_ERROR", 500);
+        }),
+      );
+
+      const error = await get(ME_PATH).catch((e: unknown) => e);
+
+      expect(error).toMatchObject({ status: 500 });
+      expect(isSessionEnded(error)).toBe(false);
+    });
+
+    it.each([
+      AUTH_PATHS.kakaoLogin,
+      AUTH_PATHS.appleLogin,
+      AUTH_PATHS.naverLogin,
+      AUTH_PATHS.reissue,
+    ])(
+      "재발급 대상이 아닌 %s의 401은 세션 종료 오류가 아니다",
+      async (path) => {
+        server.use(
+          http.post(`${BASE}${path}`, () =>
+            errorResponse("INVALID_KAKAO_TOKEN", 401),
+          ),
+        );
+
+        const error = await post(path, {}).catch((e: unknown) => e);
+
+        expect(error).toMatchObject({ status: 401 });
+        expect(isSessionEnded(error)).toBe(false);
+      },
+    );
+
+    it("401이 아닌 오류는 세션 종료 오류가 아니다", async () => {
+      server.use(
+        http.get(`${BASE}${ME_PATH}`, () => errorResponse("FORBIDDEN", 403)),
+      );
+
+      const error = await get(ME_PATH).catch((e: unknown) => e);
+
+      expect(isSessionEnded(error)).toBe(false);
     });
   });
 });

@@ -1,5 +1,6 @@
 import { notifyNativeLogout } from "@/lib/bridge/notifyNativeLogout";
 
+import { type ApiError, SessionEndedError } from "./ApiError";
 import { AUTH_PATHS, NO_REISSUE_PATHS } from "./authPaths";
 import { networkError, parseError } from "./parseError";
 
@@ -16,6 +17,17 @@ function getBaseUrl(): string {
   return process.env.NEXT_PUBLIC_API_URL ?? "";
 }
 
+// FormData는 브라우저가 boundary를 포함한 Content-Type을 채우도록 그대로 보낸다.
+function toRequestBody(body: unknown): BodyInit | undefined {
+  if (body === undefined) {
+    return undefined;
+  }
+  if (body instanceof FormData) {
+    return body;
+  }
+  return JSON.stringify(body);
+}
+
 async function send(
   method: string,
   path: string,
@@ -23,7 +35,7 @@ async function send(
   options: RequestOptions,
 ): Promise<Response> {
   const headers = new Headers(options.headers);
-  if (body !== undefined) {
+  if (body !== undefined && !(body instanceof FormData)) {
     headers.set("Content-Type", "application/json");
   }
 
@@ -31,7 +43,7 @@ async function send(
     return await fetch(`${getBaseUrl()}${path}`, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: toRequestBody(body),
       credentials: "include",
       signal: options.signal,
     });
@@ -84,6 +96,10 @@ function waitUnlessAborted<T>(
   });
 }
 
+function toSessionEnded(error: ApiError): SessionEndedError {
+  return new SessionEndedError(error.code, error.message);
+}
+
 function canReissue(path: string): boolean {
   const [pathname = path] = path.split("?");
   return !NO_REISSUE_PATHS.has(pathname);
@@ -101,9 +117,12 @@ async function request<T>(
     const unauthorized = await parseError(response, options.signal);
     const result = await waitUnlessAborted(reissueOnce(), options.signal);
     if (result === "session-ended") {
-      throw unauthorized;
+      throw toSessionEnded(unauthorized);
     }
     response = await send(method, path, body, options);
+    if (response.status === 401) {
+      throw toSessionEnded(await parseError(response, options.signal));
+    }
   }
 
   if (!response.ok) {
