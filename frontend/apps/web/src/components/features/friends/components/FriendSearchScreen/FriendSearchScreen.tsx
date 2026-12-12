@@ -34,7 +34,7 @@ const FriendSearchScreen = ({
   const inputRef = useRef<HTMLInputElement>(null);
   const debouncedQuery = useDebouncedValue(query, SEARCH_DEBOUNCE_MS);
   const { data } = useFriendSearchQuery(debouncedQuery);
-  const results = debouncedQuery.trim() === "" ? [] : (data ?? []);
+  const results = query.trim() === "" ? [] : (data ?? []);
 
   const handleClear = () => {
     setQuery("");

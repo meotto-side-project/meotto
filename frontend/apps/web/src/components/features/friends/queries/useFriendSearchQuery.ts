@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 import { get } from "@/lib/api/client";
 
@@ -24,5 +24,6 @@ export const useFriendSearchQuery = (query: string) => {
     queryKey: friendQueryKeys.search(trimmedQuery),
     queryFn: () => getFriendSearch(trimmedQuery),
     enabled: trimmedQuery !== "",
+    placeholderData: keepPreviousData,
   });
 };
