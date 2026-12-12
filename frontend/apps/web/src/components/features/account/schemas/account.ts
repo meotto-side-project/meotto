@@ -28,10 +28,6 @@ export const updateProfileRequestSchema = z.object({
   profileImageUrl: z.string().optional(),
 });
 
-export const profileImageUploadResponseSchema = z.object({
-  imageUrl: z.string(),
-});
-
 export const updateSettingsRequestSchema = z.object({
   notificationEnabled: z.boolean().optional(),
   boardPublic: z.boolean().optional(),
@@ -48,9 +44,6 @@ export const shareLinkResponseSchema = z.object({
 export type SentPraiseVisibility = z.infer<typeof sentPraiseVisibilitySchema>;
 export type MemberResponse = z.infer<typeof memberResponseSchema>;
 export type UpdateProfileRequest = z.infer<typeof updateProfileRequestSchema>;
-export type ProfileImageUploadResponse = z.infer<
-  typeof profileImageUploadResponseSchema
->;
 export type UpdateSettingsRequest = z.infer<typeof updateSettingsRequestSchema>;
 export type UpdateSentPraiseVisibilityRequest = z.infer<
   typeof updateSentPraiseVisibilityRequestSchema

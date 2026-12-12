@@ -7,12 +7,13 @@ Spec(`docs/specs/`)마다 하나의 Plan이 있다. 설계, API 계약, Tasks는
 | [auth-onboarding](auth-onboarding.md) F-01~F-04 | approved | 없음 / send-stamp(F-24), home | FE MEO-43, BE MEO-26 |
 | [mypage-settings](mypage-settings.md) F-40~F-45 | approved | auth-onboarding(F-03) / auth-onboarding(F-04), my-board, stamp·friend 도메인 | FE MEO-64, BE MEO-65 |
 | [friends](friends.md) F-50~F-54 | approved | auth-onboarding(F-03) / mypage-settings(F-42, F-43), my-board(stamp, 범위 축소로 회피), send-stamp(가정으로 진행) | FE MEO-98, BE MEO-99 |
+| [my-board](my-board.md) F-30~F-35 | draft | friends(friendship) / mypage-settings(진입점), send-stamp(가정으로 진행), home(가정으로 진행), notifications(범위 축소로 회피) | 미연동 |
 
-`design-system`은 구현 대상이 아닌 참조 문서라 Plan이 없다. `send-stamp`, `home`, `my-board`, `notifications`는 아직 Plan을 쓰지 않았다(`/plan-feature`로 하나씩 새로 작성한다).
+`design-system`은 구현 대상이 아닌 참조 문서라 Plan이 없다. `send-stamp`, `home`, `notifications`는 아직 Plan을 쓰지 않았다(`/plan-feature`로 하나씩 새로 작성한다).
 
 ## 권장 구현 순서
 
-auth-onboarding → mypage-settings → friends(단, F-52·F-53의 토마토 수·보드 내용은 my-board/stamp 이후) → (이후 Plan은 `/plan-feature` 실행 시점에 정한다)
+auth-onboarding → mypage-settings → friends(단, F-52·F-53의 토마토 수·보드 내용은 my-board/stamp 이후) → my-board(단, send-stamp·home의 `Stamp` Entity·읍음 처리는 가정 — 두 Plan이 생기면 `T-F30-03`에서 재검증) → (이후 Plan은 `/plan-feature` 실행 시점에 정한다)
 
 - 서로 얽힌 부분은 선행 Plan의 가정으로 적었고, 선행 Plan이 구현되면 가정 재검증은 `/implement-feature` 시점에 확인한다.
 - MSW 구성은 저장소에서 한 번만 두며 `auth-onboarding`의 `T-F01-98`이다. 다른 Plan의 FE-web Task는 이 Task를 선행으로 둔다.
@@ -28,4 +29,5 @@ Plan 승인 전에 정하면 보류 Task가 풀린다. 상세는 각 Plan의 "�
 | 공유 링크 | 형식, 무효·만료, 앱 설치 감지, 비회원 남용 방지·이름 | auth-onboarding T-F04-01~03, mypage-settings T-F41-01~02 |
 | 공개 정책 | `보낸 칭찬 공개` 보는 사람별 적용·숨기는 범위, 제한 화면 노출, 본인 열람 | mypage-settings T-F43-02 |
 | 탈퇴 | 탈퇴 시 도장 처리 | mypage-settings T-F45-01 |
-| 친구 | F-52 토마토 수 배지, F-53 전체 칭찬판 내용(상자·많이 받은 칭찬·기록·배지) — `my-board`/stamp Plan 필요 | friends (이 Plan에는 Task 없음, my-board/stamp Plan에서 이어감) |
+| 친구 | F-52 토마토 수 배지, F-53 전체 칭찬판 내용(상자·많이 받은 칭찬·기록·배지) — `my-board` Plan 작성됨(draft), 구현은 `send-stamp`/`home` Plan·구현 이후 | friends (이 Plan에는 Task 없음, my-board Plan에서 이어감) |
+| 내 칭찬판 | 상세 카드(F-34)를 닫는 방법(다른 도장 탭/같은 도장 재탭/바깥 영역 탭) | my-board (차단 아님, FE 기본값으로 구현) |

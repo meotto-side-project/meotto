@@ -27,6 +27,10 @@ argument-hint: "[Task ID 또는 Linear ID] 예: T-F10-03 또는 MEO-12 (여러 �
    - **FE Task는 BE Task의 완료를 기다리지 않는다.** Plan이 `approved`이고 API 계약 행이 `확정`이면 시작할 수 있다. API가 아직 없으면 MSW 목으로 구현한다. `실서버 연동 확인` Task만 BE Task 완료(Linear Done이고 쓸 수 있는 서버가 있음)를 확인한다.
 4. 현재 브랜치가 `main`이 아닌지 확인한다. `main`이면 멈추고 `.claude/rules/git.md`의 브랜치명으로 브랜치를 만들도록 안내한다 (브랜치 생성은 사용자 승인 후).
 5. `git status`로 작업 트리를 확인한다. 이 Task와 무관한 변경이 있으면 알린다.
+6. 공용 부품을 확인한다. 이 Task가 만들 목 상태(MSW), 조회 훅(쿼리 키), Zod 스키마, 공용 컴포넌트, 공용 유틸이 `origin/main`에 이미 있는지 `git fetch origin` 후 찾는다. 열린 PR까지는 보지 않는다(겹치면 머지할 때 푼다, `create-pr` 5-1).
+   - 이미 있으면 그것을 쓴다. 같은 역할의 것을 새로 만들지 않는다. 고쳐야 하면 기존 사용처가 깨지지 않게 확장한다.
+   - 필요한 부품이 브랜치를 딴 뒤 main에 새로 들어왔으면, 브랜치를 최신 `origin/main`과 맞춘 뒤 작업한다. push 전이면 `git rebase origin/main`, 이미 push했으면 `git merge origin/main`으로 한다(force push 금지). 커밋하지 않은 변경이 있으면 먼저 알린다.
+   - 여러 Task가 같이 쓸 것을 새로 만들어야 하면 기능 코드와 섞지 말고 공용 위치(예: `src/lib/`, feature의 `constants/`, `queries/`, `src/mocks/data/`)에 따로 만들고, 커밋도 분리한다. 무엇을 공용으로 만들었는지 보고에 적는다.
 
 ## 2. 실행 계획 보고
 
@@ -62,6 +66,7 @@ Agent 프롬프트에 반드시 넣을 것:
 - 수정 허용 경로 (`frontend/` 또는 `backend/`), 수정 금지 영역
 - FE Task면 2-1에서 확인한 Figma 링크(들). 없으면 "디자인 없음, 화면을 지어내지 말고 Spec 범위만 구현"을 명시
 - "커밋하지 말 것. 계약 변경이 필요하면 구현하지 말고 보고할 것"
+- 1단계 6번에서 찾은 재사용할 공용 부품 목록(경로)과 "같은 역할의 목 상태, 조회 훅, 스키마, 컴포넌트를 새로 만들지 말 것. 새로 공용 부품이 필요하면 공용 위치에 따로 만들고 보고할 것"
 - API가 걸린 Task: 엔드포인트별 계약 기준과 그 내용. 호출 전에 `.claude/rules/specs.md`의 "API 계약 참조 순서"대로 Swagger를 조회해 정한다 (Swagger에 있으면 Swagger, 없으면 Plan 표, 접근 실패면 Plan 표 + `Swagger 미확인(이유)`). Swagger가 Plan 표와 다르면 Agent를 호출하지 않고 4번처럼 승인을 받는다.
 
 BE와 FE Task가 같은 API를 다뤄도 **서로 기다리지 않는다.** 위에서 정한 계약 기준(Swagger 우선, 없으면 Plan 표)을 따르고 FE는 MSW 목으로 구현한다. FE Agent 프롬프트에 "API가 구현되어 있지 않으면 프롬프트에 적힌 계약 기준대로 MSW 핸들러를 만들고 목으로 연결까지 구현할 것"을 명시한다. `선행`(공통 준비 Task 등)이 있는 Task만 순서를 지킨다.
