@@ -4,9 +4,9 @@ import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect } from "react";
 
 import { isSessionEnded } from "@/lib/api/ApiError";
+import { useMeQuery } from "@/lib/member/useMeQuery";
 
 import { AUTH_ROUTES } from "../../constants/routes";
-import { useMeQuery } from "../../queries/useMeQuery";
 import LoadErrorScreen from "../LoadErrorScreen/LoadErrorScreen";
 
 interface AuthGuardProps {

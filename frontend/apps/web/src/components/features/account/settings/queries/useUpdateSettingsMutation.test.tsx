@@ -4,13 +4,13 @@ import { http, HttpResponse } from "msw";
 import type { ReactNode } from "react";
 import { beforeEach, expect, test } from "vitest";
 
+import { memberQueryKeys } from "@/lib/member/queryKeys";
+import type { MemberResponse } from "@/lib/member/schemas";
 import { apiUrl } from "@/mocks/apiUrl";
 import { resetAccountMockState } from "@/mocks/handlers/account";
 import { server } from "@/mocks/server";
 
-import { accountQueryKeys } from "../../constants/queryKeys";
 import { ACCOUNT_ENDPOINTS } from "../../constants/url";
-import type { MemberResponse } from "../../schemas/account";
 import { useUpdateSettingsMutation } from "./useUpdateSettingsMutation";
 
 const baseMember: MemberResponse = {
@@ -37,12 +37,11 @@ const setup = (member: MemberResponse = baseMember) => {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
-  client.setQueryData(accountQueryKeys.me(), member);
+  client.setQueryData(memberQueryKeys.me(), member);
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   );
-  const getMe = () =>
-    client.getQueryData<MemberResponse>(accountQueryKeys.me());
+  const getMe = () => client.getQueryData<MemberResponse>(memberQueryKeys.me());
 
   return { client, wrapper, getMe };
 };

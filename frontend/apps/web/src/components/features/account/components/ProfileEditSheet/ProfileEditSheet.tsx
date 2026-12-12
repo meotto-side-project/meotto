@@ -8,11 +8,11 @@ import TextField from "@/components/ui/TextField/TextField";
 import Toast from "@/components/ui/Toast/Toast";
 import { useToast } from "@/components/ui/Toast/useToast";
 import { ApiError } from "@/lib/api/ApiError";
+import { useMeQuery } from "@/lib/member/useMeQuery";
 import { useProfileImagePicker } from "@/lib/profileImage/useProfileImagePicker";
 
 import { ACCOUNT_ERROR_NAMES } from "../../constants/errorNames";
 import { ACCOUNT_MESSAGES } from "../../constants/messages";
-import { useMeQuery } from "../../queries/useMeQuery";
 import { useUpdateProfileMutation } from "../../queries/useUpdateProfileMutation";
 import {
   nicknameSchema,

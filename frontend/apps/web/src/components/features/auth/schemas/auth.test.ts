@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import {
   handleSchema,
   handleSuggestionResponseSchema,
-  memberMeResponseSchema,
   nicknameSchema,
   signupProfileRequestSchema,
 } from "./auth";
@@ -95,30 +94,6 @@ describe("signupProfileRequestSchema", () => {
         nickname: "토마토",
         handle: "a..b",
       }).success,
-    ).toBe(false);
-  });
-});
-
-describe("memberMeResponseSchema", () => {
-  const me = {
-    id: 1,
-    nickname: "토마토",
-    handle: null,
-    profileImageUrl: null,
-    notificationEnabled: true,
-    boardPublic: true,
-    sentPraiseVisibility: "ALL",
-    profileCompleted: false,
-  };
-
-  it("handle과 profileImageUrl은 null일 수 있다", () => {
-    expect(memberMeResponseSchema.parse(me)).toEqual(me);
-  });
-
-  it("sentPraiseVisibility가 계약 밖이면 실패한다", () => {
-    expect(
-      memberMeResponseSchema.safeParse({ ...me, sentPraiseVisibility: "X" })
-        .success,
     ).toBe(false);
   });
 });

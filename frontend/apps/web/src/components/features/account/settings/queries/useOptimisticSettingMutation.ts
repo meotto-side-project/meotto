@@ -4,8 +4,9 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 
-import { accountQueryKeys } from "../../constants/queryKeys";
-import type { MemberResponse } from "../../schemas/account";
+import { memberQueryKeys } from "@/lib/member/queryKeys";
+import type { MemberResponse } from "@/lib/member/schemas";
+
 import { settingsMutationKeys } from "../constants/queryKeys";
 
 type MemberSettingKey =
@@ -41,7 +42,7 @@ export const useOptimisticSettingMutation = <TVariables>({
   toChange,
 }: OptimisticSettingOptions<TVariables>) => {
   const queryClient = useQueryClient();
-  const meKey = accountQueryKeys.me();
+  const meKey = memberQueryKeys.me();
 
   return useMutation<void, Error, TVariables, OptimisticSettingContext>({
     mutationKey,

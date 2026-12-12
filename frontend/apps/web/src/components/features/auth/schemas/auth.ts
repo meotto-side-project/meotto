@@ -22,20 +22,8 @@ export const signupProfileRequestSchema = z.object({
   profileImageUrl: z.string().optional(),
 });
 
-export const memberMeResponseSchema = z.object({
-  id: z.number(),
-  nickname: z.string(),
-  handle: z.string().nullable(),
-  profileImageUrl: z.string().nullable(),
-  notificationEnabled: z.boolean(),
-  boardPublic: z.boolean(),
-  sentPraiseVisibility: z.enum(["ALL", "NAME_ONLY", "PRIVATE"]),
-  profileCompleted: z.boolean(),
-});
-
 export type SocialLoginResponse = z.infer<typeof socialLoginResponseSchema>;
 export type HandleSuggestionResponse = z.infer<
   typeof handleSuggestionResponseSchema
 >;
 export type SignupProfileRequest = z.infer<typeof signupProfileRequestSchema>;
-export type MemberMeResponse = z.infer<typeof memberMeResponseSchema>;

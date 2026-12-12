@@ -2,6 +2,7 @@ import { expect, test } from "vitest";
 
 import { AUTH_ERROR_NAMES } from "@/components/features/auth/constants/errorNames";
 import { AUTH_ENDPOINTS } from "@/components/features/auth/constants/url";
+import { MEMBER_ENDPOINTS } from "@/lib/member/url";
 
 import { apiUrl } from "../apiUrl";
 
@@ -86,7 +87,7 @@ test("아이디 제안은 규칙에 맞는 handle을 돌려준다", async () => 
 });
 
 test("내 정보는 가입 미완료 상태를 돌려준다", async () => {
-  const response = await fetch(apiUrl(AUTH_ENDPOINTS.me));
+  const response = await fetch(apiUrl(MEMBER_ENDPOINTS.me));
 
   expect(response.status).toBe(200);
   expect(await response.json()).toMatchObject({
@@ -139,7 +140,7 @@ test("가입을 마치면 내 정보에 이름, 아이디, 사진과 가입 완�
     profileImageUrl: "https://images.meotto.test/profile/mock.jpg",
   });
 
-  const response = await fetch(apiUrl(AUTH_ENDPOINTS.me));
+  const response = await fetch(apiUrl(MEMBER_ENDPOINTS.me));
 
   expect(await response.json()).toMatchObject({
     nickname: "새 이름",
@@ -152,7 +153,7 @@ test("가입을 마치면 내 정보에 이름, 아이디, 사진과 가입 완�
 test("사진 없이 가입하면 내 정보의 사진은 그대로 둔다", async () => {
   await signupProfile({ nickname: "새 이름", handle: "new_handle" });
 
-  const response = await fetch(apiUrl(AUTH_ENDPOINTS.me));
+  const response = await fetch(apiUrl(MEMBER_ENDPOINTS.me));
 
   expect(await response.json()).toMatchObject({
     handle: "new_handle",
@@ -173,7 +174,7 @@ test("이미 가입을 마친 회원이 다시 가입하면 ALREADY_SIGNED_UP 40
   expect(await response.json()).toMatchObject({
     name: AUTH_ERROR_NAMES.alreadySignedUp,
   });
-  const me = await fetch(apiUrl(AUTH_ENDPOINTS.me));
+  const me = await fetch(apiUrl(MEMBER_ENDPOINTS.me));
   expect(await me.json()).toMatchObject({
     nickname: "첫 이름",
     handle: "first_user",
@@ -184,7 +185,7 @@ test("이미 가입을 마친 회원이 다시 가입하면 ALREADY_SIGNED_UP 40
 test("가입이 실패하면 내 정보는 미완료 상태로 남는다", async () => {
   await signupProfile({ nickname: "토마토", handle: "meotto" });
 
-  const response = await fetch(apiUrl(AUTH_ENDPOINTS.me));
+  const response = await fetch(apiUrl(MEMBER_ENDPOINTS.me));
 
   expect(await response.json()).toMatchObject({
     handle: null,

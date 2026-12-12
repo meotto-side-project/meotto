@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, test } from "vitest";
 
 import { ACCOUNT_ERROR_NAMES } from "@/components/features/account/constants/errorNames";
 import { ACCOUNT_ENDPOINTS } from "@/components/features/account/constants/url";
-import { memberResponseSchema } from "@/components/features/account/schemas/account";
+import { memberResponseSchema } from "@/lib/member/schemas";
+import { MEMBER_ENDPOINTS } from "@/lib/member/url";
 
 import { apiUrl } from "../apiUrl";
 import { resetAccountMockState } from "./account";
@@ -24,7 +25,7 @@ const patchProfile = (body: unknown) =>
   patchJson(ACCOUNT_ENDPOINTS.profile, body);
 
 const getMe = async () => {
-  const response = await fetch(apiUrl(ACCOUNT_ENDPOINTS.me));
+  const response = await fetch(apiUrl(MEMBER_ENDPOINTS.me));
   return { status: response.status, body: await response.json() };
 };
 

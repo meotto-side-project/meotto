@@ -4,15 +4,16 @@ import { http, HttpResponse } from "msw";
 import type { ReactNode } from "react";
 import { beforeEach, expect, test } from "vitest";
 
+import { memberQueryKeys } from "@/lib/member/queryKeys";
+import type { MemberResponse } from "@/lib/member/schemas";
+import { MEMBER_ENDPOINTS } from "@/lib/member/url";
+import { useMeQuery } from "@/lib/member/useMeQuery";
 import { apiUrl } from "@/mocks/apiUrl";
 import { resetAccountMockState } from "@/mocks/handlers/account";
 import { server } from "@/mocks/server";
 
 import { ACCOUNT_ERROR_NAMES } from "../../constants/errorNames";
-import { accountQueryKeys } from "../../constants/queryKeys";
 import { ACCOUNT_ENDPOINTS } from "../../constants/url";
-import { useMeQuery } from "../../queries/useMeQuery";
-import type { MemberResponse } from "../../schemas/account";
 import { useUpdateSentPraiseVisibilityMutation } from "./useUpdateSentPraiseVisibilityMutation";
 import { useUpdateSettingsMutation } from "./useUpdateSettingsMutation";
 
@@ -44,8 +45,7 @@ const setup = (client = createClient()) => {
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   );
-  const getMe = () =>
-    client.getQueryData<MemberResponse>(accountQueryKeys.me());
+  const getMe = () => client.getQueryData<MemberResponse>(memberQueryKeys.me());
 
   return { client, wrapper, getMe };
 };
@@ -74,7 +74,7 @@ test("응답 전에 캐시의 sentPraiseVisibility를 바꾸고 { visibility }�
     ),
   );
   const { client, wrapper, getMe } = setup();
-  client.setQueryData(accountQueryKeys.me(), baseMember);
+  client.setQueryData(memberQueryKeys.me(), baseMember);
   const { result } = renderHook(() => useUpdateSentPraiseVisibilityMutation(), {
     wrapper,
   });
@@ -100,7 +100,7 @@ test("INVALID_VISIBILITY로 실패하면 이전 값으로 되돌린다", async (
     ),
   );
   const { client, wrapper, getMe } = setup();
-  client.setQueryData(accountQueryKeys.me(), {
+  client.setQueryData(memberQueryKeys.me(), {
     ...baseMember,
     sentPraiseVisibility: "NAME_ONLY",
   });
@@ -129,7 +129,7 @@ test("세그먼트 저장이 실패해도 진행 중인 토글의 낙관적 값�
     }),
   );
   const { client, wrapper, getMe } = setup();
-  client.setQueryData(accountQueryKeys.me(), baseMember);
+  client.setQueryData(memberQueryKeys.me(), baseMember);
   const { result } = renderHook(
     () => ({
       toggle: useUpdateSettingsMutation(),
@@ -169,7 +169,7 @@ test("토글 저장이 실패해도 진행 중인 세그먼트의 낙관적 값�
     }),
   );
   const { client, wrapper, getMe } = setup();
-  client.setQueryData(accountQueryKeys.me(), baseMember);
+  client.setQueryData(memberQueryKeys.me(), baseMember);
   const { result } = renderHook(
     () => ({
       toggle: useUpdateSettingsMutation(),
@@ -202,7 +202,7 @@ test("토글이 먼저 끝나도 세그먼트 요청이 남아 있으면 재조�
   let meRequests = 0;
   const visibilityGate = createDeferred();
   server.use(
-    http.get(apiUrl(ACCOUNT_ENDPOINTS.me), () => {
+    http.get(apiUrl(MEMBER_ENDPOINTS.me), () => {
       meRequests += 1;
       return HttpResponse.json(serverState);
     }),

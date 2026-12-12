@@ -4,10 +4,10 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
 import { isSessionEnded } from "@/lib/api/ApiError";
+import { useMeQuery } from "@/lib/member/useMeQuery";
 
 import { AUTH_ROUTES } from "../constants/routes";
 import { useHandleSuggestionQuery } from "../queries/useHandleSuggestionQuery";
-import { useMeQuery } from "../queries/useMeQuery";
 import LoadErrorScreen from "./LoadErrorScreen/LoadErrorScreen";
 import SignupProfileForm from "./SignupProfileForm";
 

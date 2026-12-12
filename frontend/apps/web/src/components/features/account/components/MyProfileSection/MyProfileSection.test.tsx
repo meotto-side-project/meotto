@@ -5,11 +5,11 @@ import { http, HttpResponse } from "msw";
 import { expect, test, vi } from "vitest";
 
 import { TOMATO_FALLBACK_SRC } from "@/components/ui/Avatar/Avatar";
+import { MEMBER_ENDPOINTS } from "@/lib/member/url";
 import { apiUrl } from "@/mocks/apiUrl";
 import { server } from "@/mocks/server";
 
 import { ACCOUNT_MESSAGES } from "../../constants/messages";
-import { ACCOUNT_ENDPOINTS } from "../../constants/url";
 import MyProfileSection from "./MyProfileSection";
 
 const me = {
@@ -25,7 +25,7 @@ const me = {
 
 const useMe = (body: Record<string, unknown>) =>
   server.use(
-    http.get(apiUrl(ACCOUNT_ENDPOINTS.me), () => HttpResponse.json(body)),
+    http.get(apiUrl(MEMBER_ENDPOINTS.me), () => HttpResponse.json(body)),
   );
 
 const renderSection = (onEditProfile = vi.fn()) => {
@@ -98,7 +98,7 @@ test("불러오는 동안에는 로딩 상태를 보여준다", async () => {
 
 test("불러오지 못하면 안내를 보여주고 다시 시도하면 프로필을 보여준다", async () => {
   server.use(
-    http.get(apiUrl(ACCOUNT_ENDPOINTS.me), () =>
+    http.get(apiUrl(MEMBER_ENDPOINTS.me), () =>
       HttpResponse.json(
         { name: "INTERNAL", message: "서버 메시지" },
         { status: 500 },

@@ -5,10 +5,10 @@ import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { AUTH_PATHS } from "@/lib/api/authPaths";
+import { memberQueryKeys } from "@/lib/member/queryKeys";
 import { apiUrl } from "@/mocks/apiUrl";
 import { server } from "@/mocks/server";
 
-import { accountQueryKeys } from "../../../constants/queryKeys";
 import { ACCOUNT_ENDPOINTS } from "../../../constants/url";
 import { WITHDRAW_MESSAGES } from "../../constants/messages";
 import WithdrawFlow from "./WithdrawFlow";
@@ -156,13 +156,13 @@ test("탈퇴하기를 누르면 DELETE 요청 후 완료 팝업을 보여준다"
 
 test("탈퇴가 성공하면 완료 팝업을 띄우는 시점에 쿼리 캐시를 비운다", async () => {
   renderFlow();
-  queryClient.setQueryData(accountQueryKeys.me(), { id: 1 });
+  queryClient.setQueryData(memberQueryKeys.me(), { id: 1 });
   await openConfirm();
 
   await clickButton(WITHDRAW_MESSAGES.submit);
   await screen.findByRole("dialog", { name: WITHDRAW_MESSAGES.doneTitle });
 
-  expect(queryClient.getQueryData(accountQueryKeys.me())).toBeUndefined();
+  expect(queryClient.getQueryData(memberQueryKeys.me())).toBeUndefined();
   expect(replace).not.toHaveBeenCalled();
 });
 
@@ -185,13 +185,13 @@ test("탈퇴 요청이 실패하면 쿼리 캐시를 그대로 둔다", async ()
     ),
   );
   renderFlow();
-  queryClient.setQueryData(accountQueryKeys.me(), { id: 1 });
+  queryClient.setQueryData(memberQueryKeys.me(), { id: 1 });
   await openConfirm();
 
   await clickButton(WITHDRAW_MESSAGES.submit);
   await waitFor(() => expect(confirmDialog()).not.toBeInTheDocument());
 
-  expect(queryClient.getQueryData(accountQueryKeys.me())).toEqual({ id: 1 });
+  expect(queryClient.getQueryData(memberQueryKeys.me())).toEqual({ id: 1 });
 });
 
 test("완료 팝업은 Escape로 닫히지 않는다", async () => {

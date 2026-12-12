@@ -16,14 +16,15 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 
+import { memberQueryKeys } from "@/lib/member/queryKeys";
+import type { MemberResponse } from "@/lib/member/schemas";
+import { MEMBER_ENDPOINTS } from "@/lib/member/url";
 import { apiUrl } from "@/mocks/apiUrl";
 import { resetAccountMockState } from "@/mocks/handlers/account";
 import { server } from "@/mocks/server";
 
 import { ACCOUNT_ERROR_NAMES } from "../../../constants/errorNames";
-import { accountQueryKeys } from "../../../constants/queryKeys";
 import { ACCOUNT_ENDPOINTS } from "../../../constants/url";
-import type { MemberResponse } from "../../../schemas/account";
 import {
   SETTINGS_LOAD_ERROR_MESSAGE,
   SETTINGS_SAVE_ERROR_MESSAGE,
@@ -61,7 +62,7 @@ const mockSettingsServer = (
   const gate = createDeferred();
 
   server.use(
-    http.get(apiUrl(ACCOUNT_ENDPOINTS.me), () => HttpResponse.json(current)),
+    http.get(apiUrl(MEMBER_ENDPOINTS.me), () => HttpResponse.json(current)),
     http.patch(apiUrl(ACCOUNT_ENDPOINTS.settings), async ({ request }) => {
       const body = (await request.json()) as Partial<Settings>;
       bodies.push(body);
@@ -125,7 +126,7 @@ test("내 정보를 불러오는 동안 두 토글은 누를 수 없다", async 
   const bodies: unknown[] = [];
   const meGate = createDeferred();
   server.use(
-    http.get(apiUrl(ACCOUNT_ENDPOINTS.me), async () => {
+    http.get(apiUrl(MEMBER_ENDPOINTS.me), async () => {
       await meGate.promise;
       return HttpResponse.json(baseMember);
     }),
@@ -272,7 +273,7 @@ describe("토글 변경", () => {
 
 test("내 정보를 불러오지 못하면 안내 문구를 보여준다", async () => {
   server.use(
-    http.get(apiUrl(ACCOUNT_ENDPOINTS.me), () =>
+    http.get(apiUrl(MEMBER_ENDPOINTS.me), () =>
       HttpResponse.json(
         { name: "INTERNAL_SERVER_ERROR", message: "서버 오류" },
         { status: 500 },
@@ -290,7 +291,7 @@ test("내 정보를 불러오지 못하면 안내 문구를 보여준다", async
 test("데이터가 있는 상태에서 재조회가 실패해도 토글이 그대로 보인다", async () => {
   let meRequests = 0;
   server.use(
-    http.get(apiUrl(ACCOUNT_ENDPOINTS.me), () => {
+    http.get(apiUrl(MEMBER_ENDPOINTS.me), () => {
       meRequests += 1;
       if (meRequests === 1) {
         return HttpResponse.json({ ...baseMember, boardPublic: true });
@@ -308,7 +309,7 @@ test("데이터가 있는 상태에서 재조회가 실패해도 토글이 그�
 
   await waitFor(() => expect(meRequests).toBe(2));
   await waitFor(() =>
-    expect(client.getQueryState(accountQueryKeys.me())?.status).toBe("error"),
+    expect(client.getQueryState(memberQueryKeys.me())?.status).toBe("error"),
   );
   expect(boardSwitch()).toHaveAttribute("aria-checked", "false");
   expect(notificationSwitch()).toBeInTheDocument();
@@ -352,7 +353,7 @@ describe("저장 중 자동 재조회", () => {
       let current: MemberResponse = { ...baseMember };
       const gate = createDeferred();
       server.use(
-        http.get(apiUrl(ACCOUNT_ENDPOINTS.me), () => {
+        http.get(apiUrl(MEMBER_ENDPOINTS.me), () => {
           meRequests += 1;
           return HttpResponse.json(current);
         }),
@@ -375,7 +376,7 @@ describe("저장 중 자동 재조회", () => {
         trigger();
       });
 
-      expect(client.getQueryState(accountQueryKeys.me())?.fetchStatus).toBe(
+      expect(client.getQueryState(memberQueryKeys.me())?.fetchStatus).toBe(
         "idle",
       );
       expect(meRequests).toBe(1);
@@ -393,7 +394,7 @@ describe("저장 중 자동 재조회", () => {
   test("저장이 없을 때는 창 포커스로 내 정보를 다시 불러온다", async () => {
     let meRequests = 0;
     server.use(
-      http.get(apiUrl(ACCOUNT_ENDPOINTS.me), () => {
+      http.get(apiUrl(MEMBER_ENDPOINTS.me), () => {
         meRequests += 1;
         return HttpResponse.json(baseMember);
       }),
@@ -425,7 +426,7 @@ describe("보낸 칭찬 공개 세그먼트", () => {
     const gate = createDeferred();
 
     server.use(
-      http.get(apiUrl(ACCOUNT_ENDPOINTS.me), () => HttpResponse.json(current)),
+      http.get(apiUrl(MEMBER_ENDPOINTS.me), () => HttpResponse.json(current)),
       http.patch(
         apiUrl(ACCOUNT_ENDPOINTS.sentPraiseVisibility),
         async ({ request }) => {
