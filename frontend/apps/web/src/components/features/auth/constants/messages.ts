@@ -1,3 +1,8 @@
+export const LOGIN_MESSAGES = {
+  loginFailed: "로그인에 실패했어요. 다시 시도해 주세요.",
+  openInApp: "멋토 앱에서 로그인해 주세요.",
+} as const;
+
 export const SIGNUP_MESSAGES = {
   nicknameInvalid: "이름은 2~10자의 한글, 영문, 숫자, 공백만 쓸 수 있어요.",
   handleInvalid:

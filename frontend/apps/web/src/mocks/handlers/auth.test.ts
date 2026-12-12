@@ -52,6 +52,29 @@ test("Apple 토큰이 없으면 INVALID_APPLE_TOKEN 401을 돌려준다", async 
   });
 });
 
+test("네이버 토큰이 있으면 로그인에 성공한다", async () => {
+  const response = await postJson(AUTH_ENDPOINTS.naverLogin, {
+    accessToken: "token",
+  });
+
+  expect(response.status).toBe(200);
+  expect(await response.json()).toEqual({
+    needsProfileSetup: false,
+    memberId: 1,
+  });
+});
+
+test("네이버 토큰이 비어 있으면 INVALID_NAVER_TOKEN 401을 돌려준다", async () => {
+  const response = await postJson(AUTH_ENDPOINTS.naverLogin, {
+    accessToken: "",
+  });
+
+  expect(response.status).toBe(401);
+  expect(await response.json()).toMatchObject({
+    name: AUTH_ERROR_NAMES.invalidNaverToken,
+  });
+});
+
 const signupProfile = (body: unknown) =>
   postJson(AUTH_ENDPOINTS.signupProfile, body);
 

@@ -91,6 +91,11 @@ export const authHandlers = [
       ? loginSuccess()
       : invalidToken(AUTH_ERROR_NAMES.invalidAppleToken),
   ),
+  http.post(apiUrl(AUTH_ENDPOINTS.naverLogin), async ({ request }) =>
+    hasToken(await request.json(), "accessToken")
+      ? loginSuccess()
+      : invalidToken(AUTH_ERROR_NAMES.invalidNaverToken),
+  ),
   http.post(apiUrl(AUTH_ENDPOINTS.reissue), ({ cookies }) => {
     const failure = REISSUE_FAILURES.get(cookies[REFRESH_TOKEN_COOKIE] ?? "");
     return failure
