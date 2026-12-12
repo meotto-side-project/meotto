@@ -12,11 +12,11 @@ import TextField from "@/components/ui/TextField/TextField";
 import Toast from "@/components/ui/Toast/Toast";
 import { useToast } from "@/components/ui/Toast/useToast";
 import { ApiError } from "@/lib/api/ApiError";
+import { useProfileImagePicker } from "@/lib/profileImage/useProfileImagePicker";
 
 import { AUTH_ERROR_NAMES } from "../constants/errorNames";
 import { SIGNUP_MESSAGES } from "../constants/messages";
 import { AUTH_ROUTES } from "../constants/routes";
-import { useProfileImagePicker } from "../hooks/useProfileImagePicker";
 import { useSignupProfileMutation } from "../queries/useSignupProfileMutation";
 import { handleSchema, nicknameSchema } from "../schemas/auth";
 
@@ -42,9 +42,11 @@ const SignupProfileForm = ({
     initialProfileImageUrl,
     (reason) =>
       showToast(
-        reason === "denied"
-          ? SIGNUP_MESSAGES.photoPermissionDenied
-          : SIGNUP_MESSAGES.serverError,
+        {
+          denied: SIGNUP_MESSAGES.photoPermissionDenied,
+          pickFailed: SIGNUP_MESSAGES.photoLoadFailed,
+          uploadFailed: SIGNUP_MESSAGES.serverError,
+        }[reason],
       ),
   );
 

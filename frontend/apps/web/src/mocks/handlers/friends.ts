@@ -8,20 +8,15 @@ import {
 } from "@/components/features/friends/schemas/friends";
 
 import { apiUrl } from "../apiUrl";
+import { getMockMember } from "../data/memberState";
 
 const SEARCH_PATH = "/api/friends/search";
 const PROFILE_PATH = "/api/friends/:memberId";
 
-// account 목의 GET /me와 같은 회원을 로그인 사용자로 본다.
-export const FRIEND_MOCK_ME_ID = 1;
+// 로그인 사용자는 auth·account 목과 같은 data/memberState 회원이다.
+export const FRIEND_MOCK_ME_ID = getMockMember().id;
 
-const members: FriendListItem[] = [
-  {
-    id: FRIEND_MOCK_ME_ID,
-    nickname: "토마토",
-    handle: "tomato_1234",
-    profileImageUrl: null,
-  },
+const otherMembers: FriendListItem[] = [
   {
     id: 2,
     nickname: "김지운",
@@ -47,7 +42,13 @@ export const resetFriendsMockState = () => {
   friendIds = initialFriendIds();
 };
 
-const findMember = (id: number) => members.find((member) => member.id === id);
+const allMembers = (): FriendListItem[] => {
+  const { id, nickname, handle, profileImageUrl } = getMockMember();
+  return [{ id, nickname, handle, profileImageUrl }, ...otherMembers];
+};
+
+const findMember = (id: number) =>
+  allMembers().find((member) => member.id === id);
 
 const memberNotFound = () =>
   HttpResponse.json(
@@ -88,7 +89,7 @@ export const friendsHandlers = [
     const query = rawQuery.toLowerCase();
 
     return HttpResponse.json(
-      members
+      allMembers()
         .filter(
           (member) =>
             member.id !== FRIEND_MOCK_ME_ID &&

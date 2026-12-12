@@ -9,6 +9,7 @@ import {
 } from "@/components/features/friends/schemas/friends";
 
 import { apiUrl } from "../apiUrl";
+import { updateMockMember } from "../data/memberState";
 import { server } from "../server";
 import {
   FRIEND_MOCK_ME_ID,
@@ -64,9 +65,6 @@ describe("GET /api/friends/search (C-1)", () => {
   });
 
   test("본인은 결과에서 빠진다", async () => {
-    const { body } = await search("tomato_1234");
-
-    expect(body).toEqual([]);
     const all = await search("토마토");
     expect(
       all.body.some(({ id }: { id: number }) => id === FRIEND_MOCK_ME_ID),
@@ -197,6 +195,19 @@ describe("GET /api/friends/{memberId} (C-4)", () => {
 
     expect(status).toBe(404);
     expect(body).toMatchObject({ name: FRIEND_ERROR_NAMES.memberNotFound });
+  });
+
+  test("로그인 사용자는 auth·account 목과 같은 memberState 회원이다", async () => {
+    updateMockMember({ nickname: "새 이름", handle: "new_me" });
+
+    const { body } = await getJson(FRIEND_ENDPOINTS.profile(FRIEND_MOCK_ME_ID));
+
+    expect(body).toMatchObject({
+      id: FRIEND_MOCK_ME_ID,
+      nickname: "새 이름",
+      handle: "new_me",
+    });
+    expect((await search("new_me")).body).toEqual([]);
   });
 
   test("memberId가 0이면 CONSTRAINT_VIOLATION 400을 돌려준다", async () => {
