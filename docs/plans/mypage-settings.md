@@ -93,7 +93,7 @@
 | T-F40-03 | 내 프로필 영역과 프로필 변경 시트 | FE-web | F-40 AC4 | frontend/apps/web/src/components/features/account/**, frontend/apps/web/src/lib/profileImage/**(가입 화면과 공유), frontend/apps/web/src/components/ui/Avatar/**, frontend/apps/web/src/mocks/** | T-F40-00, T-F01-98, 계약 C-2·C-3 확정 / 사진 선택 브리지 계약 확정(앱 쪽 구현은 `T-F40-04`, 그 전에는 브리지 응답을 목으로 대체) | cd frontend && pnpm lint && pnpm check-types. 수동 확인: MSW 목 | MEO-74 |
 | T-F40-04 | 사진 선택 권한·브리지(네이티브 앨범, 가입 프로필 설정 화면과 프로필 변경 시트가 공유) | FE-mobile | F-40, auth-onboarding F-03 | frontend/apps/mobile/src/** | 브리지 계약 확정(`auth-onboarding` 브리지 표) | 수동 확인: 실기기 | MEO-68 |
 | T-F41-01 | 공유 링크 발급 API(C-6) | BE | F-41 | backend/src/main/java/com/meotto/api/domain/sharelink/** | T-F04-01(auth-onboarding), 계약 C-6 확정 | cd backend && ./gradlew spotlessCheck checkstyleMain test | MEO-69 |
-| T-F41-02 | 칭찬판 공유 영역(QR, 링크 복사, SNS 아이콘) | FE-web | F-41 | frontend/apps/web/src/components/features/account/share/** | T-F40-00, T-F01-98, 계약 C-6 확정 / 보류: SNS 아이콘 동작 | cd frontend && pnpm lint && pnpm check-types. 수동 확인: MSW 목 | MEO-75 |
+| T-F41-02 | 칭찬판 공유 영역(QR, 링크 복사, SNS 아이콘) | FE-web | F-41 | frontend/apps/web/src/components/features/account/share/** | T-F40-00, T-F01-98, 계약 C-6 확정 | cd frontend && pnpm lint && pnpm check-types && pnpm test. 수동 확인: Expo Go(iOS) | MEO-75 |
 | T-F42-01 | 설정 저장 API(C-4) | BE | F-42 AC1 | backend/src/main/java/com/meotto/api/domain/member/** | T-F40-01, 계약 C-4 확정 | cd backend && ./gradlew spotlessCheck checkstyleMain test | MEO-76 |
 | T-F42-02 | 서비스 설정 화면: `칭찬 알림`, `내 칭찬판 공개` 토글 | FE-web | F-42 | frontend/apps/web/src/components/features/account/settings/** | T-F40-00, T-F01-98, 계약 C-4 확정 | cd frontend && pnpm lint && pnpm check-types. 수동 확인: MSW 목 | MEO-77 |
 | T-F43-01 | `보낸 칭찬 공개` 저장 API(C-5) | BE | F-43 AC3 | backend/src/main/java/com/meotto/api/domain/member/** | T-F40-01, 계약 C-5 확정 | cd backend && ./gradlew spotlessCheck checkstyleMain test | MEO-78 |
@@ -110,6 +110,6 @@ AC 연결: 알림 토글 AC → T-F42-01, T-F42-02. `내 칭찬판 공개` 적�
 
 ## 보류 질문
 - `내 칭찬판 공개` Off일 때 제한 화면의 노출 범위 (`friends`와 공유)
-- SNS 공유 아이콘 동작(구성은 카카오톡, 네이버, 더보기로 확정, 2026-12-10)
+- 카카오톡 SDK 공유 전환(카카오 JavaScript 키 발급 후. 그전까지는 더보기와 같은 동작, 2026-12-10 결정)
 
 확정됨(참고): 탈퇴 시 데이터 처리(소프트 삭제), `보낸 칭찬 공개` 적용 범위(상대의 친구들에게만 적용), 공유 링크 경로 형식과 토큰 무효·만료 처리(`https://meotto.io.kr/s/{token}`, 만료 없음, 재발급 없음, 탈퇴 시에만 무효), 닉네임 길이/허용 문자, 아이디(handle) 규칙, 프로필 사진 업로드 백엔드 제한(C-2·C-3) — "결정 사항" 참고
