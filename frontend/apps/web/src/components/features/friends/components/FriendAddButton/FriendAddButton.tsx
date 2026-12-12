@@ -16,7 +16,7 @@ const FRIEND_LABEL = "친구";
 
 interface FriendAddButtonProps extends Omit<
   ComponentProps<"button">,
-  "children" | "onClick" | "disabled" | "type"
+  "children" | "onClick" | "disabled" | "type" | "aria-label"
 > {
   friendId: number;
   nickname: string;
@@ -78,7 +78,7 @@ const FriendAddButton = ({
       >
         {text}
       </button>
-      <Toast message={message} />
+      {message && <Toast message={message} />}
     </>
   );
 };

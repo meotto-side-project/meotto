@@ -79,7 +79,7 @@ describe("추가 성공 (F-51 AC: 추가 후 버튼이 `친구`로 바뀐다)", 
     await waitFor(() => expect(getFriendButton()).toBeDisabled());
     expect(getFriendButton()).toHaveTextContent(/^친구$/);
     expect(body).toEqual({ friendId: NOT_FRIEND_ID });
-    expect(screen.getByRole("status")).toBeEmptyDOMElement();
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 
   it("성공하면 친구 관련 쿼리를 무효화한다", async () => {
