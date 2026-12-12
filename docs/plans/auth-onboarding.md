@@ -95,7 +95,7 @@
 2. 공통 준비 `T-F01-00`, MSW 구성 `T-F01-98`(MEO-38/PR #25로 대체)
 3. BE Task들 ∥ FE Task들(MSW 목)
 4. 실서버 연동 확인 `T-F01-99` (BE 완료 후)
-5. 보류 Task(`T-F03-07`, `T-F04-03`)는 질문 해소 후 `/plan-feature auth-onboarding`(갱신)으로 계약을 확정한 뒤 시작
+5. `T-F03-07`은 방향 확정(위 Task 표 참고)으로 시작 가능. `T-F04-03`은 질문 해소 후 `/plan-feature auth-onboarding`(갱신)으로 계약을 확정한 뒤 시작
 
 ## 테스트 전략
 - BE: `MemberService`(아이디 제안·중복), `AuthService`(소셜 토큰 검증은 외부 호출을 목킹) 서비스 단위 테스트
@@ -116,7 +116,7 @@
 | T-F03-04 | 가입 프로필 완료 API(C-3) 아이디 유일성 검증 | BE | F-03 | backend/src/main/java/com/meotto/api/domain/member/** | T-F03-01, 계약 C-3 확정 — 구현 완료 | cd backend && ./gradlew spotlessCheck checkstyleMain test | MEO-52 |
 | T-F03-05 | 로그인 화면(3개 소셜 버튼)과 로그인 성공 후 홈 이동 | FE-web | F-03 AC2 | frontend/apps/web/src/app/login/**, frontend/apps/web/src/components/features/auth/**, frontend/apps/web/src/lib/bridge/** | T-F01-98 | cd frontend && pnpm lint && pnpm check-types. 수동 확인: MSW 목 | MEO-54 |
 | T-F03-06 | 신규 가입 프로필 설정 화면(이름, 미리 채운 멋토 아이디, 사진 선택·미리보기·업로드), 입력창 오류 표시, 서버 오류 토스트, 가입 완료 회원 접근 가드. 뒤로가기는 로그인 화면으로만 이동(별도 취소 API 없음) | FE-web | F-03 | frontend/apps/web/src/app/signup/**, frontend/apps/web/src/components/features/auth/** | T-F01-98, T-F03-05, 계약 C-3 확정. 사진 선택의 앱 쪽 구현은 `mypage-settings`의 `T-F40-04`(FE-mobile, 소프트)다. 웹은 브리지 계약(확정)대로 구현하고, 앱이 없는 환경에서는 브리지 응답을 목으로 대체한다 | cd frontend && pnpm lint && pnpm check-types. 수동 확인: MSW 목 | MEO-57 |
-| T-F03-07 | 소셜 SDK 연동과 토큰 보관 브리지 | FE-mobile | F-03 | frontend/apps/mobile/src/** | 보류: 소셜 토큰 요청 브리지 계약 | 수동 확인: 실기기. cd frontend && pnpm lint && pnpm check-types | MEO-47 |
+| T-F03-07 | 소셜 SDK 연동과 토큰 보관 브리지 | FE-mobile | F-03 | frontend/apps/mobile/src/** | 방향 확정(2026-12-12): 네이티브가 각 provider SDK로 로그인해 accessToken을 직접 받아 웹에 전달하는 방식(OAuth code 교환 방식 아님). BE 계약(C-1 `{ accessToken }`)은 이미 이 방식에 맞게 구현되어 있어 변경 없음. 라이브러리 선택과 브리지 메시지 설계는 FE-mobile 재량 | 수동 확인: 실기기. cd frontend && pnpm lint && pnpm check-types | MEO-47 |
 | T-F03-08 | (보류) 앱이 보내는 로그인 상태(`AUTH_STATE`) 수신: 놓침 방지 리스너, Zod 검증, 앱 밖 무시, `useAuthState` 훅(`outside-app`/`pending`/`loggedIn`/`loggedOut`) (상태 사용처는 연결하지 않음) | FE-web | F-03 (AC 없음) | frontend/apps/web/src/lib/bridge/**, frontend/apps/web/src/app/layout.tsx | 보류: 웹 수신값 사용처 없음(2026-12-03). 구현 커밋 `c04e07f`는 `4d071f2`로 되돌림 | cd frontend && pnpm lint && pnpm check-types && pnpm test (파싱·무시·앱 밖 단위 테스트). 수동 확인: iOS·Android 실기기에서 `window`/`document` 수신 위치와 첫 로드 수신 여부 | MEO-96 (사용처 없음으로 종료) |
 | T-F03-09 | 웹 API 클라이언트 토큰 재발급(상태코드 401 → C-5 한 번, 원요청 한 번 재시도, 동시 요청은 재발급 공유, C-1·C-5는 제외, C-7은 포함)과 재발급 4xx 실패 시 `AUTH_LOGOUT` 전송(네트워크 오류·5xx는 미전송). 로그아웃 때 쓸 전송 함수 제공. `postToNative` 메시지 타입에 `AUTH_LOGOUT` 추가 | FE-web | F-03 (AC 없음) | frontend/apps/web/src/lib/api/**, frontend/apps/web/src/lib/bridge/**, frontend/apps/web/src/mocks/handlers/auth.ts, frontend/apps/web/src/components/features/auth/constants/** | 계약 C-5, 브리지 `AUTH_LOGOUT` 확정 | cd frontend && pnpm lint && pnpm check-types && pnpm test (재발급 성공·4xx 실패·5xx 실패, 동시 401, 제외 경로, 앱 밖 미전송 단위 테스트) | MEO-94 (연결) |
 | T-F03-10 | 앱이 같은 출처의 `AUTH_LOGOUT`을 받으면 로그인 플래그 삭제(`flags.ts`에 삭제 함수 추가, `AppWebView` 메시지 처리, 브리지 스키마·상수) | FE-mobile | F-01, F-03 | frontend/apps/mobile/src/lib/storage/**, frontend/apps/mobile/src/components/features/webview/** | 브리지 `AUTH_LOGOUT` 확정 | cd frontend && pnpm lint && pnpm check-types. 수동 확인: 시뮬레이터에서 로그아웃 후 앱을 다시 켜면 로그인 화면이 열림, 다른 출처 페이지의 `AUTH_LOGOUT`은 무시됨 (모바일 테스트 도구 미설치, MEO-58) | MEO-94 (연결) |
@@ -130,6 +130,7 @@
 AC 연결: F-01 AC14·AC15 → T-F01-01(모바일 테스트 도구 미설치로 사람 확인). F-02 AC1 → T-F02-01. F-03 AC2 → T-F03-02, T-F03-05, T-F03-12(네이버). F-04 AC3 → T-F04-01, T-F04-02. 연결되지 않은 AC 없음. `T-F03-08`~`T-F03-11`은 브리지·세션 보정이라 연결되는 AC가 없다(F-01 시작 분기 정확성에 기여).
 
 ## 보류 질문
+- `T-F03-07`의 구체적인 네이티브 라이브러리 선택(예: 네이버 로그인 SDK 래퍼 패키지)과 웹↔네이티브 브리지 메시지 스키마 설계는 FE-mobile이 정한다(방향만 위 Task 표에서 확정, 세부 구현은 보류하지 않음 — FE-mobile 재량)
 - 프로필을 마치지 않은 회원이 프로필 설정 관련 API(`me`, `handle-suggestion`, `profile-image`, `signup-profile`, `logout`) 외의 API를 부를 때의 처리(BE가 아직 언급하지 않음, 막지 않으면 FE 가드만으로는 우회 가능)
 - `AUTH_STATE`를 쓸 곳이 생기면 `T-F03-08`을 재개한다. 그때 iOS·Android에서 `window`와 `document` 중 어디로 오는지 실기기로 확인한다. `WEB_READY` 요청 메시지는 두지 않기로 결정했다
 - 웹을 일반 브라우저의 여러 탭에서 쓸 때의 토큰 재발급 경합: 동시 재발급 공유(`T-F03-09`)는 탭 하나 안에서만 동작한다. 탭 A가 재발급해 refresh token이 바뀐 뒤 탭 B가 옛 refresh token으로 재발급하면 4xx를 받아 로그아웃 처리된다. 지금은 앱 웹뷰 하나만 쓰므로 문제가 없고, 웹을 브라우저에서도 로그인해 쓰게 되면 탭 간 공유(예: `BroadcastChannel`, Web Locks)를 검토한다 (PR #138 리뷰)
