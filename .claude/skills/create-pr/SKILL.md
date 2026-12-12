@@ -71,6 +71,14 @@ PR 본문 초안을 사용자에게 보여 준다.
 
 PR 생성 직후 `gh pr checks <번호>`로 CI 상태를 확인해 보고한다. 진행 중이면 그렇게 알리고, 실패하면 체크 이름과 원인을 요약해 `/verify-feature`로 다시 확인하도록 안내한다. 변경 영역의 워크플로(BE `Backend CI`, FE `Frontend CI`)가 체크에 없으면 "CI 없음"이라고 쓴다. CI 실패를 우회하거나 재실행을 반복해 통과시키지 않는다.
 
+`pull_request` 워크플로가 push 뒤에도 돌지 않으면 `gh pr view <번호> --json mergeable,mergeStateStatus`로 충돌 여부를 본다. `CONFLICTING`이면 GitHub가 CI를 돌리지 않는다. 이때:
+
+1. 충돌 파일과 그사이 main에 들어온 커밋을 보여 주고, 해결 방안을 승인받는다.
+2. 이미 push한 브랜치라 rebase가 아니라 `git merge origin/main`으로 푼다(force push 금지).
+3. 같은 역할의 코드가 양쪽에 따로 생겼으면(목 상태, 조회 훅, 스키마 등) 두 벌로 남기지 않고 하나로 합친다. main 쪽을 기준으로 삼되, 기존 테스트가 쓰는 이름은 유지해 깨지지 않게 한다.
+4. 영역별 검증 명령을 다시 실행해 통과한 뒤 merge 커밋을 만들고 push한다(각각 승인).
+5. 무엇을 합치고 무엇을 지웠는지 PR 본문에 적는다. 이미 Approve를 받은 PR이면 다시 봐 달라고 요청하도록 안내한다.
+
 ## 6. Linear 상태
 
 Linear 이슈의 상태는 변경하지 않는다. 브랜치명과 PR 본문에 이슈 ID가 있으면 GitHub–Linear 연동이 PR 이벤트에 따라 상태를 갱신한다 (연동이 켜져 있는 경우). 연동 설정 여부는 이 Skill이 확인할 수 없으므로 PR 생성 후 Linear 이슈에 링크가 붙었는지 사용자에게 확인을 요청한다.
