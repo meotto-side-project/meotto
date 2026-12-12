@@ -5,6 +5,7 @@ import { http, HttpResponse } from "msw";
 import { useState } from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
+import { AUTH_PATHS } from "@/lib/api/authPaths";
 import {
   PROFILE_IMAGE_ENDPOINT,
   PROFILE_IMAGE_ERROR_NAMES,
@@ -443,6 +444,34 @@ test("업로드가 실패하면 서버 오류 토스트를 보여주고 미리�
       ACCOUNT_MESSAGES.serverError,
     ),
   );
+  expect(preview()).toHaveAttribute("src", INITIAL_IMAGE);
+  expect(saveButton()).toBeDisabled();
+});
+
+test("업로드가 401이고 재발급도 실패하면 업로드 실패 토스트를 보여주지 않는다", async () => {
+  const counter = { upload: 0, reissue: 0 };
+  server.use(
+    http.post(apiUrl(PROFILE_IMAGE_ENDPOINT), () => {
+      counter.upload += 1;
+      return apiError("INVALID_TOKEN", 401);
+    }),
+    http.post(apiUrl(AUTH_PATHS.reissue), () => {
+      counter.reissue += 1;
+      return apiError("INVALID_REFRESH_TOKEN", 401);
+    }),
+  );
+  renderSheet();
+  await nameInput();
+
+  await userEvent.click(photoButton());
+  dispatchPicked(pickedPayload);
+
+  await waitFor(() => expect(counter).toEqual({ upload: 1, reissue: 1 }));
+  await waitFor(() =>
+    expect(photoButton()).toHaveAttribute("aria-busy", "false"),
+  );
+  expect(counter).toEqual({ upload: 1, reissue: 1 });
+  expect(screen.getByRole("status")).toBeEmptyDOMElement();
   expect(preview()).toHaveAttribute("src", INITIAL_IMAGE);
   expect(saveButton()).toBeDisabled();
 });
