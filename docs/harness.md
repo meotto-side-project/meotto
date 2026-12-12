@@ -35,7 +35,7 @@ Spec → Plan → Tasks → Linear → 구현 → 테스트 → 검증 → PR �
 | 5 | `/implement-feature`의 테스트 단계, FE는 `/create-test` `/create-e2e` | AC마다 테스트를 작성하고 실행. 도구가 없는 테스트는 만들지 않고 "미검증"으로 남김 | 테스트 도구 설치 승인 |
 | 6 | `/verify-feature <feature>` | `spec-verifier`가 AC별 증거(테스트 포함)를 모아 충족/미충족/미검증 판정. PR이 있으면 CI 결과(`gh pr checks`)도 확인 | 결과 확인, 수동으로 봐야 할 항목 확인 |
 | 7 | `/git-commit` → `/create-pr` | 커밋 분할 계획, PR 본문 작성, PR 생성 후 CI 상태 확인 | 커밋 계획, push, PR 생성을 **각각 승인** |
-| 8 | `/log-metrics <PR> <manual\|harness>` | 시간·수정량 등을 모아 `docs/metrics/`에 기록 | 작업 시간 등 자가 입력 |
+| 8 | 자동, 즉시 보기는 `/log-metrics [일수]` | 매주 GitHub Actions가 열어 볼 PR(리뷰에서 고친 PR, CI 실패, 후속 Fix)을 모아 이슈 "하네스 주간 점검"에 댓글로 남김. 스킬을 바꾼 PR은 `/create-pr`이 스킬 eval 결과를 PR 본문에 적음 | 없음 (eval 실행만 승인) |
 
 ### Figma 디자인 참조
 
@@ -125,4 +125,5 @@ AI는 `main`에 커밋·push하지 못합니다(훅이 차단). 검증이 실패
 - 공통 지침: 루트 `CLAUDE.md`, 경로별 규칙: `.claude/rules/*.md`
 - 절차(Skill): `.claude/skills/<이름>/SKILL.md`, 전문 역할(Agent): `.claude/agents/<이름>.md`
 - 무언가 AI가 반복해서 잘못하면 대화에서 고치지 말고 해당 규칙·Skill 파일을 고쳐 PR로 올려 주세요.
-- 도입 효과(시간, 수정량, AC 누락, 유지보수 비용)는 `docs/metrics/sdd-pilot.md`에 `/log-metrics`로 기록합니다. 하네스를 쓰지 않은 수동 PR도 같은 방식으로 기록해야 비교가 됩니다.
+- 하네스 측정은 `docs/metrics/sdd-pilot.md`를 봐 주세요. 기능 개발자는 입력할 것이 없습니다. 매주 자동으로 실패 사례(리뷰에서 고친 PR, CI 실패 등)가 모이고, 스킬을 고치는 사람은 `.claude/skills/<이름>/evals/`에 케이스를 두고 `claude plugin eval`로 고치기 전후를 비교합니다.
+- AI가 반복해서 틀린 일은 스킬을 고칠 때 eval 케이스로도 남겨 주세요. 같은 실수가 다시 생기는지 자동으로 확인할 수 있습니다.
