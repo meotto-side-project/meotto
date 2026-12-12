@@ -2,7 +2,8 @@ const INTENT_PREFIX = "intent://";
 const INTENT_FRAGMENT_START = "#Intent;";
 const INTENT_FRAGMENT_END = ";end";
 const PACKAGE_NAME_PATTERN = /^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)+$/;
-const SCHEME_PATTERN = /^[A-Za-z][A-Za-z0-9+.-]*$/;
+// intent:// 경로는 카카오톡 공유용으로만 열어 둔다. 그 밖의 스킴(tel, sms 등)은 앱으로 열지 않는다.
+const ALLOWED_APP_SCHEMES = new Set(["kakaolink", "kakaotalk"]);
 const WEB_URL_PATTERN = /^https?:\/\//i;
 
 export type ResolvedIntentUrl = {
@@ -47,10 +48,10 @@ export function resolveIntentUrl(url: string): ResolvedIntentUrl | null {
     }
   }
 
-  const scheme = params.get("scheme");
+  const scheme = params.get("scheme")?.toLowerCase();
   const target = url.slice(INTENT_PREFIX.length, fragmentStart);
   const appUrl =
-    scheme && SCHEME_PATTERN.test(scheme) ? `${scheme}://${target}` : null;
+    scheme && ALLOWED_APP_SCHEMES.has(scheme) ? `${scheme}://${target}` : null;
 
   const packageParam = params.get("package");
   const packageName =
