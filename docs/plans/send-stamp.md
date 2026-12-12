@@ -86,7 +86,7 @@ F-20 바텀시트의 친구 0명 빈 상태 문구는 `friends.md` Plan이 이�
 
 | ID | Method | Path | 인증 | Request | Response | 에러(name) | F-ID | 상태 |
 |---|---|---|---|---|---|---|---|---|
-| C-1 | POST | /api/stamps | 선택(회원은 쿠키 인증, 비회원은 없음) | `{ receiverId?: number, shareLinkToken?: string, keywords: string[](0~10, 고정 10종), message?: string }` — `receiverId`·`shareLinkToken` 중 정확히 하나 | 201 `{ id, createdAt }` | `INVALID_SENDER_CONTEXT`(400, 둘 다 없거나 둘 다 있음), `FRIEND_NOT_FOUND`(404, receiverId가 친구 아님), `SHARE_LINK_NOT_FOUND`(404)/`SHARE_LINK_INVALID`(410, 기존 `ShareLinkErrorCode` 재사용), `EMPTY_CONTENT`(400, 키워드 0개+메시지 공백) | F-22, F-24 | 확정 |
+| C-1 | POST | /api/stamps | 선택(회원은 쿠키 인증, 비회원은 없음) | `{ receiverId?: number, shareLinkToken?: string, keywords: string[](0~10, 고정 10종), message?: string }` — `receiverId`·`shareLinkToken` 중 정확히 하나 | 201 `{ id, createdAt }` | `INVALID_SENDER_CONTEXT`(400, 둘 다 없거나 둘 다 있음), `FRIEND_NOT_FOUND`(404, receiverId가 친구 아님), `SHARE_LINK_NOT_FOUND`(404)/`SHARE_LINK_INVALID`(410, 기존 `ShareLinkErrorCode` 재사용), `EMPTY_CONTENT`(400, 키워드 0개+메시지 공백), `INVALID_KEYWORD`(400, 고정 10종 외 값, 구현 중 추가 결정) | F-22, F-24 | 확정 |
 
 - 공통: 응답 상태코드와 오류 형식은 `backend/CLAUDE.md`의 "API 응답 표준"을 따른다 (`{ name, message }`).
 - Swagger 선조회 결과: `/api/stamps` 경로 없음(미구현 확인됨, 2026-12-12). 이 표가 기준이다.
