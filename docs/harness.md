@@ -102,7 +102,7 @@ AI는 `main`에 커밋·push하지 못합니다(훅이 차단). 검증이 실패
 ## 7. 현재 한계
 
 - **시범 전입니다.** 위 흐름은 설계가 끝났고 실제 기능에 적용해 본 적은 아직 없습니다.
-- **웹 테스트 도구는 설치되어 있습니다.** 단위·컴포넌트는 Vitest + React Testing Library(`pnpm test`), E2E는 Playwright(`pnpm test:e2e`)입니다. Storybook은 문서용이고 테스트에 쓰지 않습니다. 모바일 테스트 도구(jest-expo, Maestro)는 아직 없어서 모바일 테스트는 "미검증"으로 보고됩니다.
+- **웹 테스트 도구는 설치되어 있습니다.** 단위·컴포넌트는 Vitest + React Testing Library(`pnpm test`), E2E는 Playwright(`pnpm test:e2e`)입니다. Storybook은 문서용이고 테스트에 쓰지 않습니다. 모바일 단위 테스트는 jest-expo + React Native Testing Library로 같은 `pnpm test`에서 돌고, 모바일 E2E 도구(Maestro)는 아직 없어서 모바일 E2E는 "미검증"으로 보고됩니다.
 - **모바일(Expo) 규칙은 팀에 RN 경험이 없어서 가장 단순한 기본값으로 정했습니다**(`.claude/rules/frontend-mobile.md`). 써 보며 문제가 있으면 그 파일을 고칩니다. 이 프로젝트는 웹뷰 기반이라 화면은 웹(`apps/web`)에 만들고, 모바일(`apps/mobile`)은 웹을 띄우는 껍데기 + 푸시 알림 같이 꼭 필요한 네이티브 기능만 맡습니다. 공유 링크 페이지는 SEO·소셜 미리보기에 맞춥니다. Plan Task의 영역은 `FE-web`/`FE-mobile`/`BE`로 나눕니다. `/create-component` 등은 첫 인자로 `web` 또는 `mobile`을 받습니다.
 - **MSW는 구성되어 있습니다.** `NEXT_PUBLIC_API_MOCKING=enabled`로 켜고, 핸들러는 Plan의 API 계약이 승인된 뒤 기능별로 추가합니다. Plan에 `MSW 구성` Task(`-98`)를 따로 만들 필요는 없습니다.
 - 백엔드 도메인이 아직 없어서 `backend-codegen`의 패턴이 실제 코드로 검증된 적은 없습니다.
