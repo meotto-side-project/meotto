@@ -24,6 +24,7 @@
 - 회원탈퇴(C-8) 시 데이터 처리를 **소프트 삭제**로 확정한다. `Member`는 기존 `BaseEntity.softDelete()` 패턴을 그대로 쓴다(삭제성 DML 아님, `deleted_at` UPDATE). 보낸/받은 도장 데이터도 같은 방식(소프트 삭제)으로 처리하기로 정책은 확정했지만, `stamp` 도메인 자체가 아직 없어 그 부분 구현은 도메인 생성 후로 보류한다.
 - `보낸 칭찬 공개`(F-43)의 적용 범위를 Spec 문구 그대로 확정한다: 설정은 **"상대(받는 사람)의 친구들"에게만** 적용된다. 받는 사람 본인, 받는 사람과 친구가 아닌 회원, 비회원(공유 링크)에게는 이 설정과 무관하게 **항상 전체 공개**다.
 - 칭찬판 공유 링크(C-6)의 경로 형식을 확정한다: `https://meotto.io.kr/s/{token}`. `auth-onboarding` C-4(`GET /api/share-links/{token}`)와 같은 토큰을 재사용한다. 토큰 무효·만료 처리도 확정됨(만료 없음, 재발급 없음, 회원 탈퇴 시에만 무효) — `auth-onboarding` Plan "결정 사항" 참고.
+- 칭찬판 공유의 카카오톡 공유는 카카오 JS SDK 2.8.5의 `Kakao.Share.sendScrap({ requestUrl })`로 한다. 카드는 공유 링크 페이지의 OG로 만들어지므로 별도 문구가 필요 없다. 키는 `NEXT_PUBLIC_KAKAO_JS_KEY`이고, SDK를 쓸 수 없으면 더보기와 같은 동작(기기 공유 창, 없으면 링크 복사)으로 대신한다. 앱 웹뷰는 카카오 하이브리드 앱 가이드대로 Android `intent://`를 앱이 해석해 연다(`T-F41-03`, 2026-12-12 결정).
 - 프로필 사진 선택은 네이티브 사진 선택(앨범)으로 확정한다(카메라 촬영은 Figma에 없음). 가입 프로필 설정 화면(`auth-onboarding` T-F03-06)과 프로필 변경 시트가 같은 브리지(`T-F40-04`)를 쓴다. 브리지 계약은 `auth-onboarding`의 "웹뷰 브리지 메시지 계약" 표로 확정했다(앱은 사진만 고르고 업로드는 웹이 한다). 권한 거부, 선택 실패 안내 문구도 `auth-onboarding`의 오류 문구를 그대로 쓴다.
 - 프로필 변경 시트 구현 결정(MEO-74, 2026-12-08):
   - 웹의 사진 선택 코드(브리지 요청·응답 처리 훅, base64→파일 변환, C-3 업로드)는 가입 프로필 설정 화면과 프로필 변경 시트가 함께 쓰도록 `frontend/apps/web/src/lib/profileImage/`에 둔다. feature끼리 직접 import하지 않는 규칙 때문에 `features/auth`에서 옮겼다.
@@ -94,6 +95,7 @@
 | T-F40-04 | 사진 선택 권한·브리지(네이티브 앨범, 가입 프로필 설정 화면과 프로필 변경 시트가 공유) | FE-mobile | F-40, auth-onboarding F-03 | frontend/apps/mobile/src/** | 브리지 계약 확정(`auth-onboarding` 브리지 표) | 수동 확인: 실기기 | MEO-68 |
 | T-F41-01 | 공유 링크 발급 API(C-6) | BE | F-41 | backend/src/main/java/com/meotto/api/domain/sharelink/** | T-F04-01(auth-onboarding), 계약 C-6 확정 | cd backend && ./gradlew spotlessCheck checkstyleMain test | MEO-69 |
 | T-F41-02 | 칭찬판 공유 영역(QR, 링크 복사, SNS 아이콘) | FE-web | F-41 | frontend/apps/web/src/components/features/account/share/** | T-F40-00, T-F01-98, 계약 C-6 확정 | cd frontend && pnpm lint && pnpm check-types && pnpm test. 수동 확인: Expo Go(iOS) | MEO-75 |
+| T-F41-03 | 카카오톡 공유 웹뷰 처리(Android `intent://` 해석, iOS `kakaolink://` 외부 열기) | FE-mobile | F-41 | frontend/apps/mobile/src/components/features/webview/** | T-F41-02 | cd frontend && pnpm lint && pnpm check-types. 수동 확인: 실기기(Android 미검증) | MEO-75 |
 | T-F42-01 | 설정 저장 API(C-4) | BE | F-42 AC1 | backend/src/main/java/com/meotto/api/domain/member/** | T-F40-01, 계약 C-4 확정 | cd backend && ./gradlew spotlessCheck checkstyleMain test | MEO-76 |
 | T-F42-02 | 서비스 설정 화면: `칭찬 알림`, `내 칭찬판 공개` 토글 | FE-web | F-42 | frontend/apps/web/src/components/features/account/settings/** | T-F40-00, T-F01-98, 계약 C-4 확정 | cd frontend && pnpm lint && pnpm check-types. 수동 확인: MSW 목 | MEO-77 |
 | T-F43-01 | `보낸 칭찬 공개` 저장 API(C-5) | BE | F-43 AC3 | backend/src/main/java/com/meotto/api/domain/member/** | T-F40-01, 계약 C-5 확정 | cd backend && ./gradlew spotlessCheck checkstyleMain test | MEO-78 |
@@ -110,6 +112,5 @@ AC 연결: 알림 토글 AC → T-F42-01, T-F42-02. `내 칭찬판 공개` 적�
 
 ## 보류 질문
 - `내 칭찬판 공개` Off일 때 제한 화면의 노출 범위 (`friends`와 공유)
-- 카카오톡 SDK 공유 전환(카카오 JavaScript 키 발급 후. 그전까지는 더보기와 같은 동작, 2026-12-10 결정)
 
 확정됨(참고): 탈퇴 시 데이터 처리(소프트 삭제), `보낸 칭찬 공개` 적용 범위(상대의 친구들에게만 적용), 공유 링크 경로 형식과 토큰 무효·만료 처리(`https://meotto.io.kr/s/{token}`, 만료 없음, 재발급 없음, 탈퇴 시에만 무효), 닉네임 길이/허용 문자, 아이디(handle) 규칙, 프로필 사진 업로드 백엔드 제한(C-2·C-3) — "결정 사항" 참고
