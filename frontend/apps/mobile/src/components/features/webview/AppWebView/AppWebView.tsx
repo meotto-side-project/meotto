@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { Linking, StyleSheet } from "react-native";
+import { Linking, Platform, StyleSheet } from "react-native";
 import { WebView } from "react-native-webview";
 import type {
   ShouldStartLoadRequest,
@@ -16,7 +16,9 @@ import {
   parseIncomingBridgeMessage,
   serializeOutgoingBridgeMessage,
 } from "@/components/features/webview/schemas/bridge";
+import { openIntentUrl } from "@/components/features/webview/utils/openIntentUrl";
 import { pickProfileImage } from "@/components/features/webview/utils/pickProfileImage";
+import { isIntentUrl } from "@/components/features/webview/utils/resolveIntentUrl";
 import {
   getPathname,
   isSameOrigin,
@@ -58,6 +60,11 @@ export default function AppWebView({
     if (request.url === BLANK_URL || isSameOrigin(request.url, origin)) {
       return true;
     }
+    if (Platform.OS === "android" && isIntentUrl(request.url)) {
+      void openIntentUrl(request.url);
+      return false;
+    }
+    // iOS의 kakaolink:// 등 앱 스킴도 이 경로로 시스템에 넘긴다.
     Linking.openURL(request.url).catch(() => undefined);
     return false;
   };
