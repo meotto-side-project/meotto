@@ -93,3 +93,26 @@ it("응답이 계약 형태와 다르면 error 상태가 된다", async () => {
 
   await waitFor(() => expect(result.current.isError).toBe(true));
 });
+
+it("검색어가 바뀌어 새로 조회하는 동안 이전 결과를 유지한다", async () => {
+  const { result, rerender } = renderHook(
+    ({ query }) => useFriendSearchQuery(query),
+    { wrapper, initialProps: { query: "토마" } },
+  );
+  await waitFor(() => expect(result.current.isSuccess).toBe(true));
+  const previous = result.current.data;
+  expect(previous).toBeDefined();
+
+  server.use(
+    http.get(apiUrl("/api/friends/search"), async () => {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      return HttpResponse.json([]);
+    }),
+  );
+  rerender({ query: "토마토" });
+
+  expect(result.current.isFetching).toBe(true);
+  expect(result.current.isPlaceholderData).toBe(true);
+  expect(result.current.data).toBe(previous);
+  await waitFor(() => expect(result.current.isPlaceholderData).toBe(false));
+});

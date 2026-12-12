@@ -163,6 +163,18 @@ it("지우기(X)를 누르면 입력과 결과가 초기화된다", async () => 
   );
 });
 
+it("입력을 모두 지우면 디바운스를 기다리지 않고 이전 결과를 바로 숨긴다", async () => {
+  const user = userEvent.setup();
+  renderScreen();
+  const input = screen.getByRole("textbox", { name: "이름 검색" });
+
+  await user.type(input, "토마");
+  await screen.findAllByRole("listitem");
+  await user.clear(input);
+
+  expect(screen.queryAllByRole("listitem")).toHaveLength(0);
+});
+
 it("취소를 누르면 onCancel이 호출된다", async () => {
   const user = userEvent.setup();
   const onCancel = vi.fn();
