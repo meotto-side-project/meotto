@@ -25,7 +25,8 @@ public interface MemberRepository extends JpaRepository<MemberEntity, Long> {
 		@Param("providerId")
 		String providerId);
 
-	@Query("SELECT m FROM MemberEntity m WHERE m.deletedAt IS NULL AND m.id <> :excludeMemberId "
+	@Query("SELECT m FROM MemberEntity m WHERE m.deletedAt IS NULL AND m.handle IS NOT NULL "
+		+ "AND m.id <> :excludeMemberId "
 		+ "AND (LOWER(m.nickname) LIKE LOWER(CONCAT('%', :query, '%')) "
 		+ "OR LOWER(m.handle) LIKE LOWER(CONCAT('%', :query, '%')))")
 	List<MemberEntity> searchByNicknameOrHandle(
