@@ -1,0 +1,38 @@
+import type {
+  SocialProvider,
+  SocialTokenResultPayload,
+} from "@/components/features/webview/schemas/bridge";
+
+// 이번 범위에서 SDK가 있는 provider는 카카오뿐이다. Apple, 네이버는 SDK가 들어올 때 여기서 뺀다.
+const SDK_READY_PROVIDERS: readonly SocialProvider[] = ["kakao"];
+
+export function isProviderAvailable(provider: SocialProvider): boolean {
+  return SDK_READY_PROVIDERS.includes(provider);
+}
+
+// 네이티브 SDK가 취소를 별도 코드 없이 메시지로만 알려 주므로 메시지로 판별한다.
+export function isCancelledError(error: unknown): boolean {
+  const message =
+    error instanceof Error
+      ? error.message
+      : typeof error === "object" && error !== null && "message" in error
+        ? String(error.message)
+        : "";
+  return /cancel/i.test(message);
+}
+
+export function toTokenResult(
+  provider: SocialProvider,
+  accessToken: string | undefined,
+): SocialTokenResultPayload {
+  return accessToken
+    ? { provider, status: "success", token: accessToken }
+    : { provider, status: "error" };
+}
+
+export function toErrorResult(
+  provider: SocialProvider,
+  error: unknown,
+): SocialTokenResultPayload {
+  return { provider, status: isCancelledError(error) ? "cancelled" : "error" };
+}
