@@ -12,7 +12,8 @@ const meta = {
     onClose: () => {},
     children: (
       <p className="text-body-m text-gray-500">
-        섹션은 후속 Task에서 children으로 채운다.
+        시트 틀만 보여준다. 섹션을 채운 계정관리 시트는 AccountManageSheet
+        스토리에서 본다.
       </p>
     ),
   },
