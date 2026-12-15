@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
+import FriendsList from "../FriendsList/FriendsList";
 import FriendsTabScreen from "./FriendsTabScreen";
 
 const meta = {
@@ -22,9 +23,22 @@ export const Default: Story = {};
 export const WithListSlot: Story = {
   args: {
     children: (
-      <p className="text-body-m text-gray-500">
-        친구 목록은 후속 Task에서 children으로 채운다.
-      </p>
+      <FriendsList
+        friends={[
+          {
+            id: 3,
+            nickname: "이토마",
+            handle: "tomato_lee",
+            profileImageUrl: null,
+          },
+          {
+            id: 2,
+            nickname: "김지운",
+            handle: "jiwoon",
+            profileImageUrl: null,
+          },
+        ]}
+      />
     ),
   },
 };
