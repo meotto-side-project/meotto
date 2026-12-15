@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { Linking, StyleSheet } from "react-native";
+import { Linking, Platform, StyleSheet } from "react-native";
 import { WebView } from "react-native-webview";
 import type {
   ShouldStartLoadRequest,
@@ -16,7 +16,9 @@ import {
   parseIncomingBridgeMessage,
   serializeOutgoingBridgeMessage,
 } from "@/components/features/webview/schemas/bridge";
+import { openIntentUrl } from "@/components/features/webview/utils/openIntentUrl";
 import { pickProfileImage } from "@/components/features/webview/utils/pickProfileImage";
+import { isIntentUrl } from "@/components/features/webview/utils/resolveIntentUrl";
 import {
   getPathname,
   isSameOrigin,
@@ -38,6 +40,7 @@ type AppWebViewProps = {
 };
 
 const BLANK_URL = "about:blank";
+const INTENT_URL_WHITELIST = "intent://*";
 
 export default function AppWebView({
   origin,
@@ -54,9 +57,14 @@ export default function AppWebView({
   const pickingImageRef = useRef(false);
 
   // originWhitelist는 접두사 비교라 "http://a.com.evil"도 통과하므로 origin을 정확히 다시 비교한다.
+  // 목록 밖 주소(iOS의 kakaolink:// 등)는 이 함수까지 오지 않고 라이브러리가 바로 시스템에 넘긴다.
   const handleShouldStartLoad = (request: ShouldStartLoadRequest) => {
     if (request.url === BLANK_URL || isSameOrigin(request.url, origin)) {
       return true;
+    }
+    if (Platform.OS === "android" && isIntentUrl(request.url)) {
+      void openIntentUrl(request.url);
+      return false;
     }
     Linking.openURL(request.url).catch(() => undefined);
     return false;
@@ -160,7 +168,9 @@ export default function AppWebView({
       ref={webViewRef}
       style={styles.webView}
       source={{ uri: `${origin}${startPath}` }}
-      originWhitelist={[origin]}
+      // intent:// 를 목록에 넣지 않으면 라이브러리가 Linking.openURL로 바로 열어 안드로이드에서 실패하고
+      // handleShouldStartLoad의 openIntentUrl 분기에 닿지 않는다.
+      originWhitelist={[origin, INTENT_URL_WHITELIST]}
       onShouldStartLoadWithRequest={handleShouldStartLoad}
       onNavigationStateChange={handleNavigationStateChange}
       onMessage={handleMessage}

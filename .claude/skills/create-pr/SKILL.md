@@ -43,7 +43,8 @@ push할 브랜치와 커밋 목록을 보여 주고 승인을 받는다.
 - **What is this PR?**: 문제와 배경 → 이 PR이 해결하는 것, 결과
 - **Changes**:
   - 주요 변경과 설계 결정(왜 그렇게 했는가). 구현한 Task 목록(`T-F10-01 ...`)
-  - **검증 결과** 소제목: 실행한 명령과 결과 표, 미검증 항목과 이유, AC 충족 현황(`/verify-feature` 결과가 있으면 요약). 하네스로 구현한 경우 `git log --grep='AI 초안'`으로 찾은 AI 초안 커밋 SHA도 적는다 (없으면 생략)
+  - **검증 결과** 소제목: 실행한 명령과 결과 표, 미검증 항목과 이유, AC 충족 현황(`/verify-feature` 결과가 있으면 요약).
+  - **스킬 eval** 소제목(`.claude/skills/<이름>/`이 바뀌었고 그 스킬에 `evals/`가 있을 때만): 사용자 승인을 받고 `claude plugin eval .claude/skills/<이름> --no-publish`를 실행해 케이스별 with/without/Δ, 비용을 적는다. 가능하면 main 기준 스킬로도 돌려 변경 전후를 비교한다. 같은 내용을 `docs/metrics/sdd-pilot.md`의 eval 기록에 한 줄 추가한다. 실행하지 않았으면 "미실행"과 이유를 적는다
   - **참고한 디자인** 소제목(FE 변경에만): 사용한 Figma 링크와 읽은 시각. `/implement-feature` 보고에서 가져오고, 없으면 `해당 없음`
   - **미해결 사항** 소제목: 남은 질문, 후속 작업, Plan과 다르게 된 부분
 - **Related Issues**:

@@ -1,0 +1,59 @@
+name: Harness Metrics
+
+on:
+  schedule:
+    - cron: '0 0 * * 1'
+  workflow_dispatch:
+    inputs:
+      days:
+        description: '집계 기간(일)'
+        required: false
+        default: '28'
+
+permissions:
+  contents: read
+  pull-requests: read
+  actions: read
+  issues: write
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Collect harness metrics
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DAYS: ${{ inputs.days || '28' }}
+        run: node .github/scripts/harness-metrics.mjs --days "$DAYS" --out harness-metrics.md
+
+      - name: Upload report
+        uses: actions/upload-artifact@v4
+        with:
+          name: harness-metrics
+          path: harness-metrics.md
+
+      - name: Post to weekly report issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE_TITLE: 하네스 주간 점검
+        run: |
+          number=$(gh issue list --state all --search "in:title $ISSUE_TITLE" --json number,title,state \
+            --jq "map(select(.title == env.ISSUE_TITLE)) | sort_by(.state == \"OPEN\" | not) | .[0].number // empty")
+          if [ -n "$number" ] && [ "$(gh issue view "$number" --json state --jq .state)" = "CLOSED" ]; then
+            gh issue reopen "$number"
+          fi
+          if [ -z "$number" ]; then
+            url=$(gh issue create --title "$ISSUE_TITLE" \
+              --body "Harness Metrics 워크플로가 매주 이 이슈에 열어 볼 PR 목록을 댓글로 남긴다. 측정 방식은 docs/metrics/sdd-pilot.md 참고. 닫지 말 것.")
+            number=${url##*/}
+          fi
+          gh issue comment "$number" --body-file harness-metrics.md

@@ -25,8 +25,10 @@ import com.meotto.api.domain.auth.domain.repository.RefreshTokenRepository;
 import com.meotto.api.domain.auth.exception.AuthErrorCode;
 import com.meotto.api.domain.auth.infrastructure.client.AppleApiClient;
 import com.meotto.api.domain.auth.infrastructure.client.KakaoApiClient;
+import com.meotto.api.domain.auth.infrastructure.client.NaverApiClient;
 import com.meotto.api.domain.auth.infrastructure.dto.AppleUserInfo;
 import com.meotto.api.domain.auth.infrastructure.dto.KakaoUserInfo;
+import com.meotto.api.domain.auth.infrastructure.dto.NaverUserInfo;
 import com.meotto.api.domain.auth.presentation.response.LoginResponse;
 import com.meotto.api.domain.member.domain.entity.MemberEntity;
 import com.meotto.api.domain.member.domain.model.Member;
@@ -52,6 +54,8 @@ class AuthServiceTest {
 	private KakaoApiClient kakaoApiClient;
 	@Mock
 	private AppleApiClient appleApiClient;
+	@Mock
+	private NaverApiClient naverApiClient;
 	@Mock
 	private MemberRepository memberRepository;
 	@Mock
@@ -192,6 +196,52 @@ class AuthServiceTest {
 		verify(refreshTokenRepository).save(2L, "refresh-token");
 		assertThat(loginResponse.needsProfileSetup()).isFalse();
 		assertThat(loginResponse.memberId()).isEqualTo(2L);
+	}
+
+	@Test
+	void loginWithNaver_신규유저면_유저를_생성하고_프로필설정이_필요하다() {
+		NaverUserInfo naverUserInfo = new NaverUserInfo("naver-id-123", "멋토유저", "https://naver.com/profile.jpg");
+		when(naverApiClient.getUserInfo("naver-access-token")).thenReturn(naverUserInfo);
+		when(memberRepository.findByProviderAndProviderId(OAuthProvider.NAVER, "naver-id-123"))
+			.thenReturn(Optional.empty());
+
+		MemberEntity savedEntity = MemberEntity.from(
+			Member.create("멋토유저", "https://naver.com/profile.jpg", OAuthProvider.NAVER, "naver-id-123"));
+		ReflectionTestUtils.setField(savedEntity, "id", 3L);
+		when(memberRepository.save(any())).thenReturn(savedEntity);
+
+		when(jwtTokenProvider.createAccessToken(3L, "USER")).thenReturn("access-token");
+		when(jwtTokenProvider.createRefreshToken(3L)).thenReturn("refresh-token");
+
+		LoginResponse loginResponse = authService.loginWithNaver("naver-access-token", response);
+
+		verify(memberRepository, times(1)).save(any());
+		verify(refreshTokenRepository).save(3L, "refresh-token");
+		assertThat(loginResponse.needsProfileSetup()).isTrue();
+		assertThat(loginResponse.memberId()).isEqualTo(3L);
+	}
+
+	@Test
+	void loginWithNaver_프로필설정을_마친유저면_필요없다() {
+		NaverUserInfo naverUserInfo = new NaverUserInfo("naver-id-123", "멋토유저", null);
+		when(naverApiClient.getUserInfo("naver-access-token")).thenReturn(naverUserInfo);
+
+		MemberEntity existingEntity = MemberEntity.from(
+			Member.create("멋토유저", null, OAuthProvider.NAVER, "naver-id-123"));
+		ReflectionTestUtils.setField(existingEntity, "id", 3L);
+		existingEntity.updateHandle("naver_user");
+		when(memberRepository.findByProviderAndProviderId(OAuthProvider.NAVER, "naver-id-123"))
+			.thenReturn(Optional.of(existingEntity));
+
+		when(jwtTokenProvider.createAccessToken(3L, "USER")).thenReturn("access-token");
+		when(jwtTokenProvider.createRefreshToken(3L)).thenReturn("refresh-token");
+
+		LoginResponse loginResponse = authService.loginWithNaver("naver-access-token", response);
+
+		verify(memberRepository, never()).save(any());
+		verify(refreshTokenRepository).save(3L, "refresh-token");
+		assertThat(loginResponse.needsProfileSetup()).isFalse();
+		assertThat(loginResponse.memberId()).isEqualTo(3L);
 	}
 
 	@Test

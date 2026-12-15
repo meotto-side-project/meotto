@@ -3,11 +3,13 @@
 import Logo from "@/components/ui/Logo/Logo";
 import TomatoSymbol from "@/components/ui/TomatoSymbol/TomatoSymbol";
 
+import { useIsAndroidApp } from "../hooks/useIsAndroidApp";
 import { useSocialLogin } from "../hooks/useSocialLogin";
 import SocialLoginButton from "./SocialLoginButton";
 
 const LoginScreen = () => {
-  const { login, isPending, isError } = useSocialLogin();
+  const { login, isPending, errorMessage } = useSocialLogin();
+  const isAndroidApp = useIsAndroidApp();
 
   return (
     <main className="flex min-h-dvh flex-col bg-gray-50 px-6.75 pt-[max(env(safe-area-inset-top),0px)] pb-[max(env(safe-area-inset-bottom),2rem)]">
@@ -16,9 +18,9 @@ const LoginScreen = () => {
         <Logo className="w-47 text-logo-red" />
       </div>
       <div className="flex flex-col gap-2.5">
-        {isError && (
+        {errorMessage && (
           <p role="alert" className="text-center text-body-s text-danger">
-            로그인에 실패했어요. 다시 시도해 주세요.
+            {errorMessage}
           </p>
         )}
         <SocialLoginButton
@@ -28,15 +30,16 @@ const LoginScreen = () => {
         />
         <SocialLoginButton
           provider="naver"
-          disabled
-          className="disabled:opacity-100"
-          title="네이버 로그인은 준비 중이에요"
-        />
-        <SocialLoginButton
-          provider="apple"
           disabled={isPending}
-          onClick={() => void login("apple")}
+          onClick={() => void login("naver")}
         />
+        {!isAndroidApp && (
+          <SocialLoginButton
+            provider="apple"
+            disabled={isPending}
+            onClick={() => void login("apple")}
+          />
+        )}
       </div>
     </main>
   );

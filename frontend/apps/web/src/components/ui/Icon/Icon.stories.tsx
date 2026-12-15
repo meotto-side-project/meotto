@@ -3,10 +3,12 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import BellIcon from "./BellIcon";
 import ChevronLeftIcon from "./ChevronLeftIcon";
 import CloseIcon from "./CloseIcon";
+import CopyIcon from "./CopyIcon";
 import DownloadIcon from "./DownloadIcon";
 import EmojiIcon from "./EmojiIcon";
 import HomeIcon from "./HomeIcon";
 import ImageIcon from "./ImageIcon";
+import MoreIcon from "./MoreIcon";
 import PencilIcon from "./PencilIcon";
 import StarIcon from "./StarIcon";
 
@@ -29,6 +31,8 @@ const outline = [
   ["ChevronLeft", ChevronLeftIcon],
   ["Pencil", PencilIcon],
   ["Image", ImageIcon],
+  ["Copy", CopyIcon],
+  ["More", MoreIcon],
 ] as const;
 
 const filled = [

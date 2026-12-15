@@ -7,8 +7,10 @@ import com.meotto.api.domain.auth.domain.repository.RefreshTokenRepository;
 import com.meotto.api.domain.auth.exception.AuthErrorCode;
 import com.meotto.api.domain.auth.infrastructure.client.AppleApiClient;
 import com.meotto.api.domain.auth.infrastructure.client.KakaoApiClient;
+import com.meotto.api.domain.auth.infrastructure.client.NaverApiClient;
 import com.meotto.api.domain.auth.infrastructure.dto.AppleUserInfo;
 import com.meotto.api.domain.auth.infrastructure.dto.KakaoUserInfo;
+import com.meotto.api.domain.auth.infrastructure.dto.NaverUserInfo;
 import com.meotto.api.domain.auth.presentation.response.LoginResponse;
 import com.meotto.api.domain.member.domain.entity.MemberEntity;
 import com.meotto.api.domain.member.domain.model.Member;
@@ -34,6 +36,7 @@ public class AuthService {
 
 	private final KakaoApiClient kakaoApiClient;
 	private final AppleApiClient appleApiClient;
+	private final NaverApiClient naverApiClient;
 	private final MemberRepository memberRepository;
 	private final RefreshTokenRepository refreshTokenRepository;
 	private final JwtTokenProvider jwtTokenProvider;
@@ -53,6 +56,15 @@ public class AuthService {
 		AppleUserInfo appleUserInfo = appleApiClient.verifyIdentityToken(identityToken);
 		Member member = getOrCreateMember(
 			OAuthProvider.APPLE, appleUserInfo.providerId(), DEFAULT_APPLE_NICKNAME, null);
+		issueTokens(member.id(), member.role().name(), response);
+		return new LoginResponse(member.handle() == null, member.id());
+	}
+
+	public LoginResponse loginWithNaver(String naverAccessToken, HttpServletResponse response) {
+		NaverUserInfo naverUserInfo = naverApiClient.getUserInfo(naverAccessToken);
+		Member member = getOrCreateMember(
+			OAuthProvider.NAVER, naverUserInfo.providerId(), naverUserInfo.nickname(),
+			naverUserInfo.profileImageUrl());
 		issueTokens(member.id(), member.role().name(), response);
 		return new LoginResponse(member.handle() == null, member.id());
 	}

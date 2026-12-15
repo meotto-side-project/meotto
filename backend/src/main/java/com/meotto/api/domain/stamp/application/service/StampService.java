@@ -1,0 +1,116 @@
+package com.meotto.api.domain.stamp.application.service;
+
+import java.util.List;
+import java.util.Objects;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.meotto.api.domain.friend.domain.repository.FriendshipRepository;
+import com.meotto.api.domain.member.domain.repository.MemberRepository;
+import com.meotto.api.domain.sharelink.domain.entity.ShareLinkEntity;
+import com.meotto.api.domain.sharelink.domain.repository.ShareLinkRepository;
+import com.meotto.api.domain.sharelink.exception.ShareLinkErrorCode;
+import com.meotto.api.domain.stamp.domain.entity.StampEntity;
+import com.meotto.api.domain.stamp.domain.entity.StampKeywordEntity;
+import com.meotto.api.domain.stamp.domain.model.Stamp;
+import com.meotto.api.domain.stamp.domain.model.enums.SenderType;
+import com.meotto.api.domain.stamp.domain.model.enums.StampKeyword;
+import com.meotto.api.domain.stamp.domain.repository.StampKeywordRepository;
+import com.meotto.api.domain.stamp.domain.repository.StampRepository;
+import com.meotto.api.domain.stamp.exception.StampErrorCode;
+import com.meotto.api.domain.stamp.presentation.request.SendStampRequest;
+import com.meotto.api.global.exception.BusinessException;
+import com.meotto.api.global.security.context.SecurityUtil;
+
+import lombok.RequiredArgsConstructor;
+
+@Service
+@RequiredArgsConstructor
+@Transactional
+public class StampService {
+
+	private final StampRepository stampRepository;
+	private final StampKeywordRepository stampKeywordRepository;
+	private final FriendshipRepository friendshipRepository;
+	private final ShareLinkRepository shareLinkRepository;
+	private final MemberRepository memberRepository;
+
+	public Stamp send(SendStampRequest request) {
+		validateSenderContext(request);
+
+		List<String> keywords = request.keywords() == null ? List.of() : request.keywords();
+		String message = normalizeMessage(request.message());
+		validateKeywords(keywords);
+		validateContent(keywords, message);
+
+		Long senderId;
+		SenderType senderType;
+		Long receiverId;
+
+		if (request.shareLinkToken() != null) {
+			receiverId = resolveReceiverByShareLink(request.shareLinkToken());
+			senderId = null;
+			senderType = SenderType.GUEST;
+		} else {
+			Long currentUserId = SecurityUtil.getCurrentUserId();
+			receiverId = request.receiverId();
+			if (!friendshipRepository.existsByMemberIdAndFriendIdAndDeletedAtIsNull(currentUserId, receiverId)) {
+				throw new BusinessException(StampErrorCode.FRIEND_NOT_FOUND);
+			}
+			senderId = currentUserId;
+			senderType = SenderType.MEMBER;
+		}
+
+		StampEntity stampEntity = stampRepository.save(
+			StampEntity.from(Stamp.create(senderId, senderType, receiverId, message, keywords)));
+		keywords.forEach(
+			keyword -> stampKeywordRepository.save(StampKeywordEntity.of(stampEntity.getId(), keyword)));
+
+		notifyReceiver(stampEntity);
+
+		return stampEntity.toModel(keywords);
+	}
+
+	private void validateSenderContext(SendStampRequest request) {
+		boolean hasReceiverId = request.receiverId() != null;
+		boolean hasShareLinkToken = request.shareLinkToken() != null;
+		if (hasReceiverId == hasShareLinkToken) {
+			throw new BusinessException(StampErrorCode.INVALID_SENDER_CONTEXT);
+		}
+	}
+
+	private void validateKeywords(List<String> keywords) {
+		boolean hasInvalidKeyword = keywords.stream().anyMatch(keyword -> !StampKeyword.isValidLabel(keyword));
+		if (hasInvalidKeyword) {
+			throw new BusinessException(StampErrorCode.INVALID_KEYWORD);
+		}
+	}
+
+	private void validateContent(List<String> keywords, String message) {
+		if (keywords.isEmpty() && message == null) {
+			throw new BusinessException(StampErrorCode.EMPTY_CONTENT);
+		}
+	}
+
+	private Long resolveReceiverByShareLink(String token) {
+		ShareLinkEntity shareLink = shareLinkRepository.findByTokenAndDeletedAtIsNull(token)
+			.orElseThrow(() -> new BusinessException(ShareLinkErrorCode.SHARE_LINK_NOT_FOUND));
+
+		return memberRepository.findByIdAndDeletedAtIsNull(shareLink.getMemberId())
+			.orElseThrow(() -> new BusinessException(ShareLinkErrorCode.SHARE_LINK_INVALID))
+			.getId();
+	}
+
+	private String normalizeMessage(String message) {
+		if (message == null) {
+			return null;
+		}
+		String trimmed = message.trim();
+		return trimmed.isEmpty() ? null : trimmed;
+	}
+
+	private void notifyReceiver(StampEntity stampEntity) {
+		Objects.requireNonNull(stampEntity);
+	}
+}

@@ -51,6 +51,7 @@ class FriendServiceTest {
 	void addFriend_정상이면_양방향으로_친구관계를_생성한다() {
 		MemberEntity friendMember = MemberEntity.from(
 			Member.create("친구", null, OAuthProvider.KAKAO, "provider-id"));
+		friendMember.updateHandle("friend_handle");
 		when(memberRepository.findByIdAndDeletedAtIsNull(2L)).thenReturn(Optional.of(friendMember));
 		when(friendshipRepository.existsByMemberIdAndFriendIdAndDeletedAtIsNull(1L, 2L)).thenReturn(false);
 
@@ -108,9 +109,28 @@ class FriendServiceTest {
 	}
 
 	@Test
+	void addFriend_상대가_가입미완료회원이면_MEMBER_NOT_FOUND_예외() {
+		MemberEntity incompleteMember = MemberEntity.from(
+			Member.create("가입중", null, OAuthProvider.KAKAO, "provider-id"));
+		when(memberRepository.findByIdAndDeletedAtIsNull(2L)).thenReturn(Optional.of(incompleteMember));
+
+		try (MockedStatic<SecurityUtil> mocked = mockStatic(SecurityUtil.class)) {
+			mocked.when(SecurityUtil::getCurrentUserId).thenReturn(1L);
+
+			assertThatThrownBy(() -> friendService.addFriend(new AddFriendRequest(2L)))
+				.isInstanceOf(BusinessException.class)
+				.satisfies(e -> assertThat(((BusinessException)e).getErrorCode())
+					.isEqualTo(FriendErrorCode.MEMBER_NOT_FOUND));
+
+			verify(friendshipRepository, never()).save(any());
+		}
+	}
+
+	@Test
 	void addFriend_이미친구면_멱등하게_처리() {
 		MemberEntity friendMember = MemberEntity.from(
 			Member.create("친구", null, OAuthProvider.KAKAO, "provider-id"));
+		friendMember.updateHandle("friend_handle");
 		when(memberRepository.findByIdAndDeletedAtIsNull(2L)).thenReturn(Optional.of(friendMember));
 		when(friendshipRepository.existsByMemberIdAndFriendIdAndDeletedAtIsNull(1L, 2L)).thenReturn(true);
 
@@ -217,6 +237,20 @@ class FriendServiceTest {
 			List<FriendSearchResult> results = friendService.search("토마토");
 
 			assertThat(results).isEmpty();
+		}
+	}
+
+	@Test
+	void search_가입미완료_회원은_결과에서_제외된다() {
+		when(memberRepository.searchByNicknameOrHandle("토마토", 1L)).thenReturn(List.of());
+
+		try (MockedStatic<SecurityUtil> mocked = mockStatic(SecurityUtil.class)) {
+			mocked.when(SecurityUtil::getCurrentUserId).thenReturn(1L);
+
+			List<FriendSearchResult> results = friendService.search("토마토");
+
+			assertThat(results).isEmpty();
+			verify(memberRepository).searchByNicknameOrHandle("토마토", 1L);
 		}
 	}
 
@@ -372,9 +406,26 @@ class FriendServiceTest {
 	}
 
 	@Test
+	void getProfile_상대가_가입미완료회원이면_MEMBER_NOT_FOUND_예외() {
+		MemberEntity incompleteMember = MemberEntity.from(
+			Member.create("가입중", null, OAuthProvider.KAKAO, "provider-id"));
+		when(memberRepository.findByIdAndDeletedAtIsNull(2L)).thenReturn(Optional.of(incompleteMember));
+
+		try (MockedStatic<SecurityUtil> mocked = mockStatic(SecurityUtil.class)) {
+			mocked.when(SecurityUtil::getCurrentUserId).thenReturn(1L);
+
+			assertThatThrownBy(() -> friendService.getProfile(2L))
+				.isInstanceOf(BusinessException.class)
+				.satisfies(e -> assertThat(((BusinessException)e).getErrorCode())
+					.isEqualTo(FriendErrorCode.MEMBER_NOT_FOUND));
+		}
+	}
+
+	@Test
 	void getProfile_이미친구면_isFriend가_true() {
 		MemberEntity member = MemberEntity.from(
 			Member.create("친구", null, OAuthProvider.KAKAO, "provider-id"));
+		member.updateHandle("friend_handle");
 		ReflectionTestUtils.setField(member, "id", 2L);
 		when(memberRepository.findByIdAndDeletedAtIsNull(2L)).thenReturn(Optional.of(member));
 		when(friendshipRepository.existsByMemberIdAndFriendIdAndDeletedAtIsNull(1L, 2L)).thenReturn(true);
@@ -392,6 +443,7 @@ class FriendServiceTest {
 	void getProfile_친구가_아니면_isFriend가_false() {
 		MemberEntity member = MemberEntity.from(
 			Member.create("친구아님", null, OAuthProvider.KAKAO, "provider-id"));
+		member.updateHandle("friend_handle");
 		ReflectionTestUtils.setField(member, "id", 2L);
 		when(memberRepository.findByIdAndDeletedAtIsNull(2L)).thenReturn(Optional.of(member));
 		when(friendshipRepository.existsByMemberIdAndFriendIdAndDeletedAtIsNull(1L, 2L)).thenReturn(false);

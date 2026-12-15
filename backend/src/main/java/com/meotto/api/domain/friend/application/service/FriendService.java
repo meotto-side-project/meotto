@@ -89,6 +89,9 @@ public class FriendService {
 		Long currentMemberId = SecurityUtil.getCurrentUserId();
 		MemberEntity member = memberRepository.findByIdAndDeletedAtIsNull(memberId)
 			.orElseThrow(() -> new BusinessException(FriendErrorCode.MEMBER_NOT_FOUND));
+		if (member.getHandle() == null) {
+			throw new BusinessException(FriendErrorCode.MEMBER_NOT_FOUND);
+		}
 
 		boolean isFriend = friendshipRepository
 			.existsByMemberIdAndFriendIdAndDeletedAtIsNull(currentMemberId, memberId);
@@ -105,8 +108,11 @@ public class FriendService {
 			throw new BusinessException(FriendErrorCode.CANNOT_ADD_SELF);
 		}
 
-		memberRepository.findByIdAndDeletedAtIsNull(friendId)
+		MemberEntity friendMember = memberRepository.findByIdAndDeletedAtIsNull(friendId)
 			.orElseThrow(() -> new BusinessException(FriendErrorCode.MEMBER_NOT_FOUND));
+		if (friendMember.getHandle() == null) {
+			throw new BusinessException(FriendErrorCode.MEMBER_NOT_FOUND);
+		}
 
 		if (friendshipRepository.existsByMemberIdAndFriendIdAndDeletedAtIsNull(memberId, friendId)) {
 			return;
