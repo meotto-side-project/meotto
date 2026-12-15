@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
 import LoginScreen from "@/components/features/auth/components/LoginScreen";
 
@@ -7,13 +8,27 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-type LoginPageProps = {
-  searchParams: Promise<{ error?: string | string[] }>;
-};
+type SearchParams = Promise<{ error?: string | string[] }>;
 
-export default async function LoginPage({ searchParams }: LoginPageProps) {
+const LoginWithAuthError = async ({
+  searchParams,
+}: {
+  searchParams: SearchParams;
+}) => {
   const { error } = await searchParams;
   return (
     <LoginScreen authError={typeof error === "string" ? error : undefined} />
+  );
+};
+
+export default function LoginPage({
+  searchParams,
+}: {
+  searchParams: SearchParams;
+}) {
+  return (
+    <Suspense fallback={<LoginScreen />}>
+      <LoginWithAuthError searchParams={searchParams} />
+    </Suspense>
   );
 }
