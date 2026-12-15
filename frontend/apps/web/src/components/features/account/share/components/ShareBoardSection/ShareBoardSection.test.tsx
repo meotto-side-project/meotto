@@ -240,6 +240,19 @@ describe("공유 링크 표시", () => {
     expect(screen.getByText(MEMBER_SHARE_LINK_MOCK_URL)).toBeInTheDocument();
   });
 
+  test("복사 아이콘은 링크 텍스트 앞(왼쪽)에 있다", async () => {
+    renderSection();
+
+    const button = await findCopyButton();
+    const icon = button.querySelector("svg");
+    const urlText = screen.getByText(MEMBER_SHARE_LINK_MOCK_URL);
+
+    if (!icon) throw new Error("복사 아이콘이 렌더되지 않았다");
+    expect(
+      icon.compareDocumentPosition(urlText) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   test("QR코드는 공유 링크 url을 담는다", async () => {
     const expected = qrPathDataFor(MEMBER_SHARE_LINK_MOCK_URL);
     const otherUrl = qrPathDataFor("https://meotto.io.kr/s/other-token");

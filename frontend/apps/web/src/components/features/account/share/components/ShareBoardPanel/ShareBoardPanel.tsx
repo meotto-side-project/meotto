@@ -116,17 +116,17 @@ const ShareBoardPanel = ({ state, ...props }: ShareBoardPanelProps) => {
             aria-describedby={url ? urlId : undefined}
             disabled={!url}
             onClick={handleCopy}
-            className="flex h-10 max-w-47 min-w-0 items-center gap-1.5 rounded-md bg-white px-3.75 disabled:cursor-not-allowed"
+            className="flex h-10 max-w-47 min-w-0 items-center gap-1.75 rounded-md bg-white px-3.75 disabled:cursor-not-allowed"
           >
             {url ? (
               <>
+                <CopyIcon className="size-5 shrink-0 text-gray-300" />
                 <span
                   id={urlId}
                   className="min-w-0 truncate text-body-s font-medium text-gray-700"
                 >
                   {url}
                 </span>
-                <CopyIcon className="size-4 shrink-0 text-gray-500" />
               </>
             ) : (
               <span
