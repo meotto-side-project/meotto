@@ -77,7 +77,7 @@
 
 - BE: `FriendService` 단위 테스트 — 양방향 추가(양쪽에 행 생성), 자기 자신 추가 거부, 중복 추가 멱등 처리, 탈퇴 회원 제외, 검색/목록/단일 조회의 `isFriend` 계산
 - FE-web: 컴포넌트·훅(Vitest + RTL) — 검색 입력, 친구 추가 버튼 상태 전환, 목록 렌더링. E2E(Playwright) — 검색→추가→목록→칭찬판 이동 흐름
-- 사람이 확인할 AC: F-54(실제 도장 보내기 전체 흐름)는 `send-stamp` 쪽 구현이 끝나야 실서버로 확인 가능 — 그 전까지는 "`/send-stamp/message?friendId=` 링크 이동만 확인, 송금 자체는 미검증"
+- 사람이 확인할 AC: F-54(실제 도장 보내기 전체 흐름)는 `send-stamp` 쪽 구현이 끝나야 실서버로 확인 가능 — 그 전까지는 "`/send-stamp/message?friendId=` 링크 이동만 확인, 도장 전송 자체는 미검증"
 
 ## Tasks
 
@@ -92,7 +92,7 @@
 | T-F52-02 | 친구 목록 화면(사진·이름·`@아이디`, 토마토 수 배지 제외) | FE-web | F-52 AC | frontend/apps/web/src/components/features/friends/** | T-F50-00, 계약 C-3 확정 | cd frontend && pnpm lint && pnpm check-types. 수동 확인: MSW 목 | MEO-107 |
 | T-F53-01 | 친구 단일 프로필 조회 API(C-4) | BE | F-53 | backend/src/main/java/com/meotto/api/domain/friend/** | T-F51-01, 계약 C-4 확정 | cd backend && ./gradlew spotlessCheck checkstyleMain test | MEO-104 |
 | T-F53-02 | 친구 칭찬판 최소 shell 화면(헤더 + 상태별 버튼) | FE-web | F-53 AC | frontend/apps/web/src/components/features/friends/** | T-F50-00, T-F51-02, 계약 C-4 확정 | cd frontend && pnpm lint && pnpm check-types. 수동 확인: MSW 목 | MEO-108 |
-| T-F54-01 | 친구 칭찬판에서 도장찍기 진입(친구 선택 생략) | FE-web | F-54 AC | frontend/apps/web/src/components/features/friends/** | T-F53-02, `send-stamp` Plan의 받는 사람 프리셋 진입(`/send-stamp/message?friendId={memberId}`). 라우트 화면은 `send-stamp` Task에서 구현 | 수동 확인: `토마토 보내기` 탭 시 위 경로로 이동하는지만 (메시지 작성 화면과 실제 송금은 `send-stamp` 완성 후) | MEO-109 |
+| T-F54-01 | 친구 칭찬판에서 도장찍기 진입(친구 선택 생략) | FE-web | F-54 AC | frontend/apps/web/src/components/features/friends/** | T-F53-02, `send-stamp` Plan의 받는 사람 프리셋 진입(`/send-stamp/message?friendId={memberId}`). 라우트 화면은 `send-stamp` Task에서 구현 | 수동 확인: `토마토 보내기` 탭 시 위 경로로 이동하는지만 (메시지 작성 화면과 실제 도장 전송은 `send-stamp` 완성 후) | MEO-109 |
 | T-F50-99 | 실서버 연동 확인 | FE-web | F-50~F-54 | - | T-F50-01, T-F51-01, T-F52-01, T-F53-01 | 수동 확인: `NEXT_PUBLIC_API_MOCKING` 끄고 검색·추가·목록·칭찬판 흐름. 목으로만 본 AC는 "실서버 연동 미검증" | MEO-110 |
 
 AC 연결: "친구 목록 항목 탭 시 친구 칭찬판 이동" → T-F52-02, T-F53-02. "친구 추가 후 버튼이 `친구`로 바뀜"·"양방향" → T-F51-01, T-F51-02. "토마토 보내기 탭 시 F-21 이동" → T-F54-01. "MVP 추천 없음" → T-F50-02. "검색은 닉네임·`@아이디` 대상"·"검색 결과에 본인 제외" → T-F50-01, T-F50-02. "친구 목록 최근 추가순 정렬" → T-F52-01, T-F52-02. "제한된 칭찬판은 F-53 설명 항목까지만" → my-board/stamp Plan에서 구현(이 Plan은 F-53 최소 shell만이라 Task 연결 없음, 위 "보류 질문" 참고). 연결되지 않은 AC 없음.
