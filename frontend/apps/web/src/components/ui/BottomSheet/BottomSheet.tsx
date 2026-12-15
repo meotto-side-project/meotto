@@ -17,6 +17,8 @@ interface BottomSheetProps extends Omit<
   onClose: () => void;
   title: string;
   children: ReactNode;
+  // 제목 아래에 고정되는 영역이다. children만 스크롤된다.
+  header?: ReactNode;
   // 없으면 하단 가운데에 닫기 버튼을 띄우고, 있으면 그 자리를 대신한다.
   action?: ReactNode;
 }
@@ -26,6 +28,7 @@ const BottomSheet = ({
   onClose,
   title,
   children,
+  header,
   action,
   className,
   ...props
@@ -63,7 +66,13 @@ const BottomSheet = ({
         >
           {title}
         </h2>
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-2.5 pb-29.5">
+        {header && <div className="shrink-0 px-5 pt-2.5 pb-7.5">{header}</div>}
+        <div
+          className={cn(
+            "mb-12.5 min-h-0 flex-1 overflow-y-auto px-5 pb-17 [scrollbar-width:thin] [scrollbar-color:var(--color-gray-200)_transparent]",
+            header ? "pt-0" : "pt-2.5",
+          )}
+        >
           {children}
         </div>
         <div className="absolute inset-x-5 bottom-5 flex justify-center">

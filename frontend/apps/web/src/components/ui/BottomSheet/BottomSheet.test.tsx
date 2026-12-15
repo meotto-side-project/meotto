@@ -101,3 +101,20 @@ it("ESC를 누르면 onClose가 호출된다", async () => {
 
   expect(onClose).toHaveBeenCalledOnce();
 });
+
+it("header는 스크롤되는 내용 영역 밖에 고정해서 렌더링한다", () => {
+  render(
+    <BottomSheet
+      open
+      onClose={() => {}}
+      title="친구"
+      header={<input aria-label="검색" />}
+    >
+      <p>내용</p>
+    </BottomSheet>,
+  );
+
+  const scrollArea = screen.getByText("내용").parentElement;
+  expect(screen.getByLabelText("검색")).toBeInTheDocument();
+  expect(scrollArea).not.toContainElement(screen.getByLabelText("검색"));
+});
