@@ -1,10 +1,12 @@
 import { AUTH_PATHS } from "@/lib/api/authPaths";
 
+import type { SocialLoginProvider } from "../queries/useSocialLoginMutation";
+
 export const AUTH_ENDPOINTS = {
   kakaoLogin: AUTH_PATHS.kakaoLogin,
   appleLogin: AUTH_PATHS.appleLogin,
   naverLogin: AUTH_PATHS.naverLogin,
-  socialAuthorize: (provider: "kakao" | "naver") =>
+  socialAuthorize: (provider: Exclude<SocialLoginProvider, "apple">) =>
     `/api/auth/${provider}/authorize`,
   reissue: AUTH_PATHS.reissue,
   handleSuggestion: "/api/members/handle-suggestion",
