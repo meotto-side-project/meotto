@@ -22,6 +22,14 @@ test("클릭하면 onClick을 호출한다", async () => {
   expect(onClick).toHaveBeenCalledTimes(1);
 });
 
+test("float variant는 기본 variant의 크기와 배경 클래스를 붙이지 않는다", () => {
+  render(<IconButton label="닫기" variant="float" />);
+
+  const button = screen.getByRole("button", { name: "닫기" });
+  expect(button).toHaveClass("size-12", "bg-white");
+  expect(button).not.toHaveClass("size-11.5", "bg-white/30");
+});
+
 test("variant에 맞는 토큰 클래스를 붙인다", () => {
   render(<IconButton label="변경" variant="dark" />);
 
