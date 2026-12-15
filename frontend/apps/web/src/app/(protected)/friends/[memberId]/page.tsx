@@ -10,5 +10,5 @@ export default async function FriendProfilePage({ params }: Props) {
   if (!/^\d+$/.test(memberId) || !Number.isSafeInteger(id) || id <= 0) {
     notFound();
   }
-  return <FriendProfileScreen memberId={id} />;
+  return <FriendProfileScreen key={id} memberId={id} />;
 }
