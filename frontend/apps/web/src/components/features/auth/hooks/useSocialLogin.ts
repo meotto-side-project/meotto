@@ -40,6 +40,19 @@ export const useSocialLogin = ({ authError }: UseSocialLoginOptions = {}) => {
 
   useEffect(() => () => requestRef.current?.abort(), []);
 
+  // 소셜 로그인 페이지에서 뒤로가기로 돌아오면 브라우저가 이동 직전 상태(대기 중)를 그대로 복원한다.
+  useEffect(() => {
+    const handlePageShow = (event: PageTransitionEvent) => {
+      if (!event.persisted || requestRef.current) {
+        return;
+      }
+      inFlightRef.current = false;
+      setIsWaitingToken(false);
+    };
+    window.addEventListener("pageshow", handlePageShow);
+    return () => window.removeEventListener("pageshow", handlePageShow);
+  }, []);
+
   const handleTokenResult = (
     provider: SocialLoginProvider,
     result: SocialTokenResultPayload,

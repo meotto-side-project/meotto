@@ -396,6 +396,49 @@ test("error=failed 뒤 다시 누르면 실패 문구를 지우고 이동한다"
   expect(navigateTo).toHaveBeenCalledOnce();
 });
 
+const dispatchPageShow = (persisted: boolean) =>
+  act(() => {
+    const event = new Event("pageshow");
+    Object.defineProperty(event, "persisted", { value: persisted });
+    window.dispatchEvent(event);
+  });
+
+test("이동 뒤 뒤로가기로 복원되면(pageshow persisted) 버튼이 다시 켜지고 다시 이동할 수 있다", async () => {
+  const user = userEvent.setup();
+  renderScreen();
+
+  await user.click(kakaoButton());
+  expect(kakaoButton()).toBeDisabled();
+
+  dispatchPageShow(true);
+
+  expect(kakaoButton()).toBeEnabled();
+  expect(naverButton()).toBeEnabled();
+  await user.click(naverButton());
+  expect(navigateTo).toHaveBeenCalledTimes(2);
+});
+
+test("persisted가 아닌 pageshow는 대기 상태를 풀지 않는다", async () => {
+  const user = userEvent.setup();
+  renderScreen();
+
+  await user.click(kakaoButton());
+  dispatchPageShow(false);
+
+  expect(kakaoButton()).toBeDisabled();
+});
+
+test("앱 안에서 브리지 결과를 기다리는 중에는 pageshow persisted로 풀리지 않는다", async () => {
+  const user = userEvent.setup();
+  enterApp();
+  renderScreen();
+
+  await user.click(kakaoButton());
+  dispatchPageShow(true);
+
+  expect(kakaoButton()).toBeDisabled();
+});
+
 test("알 수 없는 error 값은 무시한다", () => {
   renderScreen("something-else");
 
