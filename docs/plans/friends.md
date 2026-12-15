@@ -3,7 +3,7 @@
 - Spec: docs/specs/friends.md
 - F-ID: F-50 ~ F-54
 - 상태: approved
-- 선행 Plan: `auth-onboarding`(F-03, Member) 하드 / `mypage-settings`(F-42, F-43) 소프트 / `my-board`(stamp 도메인, 미작성) 하드(범위 축소로 회피) / `send-stamp`(F-21~F-24, 미작성) 하드(가정으로 진행)
+- 선행 Plan: `auth-onboarding`(F-03, Member) 하드 / `mypage-settings`(F-42, F-43) 소프트 / `my-board`(stamp 도메인, 미작성) 하드(범위 축소로 회피) / `send-stamp`(F-21~F-24, approved) 하드
 - Linear 상위 이슈: FE MEO-98, BE MEO-99
 
 ## 선행 Plan과 가정
@@ -12,7 +12,7 @@
 |---|---|---|---|
 | auth-onboarding (F-03, `Member`) | 하드 | approved, 구현됨 | `Member` Entity·Repository(`findByIdAndDeletedAtIsNull`, `findByHandle` 등)를 그대로 재사용한다. 프로필 요약 필드(`nickname`, `handle`, `profileImageUrl`)는 이미 존재한다 |
 | my-board (F-30~F-35, stamp 도메인) | 하드 | **미작성** (Plan도 `domain/stamp`도 없음) | F-53(친구 칭찬판)의 "상자 속 토마토", "많이 받은 칭찬", "나와의 토마토 기록", "배지 컬렉션"과 F-52(친구 목록)의 "나와 주고받은 토마토 수"는 전부 stamp 데이터가 필요하다. **범위 축소(선택지 C)로 처리**: 이번 Plan은 이 필드들을 전부 제외한 최소 화면만 만든다. `my-board`/stamp Plan이 생기면 그 Plan의 Task로 이 화면들에 카운트·목록을 채워 넣는다(이 Plan에 재검증 Task를 미리 걸어두지 않는다 — 아직 없는 Plan의 Task ID를 선행으로 못 쓰기 때문) |
-| send-stamp (F-20~F-24) | 하드 | **미작성** | F-54("친구 칭찬판에서 곧바로 도장 보내기")는 "메시지 작성 화면에 받는 사람이 미리 정해진 채로 진입하는 경로가 있다"고 가정한다(`auth-onboarding` Plan이 공유 링크 진입에 대해 쓴 것과 같은 가정 방식). 정확한 라우트·파라미터는 `send-stamp` Plan이 정하면 그대로 따른다 |
+| send-stamp (F-20~F-24) | 하드 | approved, 미구현 | F-54("친구 칭찬판에서 곧바로 도장 보내기")는 `send-stamp` Plan "받는 사람 프리셋 진입"이 정한 `/send-stamp/message?friendId={memberId}`로 진입한다(쿼리 파라미터로 받는 사람을 프리셋). 이 라우트는 `send-stamp` Task에서 구현되므로, 구현 전에는 링크만 걸고 화면은 확인하지 못한다 |
 | mypage-settings (F-42 `내 칭찬판 공개`, F-43 `보낸 칭찬 공개`) | 소프트 | approved, 일부 구현됨 | 이번 Plan의 F-53은 최소 shell만 다뤄서 공개 설정에 따른 분기가 필요 없다(아래 "결정 사항" 참고). `my-board`/stamp 연계로 전체 칭찬판을 채울 때 다시 필요해진다 |
 
 ## 결정 사항
@@ -35,7 +35,7 @@
 - 자기 자신 추가는 막는다(`CANNOT_ADD_SELF`).
 - 탈퇴 회원(`Member.deletedAt`)은 검색 결과·목록·단일 프로필 조회에서 전부 제외한다(`MemberRepository`의 기존 `AndDeletedAtIsNull` 패턴 재사용).
 - 검색·목록·단일 프로필 응답에는 현재 로그인 사용자 기준 `isFriend`를 같이 내려줘서 FE가 버튼 상태를 바로 그릴 수 있게 한다.
-- F-54는 BE 변경이 없다. FE가 친구 칭찬판의 `토마토 보내기`를 누르면 받는 사람이 이미 정해진 상태로 메시지 작성 화면에 진입한다(정확한 방법은 `send-stamp` Plan 가정 참고).
+- F-54는 BE 변경이 없다. FE가 친구 칭찬판의 `토마토 보내기`를 누르면 받는 사람이 이미 정해진 상태로 메시지 작성 화면에 진입한다(`/send-stamp/message?friendId={memberId}`, `send-stamp` Plan "받는 사람 프리셋 진입" 참고).
 
 ## 프론트엔드 범위
 
@@ -77,7 +77,7 @@
 
 - BE: `FriendService` 단위 테스트 — 양방향 추가(양쪽에 행 생성), 자기 자신 추가 거부, 중복 추가 멱등 처리, 탈퇴 회원 제외, 검색/목록/단일 조회의 `isFriend` 계산
 - FE-web: 컴포넌트·훅(Vitest + RTL) — 검색 입력, 친구 추가 버튼 상태 전환, 목록 렌더링. E2E(Playwright) — 검색→추가→목록→칭찬판 이동 흐름
-- 사람이 확인할 AC: F-54(실제 도장 보내기 전체 흐름)는 `send-stamp` 쪽 구현이 끝나야 실서버로 확인 가능 — 그 전까지는 "진입 경로만 가정으로 확인, 송금 자체는 미검증"
+- 사람이 확인할 AC: F-54(실제 도장 보내기 전체 흐름)는 `send-stamp` 쪽 구현이 끝나야 실서버로 확인 가능 — 그 전까지는 "`/send-stamp/message?friendId=` 링크 이동만 확인, 송금 자체는 미검증"
 
 ## Tasks
 
@@ -92,7 +92,7 @@
 | T-F52-02 | 친구 목록 화면(사진·이름·`@아이디`, 토마토 수 배지 제외) | FE-web | F-52 AC | frontend/apps/web/src/components/features/friends/** | T-F50-00, 계약 C-3 확정 | cd frontend && pnpm lint && pnpm check-types. 수동 확인: MSW 목 | MEO-107 |
 | T-F53-01 | 친구 단일 프로필 조회 API(C-4) | BE | F-53 | backend/src/main/java/com/meotto/api/domain/friend/** | T-F51-01, 계약 C-4 확정 | cd backend && ./gradlew spotlessCheck checkstyleMain test | MEO-104 |
 | T-F53-02 | 친구 칭찬판 최소 shell 화면(헤더 + 상태별 버튼) | FE-web | F-53 AC | frontend/apps/web/src/components/features/friends/** | T-F50-00, T-F51-02, 계약 C-4 확정 | cd frontend && pnpm lint && pnpm check-types. 수동 확인: MSW 목 | MEO-108 |
-| T-F54-01 | 친구 칭찬판에서 도장찍기 진입(친구 선택 생략) | FE-web | F-54 AC | frontend/apps/web/src/components/features/friends/** | T-F53-02, 가정: `send-stamp` 메시지 작성 라우트(받는 사람 프리셋 진입 방식은 `send-stamp` Plan이 정하면 재검증) | 수동 확인: 가정 라우트로 진입 흐름만 (실제 송금은 `send-stamp` 완성 후) | MEO-109 |
+| T-F54-01 | 친구 칭찬판에서 도장찍기 진입(친구 선택 생략) | FE-web | F-54 AC | frontend/apps/web/src/components/features/friends/** | T-F53-02, `send-stamp` Plan의 받는 사람 프리셋 진입(`/send-stamp/message?friendId={memberId}`). 라우트 화면은 `send-stamp` Task에서 구현 | 수동 확인: `토마토 보내기` 탭 시 위 경로로 이동하는지만 (메시지 작성 화면과 실제 송금은 `send-stamp` 완성 후) | MEO-109 |
 | T-F50-99 | 실서버 연동 확인 | FE-web | F-50~F-54 | - | T-F50-01, T-F51-01, T-F52-01, T-F53-01 | 수동 확인: `NEXT_PUBLIC_API_MOCKING` 끄고 검색·추가·목록·칭찬판 흐름. 목으로만 본 AC는 "실서버 연동 미검증" | MEO-110 |
 
 AC 연결: "친구 목록 항목 탭 시 친구 칭찬판 이동" → T-F52-02, T-F53-02. "친구 추가 후 버튼이 `친구`로 바뀜"·"양방향" → T-F51-01, T-F51-02. "토마토 보내기 탭 시 F-21 이동" → T-F54-01. "MVP 추천 없음" → T-F50-02. "검색은 닉네임·`@아이디` 대상"·"검색 결과에 본인 제외" → T-F50-01, T-F50-02. "친구 목록 최근 추가순 정렬" → T-F52-01, T-F52-02. "제한된 칭찬판은 F-53 설명 항목까지만" → my-board/stamp Plan에서 구현(이 Plan은 F-53 최소 shell만이라 Task 연결 없음, 위 "보류 질문" 참고). 연결되지 않은 AC 없음.
