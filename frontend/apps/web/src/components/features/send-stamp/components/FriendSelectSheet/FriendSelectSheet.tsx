@@ -54,12 +54,14 @@ const FriendSelectSheet = ({ open, onClose }: FriendSelectSheetProps) => {
           placeholder={SEND_STAMP_MESSAGES.searchLabel}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          className="h-15.25 w-full rounded-md bg-gray-50 px-7.5 text-body-m text-black outline-none placeholder:text-gray-500 focus-visible:ring-2 focus-visible:ring-gray-500"
+          className="h-14.25 w-full rounded-md bg-gray-50 px-7 text-body-m text-black outline-none placeholder:text-gray-700/50 focus-visible:ring-2 focus-visible:ring-gray-500"
         />
       }
       action={
         selectedId !== null ? (
-          <Button onClick={handleCompose}>{SEND_STAMP_MESSAGES.compose}</Button>
+          <Button className="h-16.75!" onClick={handleCompose}>
+            {SEND_STAMP_MESSAGES.compose}
+          </Button>
         ) : undefined
       }
     >
@@ -70,13 +72,13 @@ const FriendSelectSheet = ({ open, onClose }: FriendSelectSheetProps) => {
       </p>
       {isPending && (
         <p role="status" className="text-center text-body-m text-gray-700">
-          {FRIEND_SEARCH_MESSAGES.loading}
+          {SEND_STAMP_MESSAGES.loading}
         </p>
       )}
       {isError && (
         <div className="flex flex-col items-center gap-6">
           <p role="alert" className="text-body-m text-black">
-            {FRIEND_SEARCH_MESSAGES.failed}
+            {SEND_STAMP_MESSAGES.loadFailed}
           </p>
           <Button size="m" onClick={() => void refetch()}>
             {FRIEND_SEARCH_MESSAGES.retry}

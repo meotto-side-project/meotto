@@ -46,6 +46,7 @@ const BottomSheet = ({
         className="absolute inset-0 bg-black/30"
         onClick={onClose}
       />
+      {/* Figma 11/02 시트 높이 627px, 화면 높이 874px */}
       <section
         {...props}
         ref={sheetRef}
@@ -54,28 +55,28 @@ const BottomSheet = ({
         aria-labelledby={titleId}
         tabIndex={-1}
         className={cn(
-          "relative mx-auto flex h-[73dvh] max-h-full min-h-0 w-full max-w-94.5 flex-col rounded-lg bg-white outline-none",
+          "relative mx-auto flex h-[72dvh] max-h-full min-h-0 w-full max-w-94.5 flex-col rounded-lg bg-white outline-none",
           className,
         )}
       >
         <h2
           id={titleId}
-          className="shrink-0 px-5 pt-5 pb-2.5 text-center text-button-l font-semibold text-gray-700"
+          className="shrink-0 px-6 pt-5 pb-3.5 text-center text-button-l font-semibold text-gray-700"
         >
           {title}
         </h2>
-        {header && <div className="shrink-0 px-5 pt-2.5 pb-7.5">{header}</div>}
-        <div
-          className={cn(
-            "mb-12.5 min-h-0 flex-1 overflow-y-auto px-5 pb-17 [scrollbar-width:thin] [scrollbar-color:var(--color-gray-200)_transparent]",
-            header ? "pt-0" : "pt-2.5",
-          )}
-        >
+        {header && <div className="shrink-0 px-6 pb-7.5">{header}</div>}
+        <div className="mb-12.5 min-h-0 flex-1 overflow-y-auto px-6 pb-17 [scrollbar-width:thin] [scrollbar-color:var(--color-gray-200)_transparent]">
           {children}
         </div>
-        <div className="absolute inset-x-5 bottom-5 flex justify-center">
+        <div className="absolute inset-x-3.75 bottom-7.5 flex justify-center">
           {action ?? (
-            <IconButton label={CLOSE_LABEL} variant="float" onClick={onClose}>
+            <IconButton
+              label={CLOSE_LABEL}
+              variant="float"
+              className="mb-1.5"
+              onClick={onClose}
+            >
               <CloseIcon />
             </IconButton>
           )}

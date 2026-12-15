@@ -22,7 +22,10 @@ const FriendSelectGrid = ({
 }: FriendSelectGridProps) => (
   <ul
     aria-label={SEND_STAMP_MESSAGES.friendListLabel}
-    className={cn("grid grid-cols-3 gap-x-2.5 gap-y-6", className)}
+    className={cn(
+      "grid grid-cols-[repeat(3,5rem)] justify-center gap-x-7.5 gap-y-6.5",
+      className,
+    )}
     {...props}
   >
     {friends.map((friend) => {
@@ -52,7 +55,7 @@ const FriendSelectGrid = ({
                 </span>
               )}
             </span>
-            <span className="block w-full truncate text-center text-body-s font-medium text-gray-700">
+            <span className="block w-full truncate text-center text-caption leading-none font-medium text-gray-700">
               {friend.nickname}
             </span>
           </button>

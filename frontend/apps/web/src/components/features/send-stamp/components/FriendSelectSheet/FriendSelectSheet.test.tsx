@@ -176,7 +176,7 @@ it("검색 결과가 없으면 빈 결과 문구를 보여준다", async () => {
 it("불러오는 동안 로딩 문구를 보여준다", () => {
   renderSheet();
 
-  expect(screen.getByText("검색 중이에요.")).toBeInTheDocument();
+  expect(screen.getByText("불러오는 중이에요.")).toBeInTheDocument();
 });
 
 it("친구가 없으면 안내 문구를 보여준다", async () => {
@@ -206,7 +206,9 @@ it("실패하면 안내 후 다시 시도로 목록을 불러온다", async () =
   );
   renderSheet();
 
-  expect(await screen.findByText("검색하지 못했어요.")).toBeInTheDocument();
+  expect(
+    await screen.findByText("친구 목록을 불러오지 못했어요."),
+  ).toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "다시 시도" }));
 
   expect(
