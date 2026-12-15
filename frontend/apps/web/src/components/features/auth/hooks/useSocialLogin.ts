@@ -1,12 +1,15 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
+import { getBaseUrl } from "@/lib/api/client";
 import { isInNativeApp } from "@/lib/bridge/nativeEnvironment";
 import { postToNative } from "@/lib/bridge/postToNative";
 import type { SocialTokenResultPayload } from "@/lib/bridge/subscribeSocialTokenResult";
+import { navigateTo } from "@/lib/helpers/navigateTo";
 
 import { LOGIN_MESSAGES } from "../constants/messages";
 import { AUTH_ROUTES } from "../constants/routes";
+import { AUTH_ENDPOINTS } from "../constants/url";
 import {
   type SocialLoginProvider,
   useSocialLoginMutation,
@@ -15,7 +18,11 @@ import { requestSocialToken } from "../utils/requestSocialToken";
 
 type LoginNotice = (typeof LOGIN_MESSAGES)[keyof typeof LOGIN_MESSAGES];
 
-export const useSocialLogin = () => {
+type UseSocialLoginOptions = {
+  authError?: string;
+};
+
+export const useSocialLogin = ({ authError }: UseSocialLoginOptions = {}) => {
   const router = useRouter();
   const {
     mutate,
@@ -24,7 +31,9 @@ export const useSocialLogin = () => {
     isError: isLoginError,
   } = useSocialLoginMutation();
   const [isWaitingToken, setIsWaitingToken] = useState(false);
-  const [notice, setNotice] = useState<LoginNotice | null>(null);
+  const [notice, setNotice] = useState<LoginNotice | null>(
+    authError === "failed" ? LOGIN_MESSAGES.loginFailed : null,
+  );
   // 상태 갱신은 다음 렌더까지 반영되지 않아 같은 틱의 연타를 막으려면 ref가 필요하다.
   const inFlightRef = useRef(false);
   const requestRef = useRef<AbortController | null>(null);
@@ -66,7 +75,13 @@ export const useSocialLogin = () => {
     reset();
 
     if (!isInNativeApp()) {
-      setNotice(LOGIN_MESSAGES.openInApp);
+      if (provider === "apple") {
+        return;
+      }
+      inFlightRef.current = true;
+      setNotice(null);
+      setIsWaitingToken(true);
+      navigateTo(`${getBaseUrl()}${AUTH_ENDPOINTS.socialAuthorize(provider)}`);
       return;
     }
 
