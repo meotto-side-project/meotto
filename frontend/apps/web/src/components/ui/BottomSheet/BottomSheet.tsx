@@ -17,9 +17,7 @@ interface BottomSheetProps extends Omit<
   onClose: () => void;
   title: string;
   children: ReactNode;
-  // 제목 아래에 고정되는 영역이다. children만 스크롤된다.
   header?: ReactNode;
-  // 없으면 하단 가운데에 닫기 버튼을 띄우고, 있으면 그 자리를 대신한다.
   action?: ReactNode;
 }
 
@@ -49,6 +47,7 @@ const BottomSheet = ({
         onClick={onClose}
       />
       <section
+        {...props}
         ref={sheetRef}
         role="dialog"
         aria-modal="true"
@@ -58,7 +57,6 @@ const BottomSheet = ({
           "relative mx-auto flex h-[73dvh] max-h-full min-h-0 w-full max-w-94.5 flex-col rounded-lg bg-white outline-none",
           className,
         )}
-        {...props}
       >
         <h2
           id={titleId}
@@ -77,11 +75,7 @@ const BottomSheet = ({
         </div>
         <div className="absolute inset-x-5 bottom-5 flex justify-center">
           {action ?? (
-            <IconButton
-              label={CLOSE_LABEL}
-              className="size-12 bg-white"
-              onClick={onClose}
-            >
+            <IconButton label={CLOSE_LABEL} variant="float" onClick={onClose}>
               <CloseIcon />
             </IconButton>
           )}

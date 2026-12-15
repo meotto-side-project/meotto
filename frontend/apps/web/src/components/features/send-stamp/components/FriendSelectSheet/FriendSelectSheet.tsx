@@ -31,6 +31,8 @@ const FriendSelectSheet = ({ open, onClose }: FriendSelectSheetProps) => {
       )
     : friends;
 
+  const selectedFriend = friends.find((friend) => friend.id === selectedId);
+
   const handleSelect = (friendId: number) =>
     setSelectedId((current) => (current === friendId ? null : friendId));
 
@@ -46,12 +48,13 @@ const FriendSelectSheet = ({ open, onClose }: FriendSelectSheetProps) => {
       title={SEND_STAMP_MESSAGES.sheetTitle}
       header={
         <input
-          type="text"
+          type="search"
+          autoComplete="off"
           aria-label={SEND_STAMP_MESSAGES.searchLabel}
           placeholder={SEND_STAMP_MESSAGES.searchLabel}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          className="h-15.25 w-full rounded-md bg-gray-50 px-7.5 text-body-m text-black outline-none placeholder:text-gray-500"
+          className="h-15.25 w-full rounded-md bg-gray-50 px-7.5 text-body-m text-black outline-none placeholder:text-gray-500 focus-visible:ring-2 focus-visible:ring-gray-500"
         />
       }
       action={
@@ -60,6 +63,11 @@ const FriendSelectSheet = ({ open, onClose }: FriendSelectSheetProps) => {
         ) : undefined
       }
     >
+      <p aria-live="polite" className="sr-only">
+        {selectedFriend
+          ? SEND_STAMP_MESSAGES.selectedAnnouncement(selectedFriend.nickname)
+          : ""}
+      </p>
       {isPending && (
         <p role="status" className="text-center text-body-m text-gray-700">
           {FRIEND_SEARCH_MESSAGES.loading}

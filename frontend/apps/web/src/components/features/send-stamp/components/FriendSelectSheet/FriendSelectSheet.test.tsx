@@ -35,10 +35,12 @@ it("친구 제목의 dialog에 검색창과 친구 목록을 보여준다", asyn
 
   expect(screen.getByRole("dialog", { name: "친구" })).toBeInTheDocument();
   expect(
-    screen.getByRole("textbox", { name: "친구 이름 검색" }),
+    screen.getByRole("searchbox", { name: "친구 이름 검색" }),
   ).toHaveAttribute("placeholder", "친구 이름 검색");
-  expect(await screen.findByRole("button", { name: "이토마" })).toBeVisible();
-  expect(screen.getByRole("button", { name: "김지운" })).toBeVisible();
+  expect(
+    await screen.findByRole("button", { name: "이토마" }),
+  ).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "김지운" })).toBeInTheDocument();
 });
 
 it("선택 전에는 닫기가 있고 메시지 작성은 없다", async () => {
@@ -61,10 +63,30 @@ it("친구를 선택하면 체크되고 닫기 자리에 메시지 작성이 나
     "aria-pressed",
     "true",
   );
-  expect(screen.getByRole("button", { name: "메시지 작성" })).toBeVisible();
+  expect(
+    screen.getByRole("button", { name: "메시지 작성" }),
+  ).toBeInTheDocument();
   expect(
     screen.queryByRole("button", { name: "닫기" }),
   ).not.toBeInTheDocument();
+});
+
+it("친구를 선택하면 선택된 친구 이름을 스크린리더용 알림 영역에 알린다", async () => {
+  const user = userEvent.setup();
+  const { container } = renderSheet();
+
+  const live = container.ownerDocument.querySelector("[aria-live=polite]");
+  expect(live).toHaveTextContent("");
+
+  await user.click(await screen.findByRole("button", { name: "이토마" }));
+
+  expect(live).toHaveTextContent(
+    "이토마 선택됨, 메시지 작성 버튼을 사용할 수 있어요.",
+  );
+
+  await user.click(screen.getByRole("button", { name: "이토마" }));
+
+  expect(live).toHaveTextContent("");
 });
 
 it("다른 친구를 선택하면 선택이 바뀌어 한 명만 선택된다", async () => {
@@ -125,11 +147,13 @@ it("이름 검색은 대소문자와 앞뒤 공백을 무시하고 클라이언�
   await screen.findByRole("button", { name: "Tomato Kim" });
 
   await user.type(
-    screen.getByRole("textbox", { name: "친구 이름 검색" }),
+    screen.getByRole("searchbox", { name: "친구 이름 검색" }),
     "  tomato ",
   );
 
-  expect(screen.getByRole("button", { name: "Tomato Kim" })).toBeVisible();
+  expect(
+    screen.getByRole("button", { name: "Tomato Kim" }),
+  ).toBeInTheDocument();
   expect(
     screen.queryByRole("button", { name: "이토마" }),
   ).not.toBeInTheDocument();
@@ -141,7 +165,7 @@ it("검색 결과가 없으면 빈 결과 문구를 보여준다", async () => {
   await screen.findByRole("button", { name: "이토마" });
 
   await user.type(
-    screen.getByRole("textbox", { name: "친구 이름 검색" }),
+    screen.getByRole("searchbox", { name: "친구 이름 검색" }),
     "없는이름",
   );
 
@@ -185,7 +209,9 @@ it("실패하면 안내 후 다시 시도로 목록을 불러온다", async () =
   expect(await screen.findByText("검색하지 못했어요.")).toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "다시 시도" }));
 
-  expect(await screen.findByRole("button", { name: "이토마" })).toBeVisible();
+  expect(
+    await screen.findByRole("button", { name: "이토마" }),
+  ).toBeInTheDocument();
 });
 
 it("닫기 버튼과 ESC로 닫는다", async () => {

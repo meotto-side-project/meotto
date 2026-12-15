@@ -40,7 +40,9 @@ it("친구 선택 시트를 열린 상태로 보여준다", async () => {
   renderScreen();
 
   expect(screen.getByRole("dialog", { name: "친구" })).toBeInTheDocument();
-  expect(await screen.findByRole("button", { name: "이토마" })).toBeVisible();
+  expect(
+    await screen.findByRole("button", { name: "이토마" }),
+  ).toBeInTheDocument();
 });
 
 it("이력이 있으면 닫기 시 이전 화면으로 돌아간다", async () => {

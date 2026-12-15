@@ -31,7 +31,6 @@ const FriendSelectGrid = ({
         <li key={friend.id}>
           <button
             type="button"
-            aria-label={friend.nickname}
             aria-pressed={selected}
             onClick={() => onSelect(friend.id)}
             className="flex w-full flex-col items-center gap-2.5"
@@ -39,12 +38,14 @@ const FriendSelectGrid = ({
             <span className="relative block size-20 shrink-0">
               <Avatar
                 src={friend.profileImageUrl}
-                alt={`${friend.nickname} 프로필`}
+                alt=""
+                fallback="tomato"
                 className="size-20!"
               />
               {selected && (
                 <span
                   aria-hidden="true"
+                  data-testid="friend-selected-check"
                   className="absolute inset-0 flex items-center justify-center rounded-full bg-gray-800 text-white"
                 >
                   <CheckIcon />
