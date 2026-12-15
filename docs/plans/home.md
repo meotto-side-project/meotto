@@ -3,7 +3,7 @@
 - Spec: docs/specs/home.md
 - F-ID: F-10 ~ F-14, F-16
 - 상태: approved
-- 선행 Plan: `send-stamp`(F-20~F-24, `Stamp` Entity) 하드 / `mypage-settings`(F-42, F-43 필드) 하드 / `friends`(F-53, 친구 칭찬판 이동 목적지) 하드 / `auth-onboarding`(F-03 로그인, F-04 ShareLink, `T-F04-03` 앱 설치 감지는 보류) 하드 / `my-board`(F-30, F-16 회원 분기 목적지, draft 상태로도 통과) 하드
+- 선행 Plan: `send-stamp`(F-20~F-24, `Stamp` Entity) 하드 / `mypage-settings`(F-42, F-43 필드) 하드 / `friends`(F-53, 친구 칭찬판 이동 목적지) 하드 / `auth-onboarding`(F-03 로그인, F-04 ShareLink, `T-F04-03` 앱 설치 감지는 보류) 하드 / `my-board`(F-30, F-16 회원 분기 목적지) 소프트
 - Linear 상위 이슈: (미연동)
 
 ## 선행 Plan과 가정
@@ -14,7 +14,7 @@
 | mypage-settings (F-42 `boardPublic`, F-43 `sentPraiseVisibility`) | 하드 | approved, 구현됨 | `Member.boardPublic`, `Member.sentPraiseVisibility` 필드를 그대로 읽는다. 마스킹 판정 로직(`T-F43-02`)은 mypage-settings Plan이 "stamp·friend 도메인 미구현"으로 보류해뒀던 것을 이 Plan이 가져와 직접 구현한다(2026-12-12 확정, 아래 "결정 사항" 참고). mypage-settings Plan의 `T-F43-02`는 이 Plan으로 대체됨으로 갱신 |
 | friends (F-53, 친구 칭찬판 최소 shell) | 하드 | approved, 구현됨 | F-13의 "보낸 사람 이름 탭 → 친구 칭찬판 이동"은 friends가 이미 만든 라우트로 이동만 시킨다. 새 BE 작업 없음 |
 | auth-onboarding (F-03 로그인 화면, F-04 `ShareLink`) | 하드 | approved, 구현됨 | F-16 비회원 분기의 로그인 이동, 비회원 홈의 토큰 해석(`ShareLinkRepository`)을 그대로 쓴다. `T-F04-03`(앱 설치 감지 방식)은 auth-onboarding Plan에서 여전히 보류 상태 — 이 Plan은 그 Task를 그대로 선행으로 참조하고, 풀리기 전까지 "앱스토어/인앱로그인 분기"는 가정(선택지 B, 임시로 항상 앱스토어로 이동)으로 둔다 |
-| my-board (F-30, `내 칭찬판`) | 하드 | draft(미승인, Plan은 존재) | F-16 회원 분기("확인 시 내 칭찬판으로 이동")는 my-board의 라우트로 이동만 시킨다. my-board Plan이 draft라도 Plan 자체는 있으므로 통과(구현 여부와 무관) |
+| my-board (F-30, `내 칭찬판`) | 소프트(2026-12-15 정정, PR #193 리뷰 반영) | draft(미승인, Plan은 존재) | F-16 회원 분기("확인 시 내 칭찬판으로 이동")는 my-board의 라우트로 이동만 시키고 그 화면의 API·데이터를 쓰지 않는다. 원래 하드로 뒀더니 my-board Plan도 home(F-13 읽음 처리)을 하드로 참조하고 있어 서로를 기다리는 순환이 생겼다 — 단순 라우팅 목적지 참조는 소프트로 충분해서 내렸다 |
 
 ## 결정 사항
 
@@ -32,7 +32,9 @@
 - `domain/home`은 `Stamp`를 직접 조회·갱신한다(이 저장소 컨벤션상 서비스 간에도 다른 도메인의 Repository를 직접 주입해 쓰는 것이 일반적 — `FriendService`가 `MemberRepository`를 직접 쓰는 것과 같은 패턴). 새 테이블은 없다.
 - `StampEntity`에 `markAsRead()` 메서드를 추가한다(`BaseEntity.softDelete()`와 같은 패턴의 단순 mutator, `readAt`이 이미 null이 아니면 아무 것도 하지 않음 — 멱등). 이건 스키마 변경이 아니라 기존 엔티티에 메서드 하나 추가하는 것이라 "데이터 모델 변경" 승인 대상이 아니다.
 - **읽음 처리 경쟁 조건 방지**(2026-12-15, PR #193 리뷰 반영): C-3을 "현재 안 읽은 것 전부"가 아니라 **C-2가 응답한 `id` 목록만** 읽음 처리하도록 설계한다. C-2 조회와 C-3 호출 사이에 새 편지가 도착해도, 그 편지의 `id`는 C-3 요청에 없으므로 화면에 보여주지 않은 채로 읽음 처리되는 일이 없다. 요청에 없는 `id`, 남의 것인 `id`, 이미 읽은 `id`는 조용히 무시한다(멱등).
-- 이름표 마스킹 순서(우선순위, Spec 그대로): ① 받는 사람이 `boardPublic == false`면 `displayName: null`(이름표 자체 없음, 최우선·F-43보다 우선) ② 보낸 사람이 비회원(`senderType == GUEST`)이면 `displayName: null` ③ 보낸 사람이 `sentPraiseVisibility == PRIVATE`면 `displayName: "------"` ④ `NAME_ONLY`면 `displayName`은 그대로, `message`만 `null`로 비움(새 편지 목록·상세 둘 다. `keywords`는 "내용"에 포함하지 않아 그대로 보인다) ⑤ 그 외 기본: 보낸 사람 닉네임 그대로. 뷰어가 받는 사람 본인이면 이 전체를 건너뛰고 항상 원본 그대로 보여준다(위 "결정 사항" 참고).
+- **비회원 발신 표시(`displayName: null`)는 뷰어와 무관하게 항상 적용**된다: `senderType == GUEST`인 도장은 애초에 이름 자체가 없으므로(F-42/F-43 마스킹과 다른 별개 규칙), 받는 사람 본인이 봐도(C-1, C-2) 타인이 봐도(C-4) 똑같이 `null`이다.
+- **F-42/F-43 뷰어 마스킹은 "받는 사람 본인이 아닌 뷰어"에게만 적용**되고, 이 Plan의 API 중에는 **C-4(비회원 홈)만 해당**한다(C-1·C-2는 받는 사람 본인이 자기 것을 보는 API라 이 마스킹이 아예 발동하지 않는다). 우선순위: ① 받는 사람이 `boardPublic == false`면 `displayName: null`(최우선·F-43보다 우선) ② 보낸 사람이 `sentPraiseVisibility == PRIVATE`면 `displayName: "------"` ③ 그 외 기본: 보낸 사람 닉네임 그대로.
+- **`NAME_ONLY`(이름은 보이고 메시지만 숨김)는 이 Plan의 API로는 적용할 자리가 없다**(2026-12-15, PR #193 리뷰 반영): 메시지 내용은 본인 조회(C-1·C-2, 항상 마스킹 제외)나 C-4(애초에 `message` 필드를 안 내려줌, 선반 요약뿐)에서 노출되지 않는다. 타인이 메시지 내용을 보는 화면은 my-board의 도장 상세(F-34)이므로, `NAME_ONLY`의 메시지 숨김은 그 Plan이 구현 시점에 처리해야 한다 — 이 Plan은 구현하지 않는다.
 - 비회원 홈(C-4)은 `ShareLinkRepository.findByTokenAndDeletedAtIsNull(token)`으로 받는 사람을 해석한다(send-stamp의 `resolveReceiverByShareLink`와 같은 패턴, 서비스 재사용은 하지 않고 같은 패턴만 따름 — `ShareLinkService.resolve()`가 있지만 반환 타입이 이 쓰임에 맞지 않아 Repository만 재사용한다).
 
 ## 프론트엔드 범위
@@ -71,7 +73,7 @@
 
 ## 테스트 전략
 
-- BE: `HomeService` 단위 테스트 — 홈 상태 조회(새 편지 개수, 이번 달 범위, 본인 조회는 마스킹 없음), 새 편지 목록·읽음 처리(요청 `id` 목록만 처리되는지, 조회~처리 사이에 도착한 편지는 그대로 안 읽음으로 남는지, 멱등), 비회원 홈 마스킹 우선순위 조합(boardPublic Off 최우선 → GUEST발신·PRIVATE → NAME_ONLY → 기본), 공유 토큰 무효/만료 에러.
+- BE: `HomeService` 단위 테스트 — 홈 상태 조회(새 편지 개수, 이번 달 범위, 본인 조회는 F-42/F-43 마스킹 미발동), 새 편지 목록·읽음 처리(요청 `id` 목록만 처리되는지, 조회~처리 사이에 도착한 편지는 그대로 안 읽음으로 남는지, 멱등), 비회원 발신 표시(본인·타인 조회 모두 `null`), 비회원 홈(C-4)의 F-42/F-43 마스킹 우선순위(boardPublic Off → PRIVATE → 기본), 공유 토큰 무효/만료 에러.
 - FE-web: 컴포넌트·훅(Vitest+RTL) — 홈 3상태 분기, 선반 이름표 마스킹 렌더링, 캐러셀 좌우 스와이프, New N 배지 계산. E2E(Playwright) — 메인→+버튼→send-stamp 진입, 메인→편지 확인→읽음 처리, 비회원 홈 진입(공유 링크 목 기준).
 - FE-mobile: 해당 없음(F-16의 네이티브 분기는 auth-onboarding 범위).
 - 자동 검증이 불가능해 사람이 확인할 AC: F-16 "앱 설치 여부에 따른 실제 앱스토어/인앱로그인 분기"(auth-onboarding `T-F04-03` 보류 — 그 전까지 "미검증"), F-13 실제 좌우 스와이프 제스처(모바일 실기기 권장).
@@ -85,7 +87,7 @@
 | T-F10-02 | 회원 홈 3상태 화면(선반, 이름표, `나의 ○월 토마토 N` 배지, 빈 상태, 새편지 봉투), `+` 버튼 라우팅 | FE-web | F-10, F-11, F-12 AC, F-14 | frontend/apps/web/src/components/features/home/**, frontend/apps/web/src/app/(protected)/page.tsx | T-F10-00, 계약 C-1 확정 | cd frontend && pnpm lint && pnpm check-types && pnpm test. 수동 확인: MSW 목 | |
 | T-F13-01 | 새 편지 조회·읽음 처리 API(C-2, C-3: 요청 `id` 목록만 읽음 처리해 경쟁 조건 방지), `StampEntity.markAsRead()` 추가 | BE | F-13 AC | backend/src/main/java/com/meotto/api/domain/home/**, backend/src/main/java/com/meotto/api/domain/stamp/domain/entity/StampEntity.java | T-F10-01 | cd backend && ./gradlew spotlessCheck checkstyleMain test | |
 | T-F13-02 | 편지 캐러셀 화면(좌우 스와이프, 페이지 도트, 편지 카드, `확인` 시 C-2로 받은 `id` 목록을 C-3에 그대로 전달해 읽음 처리 후 홈 복귀, 뒤로가기는 미처리), 이름 탭 시 friends F-53 이동 | FE-web | F-13 AC | frontend/apps/web/src/components/features/home/** | T-F10-00, 계약 C-2·C-3 확정 | cd frontend && pnpm lint && pnpm check-types. 수동 확인: MSW 목 + 실기기(스와이프 제스처) | |
-| T-F16-01 | 비회원 홈 조회 API(C-4): 공유 토큰 해석, F-42/F-43/비회원발신 마스킹 서비스, `SecurityConfig` permitAll | BE | F-16 AC | backend/src/main/java/com/meotto/api/domain/home/**, backend/src/main/java/com/meotto/api/global/config/** | - | cd backend && ./gradlew spotlessCheck checkstyleMain test | |
+| T-F16-01 | 비회원 홈 조회 API(C-4): 공유 토큰 해석, F-42/F-43/비회원발신 마스킹 서비스, `SecurityConfig` permitAll | BE | F-16 AC | backend/src/main/java/com/meotto/api/domain/home/**, backend/src/main/java/com/meotto/api/global/security/config/** | - | cd backend && ./gradlew spotlessCheck checkstyleMain test | |
 | T-F16-02 | 비회원 홈 화면(받는 사람 박스 + `내 칭찬판 만들기`), 회원이면 my-board 라우트, 비회원이면 로그인/앱스토어 분기(가정: 항상 앱스토어, `auth-onboarding T-F04-03` 보류 중) | FE-web | F-16 AC | frontend/apps/web/src/app/(public)/**, frontend/apps/web/src/components/features/home/** | T-F10-00, 계약 C-4 확정, 가정: auth-onboarding `T-F04-03`(보류: 앱 설치 감지 방식) | cd frontend && pnpm lint && pnpm check-types. 수동 확인: MSW 목 | |
 | T-F10-99 | 실서버 연동 확인 | FE-web | F-10~F-14, F-16 | - | T-F10-01, T-F13-01, T-F16-01 | 수동 확인: `NEXT_PUBLIC_API_MOCKING` 끄고 홈 3상태→편지확인→읽음처리, 비회원 홈 흐름. 목으로만 본 AC는 "실서버 연동 미검증" | |
 
