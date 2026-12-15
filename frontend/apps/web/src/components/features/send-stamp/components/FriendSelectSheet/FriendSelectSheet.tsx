@@ -44,20 +44,22 @@ const FriendSelectSheet = ({ open, onClose }: FriendSelectSheetProps) => {
       open={open}
       onClose={onClose}
       title={SEND_STAMP_MESSAGES.sheetTitle}
+      header={
+        <input
+          type="text"
+          aria-label={SEND_STAMP_MESSAGES.searchLabel}
+          placeholder={SEND_STAMP_MESSAGES.searchLabel}
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          className="h-15.25 w-full rounded-md bg-gray-50 px-7.5 text-body-m text-black outline-none placeholder:text-gray-500"
+        />
+      }
       action={
         selectedId !== null ? (
           <Button onClick={handleCompose}>{SEND_STAMP_MESSAGES.compose}</Button>
         ) : undefined
       }
     >
-      <input
-        type="text"
-        aria-label={SEND_STAMP_MESSAGES.searchLabel}
-        placeholder={SEND_STAMP_MESSAGES.searchLabel}
-        value={query}
-        onChange={(event) => setQuery(event.target.value)}
-        className="mb-7.5 h-15.25 w-full rounded-md bg-gray-50 px-7.5 text-body-m text-black outline-none placeholder:text-gray-500"
-      />
       {isPending && (
         <p role="status" className="text-center text-body-m text-gray-700">
           {FRIEND_SEARCH_MESSAGES.loading}
