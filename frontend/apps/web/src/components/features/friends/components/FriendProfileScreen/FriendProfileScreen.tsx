@@ -15,12 +15,12 @@ import {
   FRIEND_MESSAGES,
   FRIEND_PROFILE_MESSAGES,
 } from "../../constants/messages";
+import { FRIEND_ROUTES } from "../../constants/routes";
 import { useFriendProfileQuery } from "../../queries/useFriendProfileQuery";
 import FriendAddButton from "../FriendAddButton/FriendAddButton";
 
 interface FriendProfileScreenProps extends ComponentProps<"main"> {
   memberId: number;
-  onSendTomato?: () => void;
 }
 
 const getErrorMessage = (error: unknown) =>
@@ -30,7 +30,6 @@ const getErrorMessage = (error: unknown) =>
 
 const FriendProfileScreen = ({
   memberId,
-  onSendTomato,
   className,
   ...props
 }: FriendProfileScreenProps) => {
@@ -100,7 +99,11 @@ const FriendProfileScreen = ({
           </div>
           <div className="w-full py-2.5">
             {loadedAsFriend ? (
-              <Button size="m" className="rounded-full" onClick={onSendTomato}>
+              <Button
+                size="m"
+                className="rounded-full"
+                onClick={() => router.push(FRIEND_ROUTES.sendStamp(memberId))}
+              >
                 {FRIEND_PROFILE_MESSAGES.sendTomato}
               </Button>
             ) : (
