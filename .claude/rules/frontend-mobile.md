@@ -52,7 +52,6 @@ paths:
 
 ## 테스트와 검증
 
-- 컴포넌트·훅: `jest-expo` + React Native Testing Library (Expo 권장 조합). 스킬: `create-test`.
-- E2E: Maestro (YAML 흐름, 학습 비용이 낮음). 스킬: `create-e2e`.
-- 두 도구는 현재 미설치다. 설치는 별도 승인 작업이고, 설치 전에는 "미검증"으로 보고한다.
-- 기본 검증은 `frontend/`에서 `pnpm lint`, `pnpm check-types`. 네이티브 동작(제스처, 푸시, 실기기 레이아웃)은 시뮬레이터나 실기기에서 사람이 확인한다.
+- 컴포넌트·훅·유틸: `jest-expo` + React Native Testing Library (Expo 권장 조합, 설치됨). 설정은 `apps/mobile/package.json`의 `"jest": { "preset": "jest-expo" }`, 전역 타입은 `tsconfig.json`의 `"types": ["jest"]`. 스킬: `create-test`.
+- E2E: Maestro (YAML 흐름, 학습 비용이 낮음). 스킬: `create-e2e`. 아직 미설치다. 설치는 별도 승인 작업이고, 설치 전에는 "미검증"으로 보고한다.
+- 기본 검증은 `frontend/`에서 `pnpm lint`, `pnpm check-types`, `pnpm test`(모바일 jest 포함). 네이티브 동작(제스처, 푸시, 실기기 레이아웃)은 시뮬레이터나 실기기에서 사람이 확인한다.

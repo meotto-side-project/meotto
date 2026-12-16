@@ -1,6 +1,7 @@
 {
   "extends": ["expo/tsconfig.base", "@meotto/tsconfig/base.json"],
   "compilerOptions": {
+    "types": ["jest"],
     "paths": {
       "@/*": ["./src/*"],
       "@/assets/*": ["./assets/*"]
