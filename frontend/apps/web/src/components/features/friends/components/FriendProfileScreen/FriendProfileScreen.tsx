@@ -35,6 +35,7 @@ const FriendProfileScreen = ({
 }: FriendProfileScreenProps) => {
   const router = useRouter();
   const profile = useFriendProfileQuery(memberId);
+  // 친구 추가 후 isFriend가 true로 갱신돼도 버튼이 토마토 보내기로 바뀌지 않도록 첫 로드 시점 값을 고정한다
   const [loadedAsFriend, setLoadedAsFriend] = useState<boolean | null>(null);
   if (profile.data && loadedAsFriend === null) {
     setLoadedAsFriend(profile.data.isFriend);
