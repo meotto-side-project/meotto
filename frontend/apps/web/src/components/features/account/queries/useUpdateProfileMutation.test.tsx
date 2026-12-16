@@ -27,10 +27,10 @@ const member: MemberResponse = {
 };
 
 // AuthGuard(auth)와 계정 화면은 같은 훅으로 같은 키를 구독하므로 구독자 둘로 대신 확인한다.
-const Subscriber = ({ id }: { id: string }) => {
+const Subscriber = () => {
   const me = useMeQuery();
 
-  return <p data-testid={id}>{me.data?.nickname}</p>;
+  return <p>{me.data?.nickname}</p>;
 };
 
 const SaveButton = () => {
@@ -57,26 +57,23 @@ it("프로필 저장 후 같은 캐시 항목을 보는 모든 구독자가 새 
       return new HttpResponse(null, { status: 204 });
     }),
   );
+  const user = userEvent.setup();
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
   render(
     <QueryClientProvider client={queryClient}>
-      <Subscriber id="guard" />
-      <Subscriber id="account" />
+      <Subscriber />
+      <Subscriber />
       <SaveButton />
     </QueryClientProvider>,
   );
-  await waitFor(() =>
-    expect(screen.getByTestId("guard")).toHaveTextContent("토마토"),
-  );
+  await waitFor(() => expect(screen.getAllByText("토마토")).toHaveLength(2));
 
-  await userEvent.click(screen.getByRole("button", { name: "저장" }));
+  await user.click(screen.getByRole("button", { name: "저장" }));
 
-  await waitFor(() => {
-    expect(screen.getByTestId("guard")).toHaveTextContent("새 이름");
-    expect(screen.getByTestId("account")).toHaveTextContent("새 이름");
-  });
+  await waitFor(() => expect(screen.getAllByText("새 이름")).toHaveLength(2));
+  expect(screen.queryByText("토마토")).not.toBeInTheDocument();
   expect(
     queryClient.getQueryData<MemberResponse>(memberQueryKeys.me())?.nickname,
   ).toBe("새 이름");
