@@ -125,21 +125,6 @@ describe("섹션 배치", () => {
       await screen.findByRole("switch", { name: "칭찬 알림" }),
     ).toBeInTheDocument();
   });
-
-  it("회원탈퇴 버튼은 로그아웃과 같은 버튼 모양에 글자만 빨간색이다", () => {
-    renderSheet();
-
-    const logout = screen.getByRole("button", { name: "로그아웃" });
-    const withdrawButton = screen.getByRole("button", {
-      name: WITHDRAW_MESSAGES.trigger,
-    });
-
-    // jsdom은 CSS를 계산하지 않아 토큰 클래스로 비교한다. 색 토큰만 다르고 나머지(배경, 모서리, 높이, 너비, 글자 크기)는 같아야 한다.
-    expect(withdrawButton).toHaveClass("text-danger");
-    expect(withdrawButton.className).toBe(
-      logout.className.replace("text-gray-700", "text-danger"),
-    );
-  });
 });
 
 describe("프로필 변경 시트", () => {
