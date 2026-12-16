@@ -4,7 +4,7 @@
 - F-ID: F-10 ~ F-14, F-16
 - 상태: approved
 - 선행 Plan: `send-stamp`(F-20~F-24, `Stamp` Entity) 하드 / `mypage-settings`(F-42 `boardPublic` 필드, F-43은 이 Plan 범위 밖) 하드 / `friends`(F-53, 친구 칭찬판 이동 목적지) 하드 / `auth-onboarding`(F-03 로그인, F-04 ShareLink, `T-F04-03` 앱 설치 감지는 보류) 하드 / `my-board`(F-30, F-16 회원 분기 목적지) 소프트
-- Linear 상위 이슈: (미연동)
+- Linear 상위 이슈: FE MEO-140, BE MEO-141
 
 ## 선행 Plan과 가정
 
@@ -83,14 +83,14 @@
 
 | ID | 제목 | 영역 | F-ID / AC | 수정 경로 | 선행 | 검증 방법 | Linear |
 |---|---|---|---|---|---|---|---|
-| T-F10-00 | 웹 공통 준비: home 쿼리 키·엔드포인트 상수, Zod 스키마, 홈 라우트 틀 | FE-web | F-10~F-14, F-16 | frontend/apps/web/src/components/features/home/**, frontend/apps/web/src/app/(protected)/page.tsx | 계약 C-1 확정 | cd frontend && pnpm lint && pnpm check-types | |
-| T-F10-01 | 홈 상태 조회 API(C-1): 이번 달 범위 조회, 새 편지 개수, 본인 조회 마스킹 없음 | BE | F-10, F-11, F-12 | backend/src/main/java/com/meotto/api/domain/home/**, backend/src/main/java/com/meotto/api/domain/stamp/domain/repository/StampRepository.java(조회 메서드 추가) | - | cd backend && ./gradlew spotlessCheck checkstyleMain test | |
-| T-F10-02 | 회원 홈 3상태 화면(선반, 이름표, `나의 ○월 토마토 N` 배지, 빈 상태, 새편지 봉투), `+` 버튼 라우팅 | FE-web | F-10, F-11, F-12 AC, F-14 | frontend/apps/web/src/components/features/home/**, frontend/apps/web/src/app/(protected)/page.tsx | T-F10-00, 계약 C-1 확정 | cd frontend && pnpm lint && pnpm check-types && pnpm test. 수동 확인: MSW 목 | |
-| T-F13-01 | 새 편지 조회·읽음 처리 API(C-2, C-3: 요청 `id` 목록만 읽음 처리해 경쟁 조건 방지), `StampEntity.markAsRead()` 추가 | BE | F-13 AC | backend/src/main/java/com/meotto/api/domain/home/**, backend/src/main/java/com/meotto/api/domain/stamp/domain/entity/StampEntity.java | T-F10-01 | cd backend && ./gradlew spotlessCheck checkstyleMain test | |
-| T-F13-02 | 편지 캐러셀 화면(좌우 스와이프, 페이지 도트, 편지 카드, `확인` 시 C-2로 받은 `id` 목록을 C-3에 그대로 전달해 읽음 처리 후 홈 복귀, 뒤로가기는 미처리), 이름 탭 시 `senderId`로 friends F-53 이동(`senderId`가 `null`인 비회원 발신 편지는 이름표 자체가 없어 탭 동작 없음) | FE-web | F-13 AC | frontend/apps/web/src/components/features/home/** | T-F10-00, 계약 C-2·C-3 확정 | cd frontend && pnpm lint && pnpm check-types. 수동 확인: MSW 목 + 실기기(스와이프 제스처) | |
-| T-F16-01 | 비회원 홈 조회 API(C-4): 공유 토큰 해석, F-42·비회원발신 마스킹(F-43은 Spec상 비회원 미적용이라 구현 안 함), `SecurityConfig` permitAll | BE | F-16 AC | backend/src/main/java/com/meotto/api/domain/home/**, backend/src/main/java/com/meotto/api/global/security/config/** | - | cd backend && ./gradlew spotlessCheck checkstyleMain test | |
-| T-F16-02 | 비회원 홈 화면(받는 사람 박스 + `내 칭찬판 만들기`), 회원이면 my-board 라우트로 이동. 비회원의 앱 설치 여부 분기는 `auth-onboarding T-F04-03`이 아직 보류 상태라 이 Plan이 새로 정하지 않고, 그 Task가 확정될 때까지는 임시로 앱스토어 링크 하나로만 보낸다(이 Plan이 만든 가정이 아니라 이미 다른 Plan에 등록된 보류 질문을 그대로 상속) | FE-web | F-16 AC | frontend/apps/web/src/app/(public)/**, frontend/apps/web/src/components/features/home/** | T-F10-00, 계약 C-4 확정, 가정: auth-onboarding `T-F04-03`(보류: 앱 설치 감지 방식) | cd frontend && pnpm lint && pnpm check-types. 수동 확인: MSW 목 | |
-| T-F10-99 | 실서버 연동 확인 | FE-web | F-10~F-14, F-16 | - | T-F10-01, T-F13-01, T-F16-01 | 수동 확인: `NEXT_PUBLIC_API_MOCKING` 끄고 홈 3상태→편지확인→읽음처리, 비회원 홈 흐름. 목으로만 본 AC는 "실서버 연동 미검증" | |
+| T-F10-00 | 웹 공통 준비: home 쿼리 키·엔드포인트 상수, Zod 스키마, 홈 라우트 틀 | FE-web | F-10~F-14, F-16 | frontend/apps/web/src/components/features/home/**, frontend/apps/web/src/app/(protected)/page.tsx | 계약 C-1 확정 | cd frontend && pnpm lint && pnpm check-types | MEO-142 |
+| T-F10-01 | 홈 상태 조회 API(C-1): 이번 달 범위 조회, 새 편지 개수, 본인 조회 마스킹 없음 | BE | F-10, F-11, F-12 | backend/src/main/java/com/meotto/api/domain/home/**, backend/src/main/java/com/meotto/api/domain/stamp/domain/repository/StampRepository.java(조회 메서드 추가) | - | cd backend && ./gradlew spotlessCheck checkstyleMain test | MEO-143 |
+| T-F10-02 | 회원 홈 3상태 화면(선반, 이름표, `나의 ○월 토마토 N` 배지, 빈 상태, 새편지 봉투), `+` 버튼 라우팅 | FE-web | F-10, F-11, F-12 AC, F-14 | frontend/apps/web/src/components/features/home/**, frontend/apps/web/src/app/(protected)/page.tsx | T-F10-00, 계약 C-1 확정 | cd frontend && pnpm lint && pnpm check-types && pnpm test. 수동 확인: MSW 목 | MEO-145 |
+| T-F13-01 | 새 편지 조회·읽음 처리 API(C-2, C-3: 요청 `id` 목록만 읽음 처리해 경쟁 조건 방지), `StampEntity.markAsRead()` 추가 | BE | F-13 AC | backend/src/main/java/com/meotto/api/domain/home/**, backend/src/main/java/com/meotto/api/domain/stamp/domain/entity/StampEntity.java | T-F10-01 | cd backend && ./gradlew spotlessCheck checkstyleMain test | MEO-146 |
+| T-F13-02 | 편지 캐러셀 화면(좌우 스와이프, 페이지 도트, 편지 카드, `확인` 시 C-2로 받은 `id` 목록을 C-3에 그대로 전달해 읽음 처리 후 홈 복귀, 뒤로가기는 미처리), 이름 탭 시 `senderId`로 friends F-53 이동(`senderId`가 `null`인 비회원 발신 편지는 이름표 자체가 없어 탭 동작 없음) | FE-web | F-13 AC | frontend/apps/web/src/components/features/home/** | T-F10-00, 계약 C-2·C-3 확정 | cd frontend && pnpm lint && pnpm check-types. 수동 확인: MSW 목 + 실기기(스와이프 제스처) | MEO-147 |
+| T-F16-01 | 비회원 홈 조회 API(C-4): 공유 토큰 해석, F-42·비회원발신 마스킹(F-43은 Spec상 비회원 미적용이라 구현 안 함), `SecurityConfig` permitAll | BE | F-16 AC | backend/src/main/java/com/meotto/api/domain/home/**, backend/src/main/java/com/meotto/api/global/security/config/** | - | cd backend && ./gradlew spotlessCheck checkstyleMain test | MEO-144 |
+| T-F16-02 | 비회원 홈 화면(받는 사람 박스 + `내 칭찬판 만들기`), 회원이면 my-board 라우트로 이동. 비회원의 앱 설치 여부 분기는 `auth-onboarding T-F04-03`이 아직 보류 상태라 이 Plan이 새로 정하지 않고, 그 Task가 확정될 때까지는 임시로 앱스토어 링크 하나로만 보낸다(이 Plan이 만든 가정이 아니라 이미 다른 Plan에 등록된 보류 질문을 그대로 상속) | FE-web | F-16 AC | frontend/apps/web/src/app/(public)/**, frontend/apps/web/src/components/features/home/** | T-F10-00, 계약 C-4 확정, 가정: auth-onboarding `T-F04-03`(보류: 앱 설치 감지 방식) | cd frontend && pnpm lint && pnpm check-types. 수동 확인: MSW 목 | MEO-148 |
+| T-F10-99 | 실서버 연동 확인 | FE-web | F-10~F-14, F-16 | - | T-F10-01, T-F13-01, T-F16-01 | 수동 확인: `NEXT_PUBLIC_API_MOCKING` 끄고 홈 3상태→편지확인→읽음처리, 비회원 홈 흐름. 목으로만 본 AC는 "실서버 연동 미검증" | MEO-149 |
 
 AC 연결: "새 편지는 받은 달과 무관" → T-F10-01, T-F13-01. "상태 분기(F-10/F-11/F-12)" → T-F10-01, T-F10-02. "F-13 스와이프·확인 시 보여준 편지 전부 읽음·뒤로가기 미처리" → T-F13-01, T-F13-02. "이름 탭→친구 칭찬판" → T-F13-02(friends F-53 라우트). "선반 한줄 3개·3단 스크롤" → T-F10-02. "`나의 ○월 토마토 N` 배지" → T-F10-01, T-F10-02. "이름표 표시 규칙 전체 조합" → T-F10-01, T-F16-01. "회원 홈엔 탭바/+ 항상, 비회원 홈엔 없음" → T-F10-02, T-F16-02. "비회원 홈은 F-24 이후에만, 받는 사람 박스" → T-F16-01, T-F16-02. "내 칭찬판 만들기 분기" → T-F16-02(가정, auth-onboarding 보류 해소 후 재검증). 연결되지 않은 AC 없음.
 
