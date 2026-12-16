@@ -60,6 +60,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
             "@react-native-seoul/kakao-login",
             { kakaoAppKey: kakaoNativeAppKey },
           ],
+          "./plugins/withKakaoSceneUrlForwarding",
           [
             "expo-build-properties",
             { android: { extraMavenRepos: [KAKAO_MAVEN_REPO] } },
