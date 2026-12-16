@@ -7,7 +7,6 @@ import Toast from "@/components/ui/Toast/Toast";
 import { useToast } from "@/components/ui/Toast/useToast";
 import { isSessionEnded } from "@/lib/api/ApiError";
 import { useEndSession } from "@/lib/auth/sessionEndContext";
-import cn from "@/lib/helpers/cn";
 
 import { ACCOUNT_MESSAGES } from "../../constants/messages";
 import { useLogoutMutation } from "../../queries/useLogoutMutation";
@@ -17,7 +16,7 @@ type LogoutButtonProps = Omit<
   "children" | "onClick" | "disabled" | "type"
 >;
 
-const LogoutButton = ({ className, ...props }: LogoutButtonProps) => {
+const LogoutButton = (props: LogoutButtonProps) => {
   const endSession = useEndSession();
   const { mutate, isPending } = useLogoutMutation();
   const { message, showToast } = useToast();
@@ -37,7 +36,6 @@ const LogoutButton = ({ className, ...props }: LogoutButtonProps) => {
         size="m"
         disabled={isPending}
         onClick={logout}
-        className={cn("h-14.25", className)}
         {...props}
       >
         로그아웃

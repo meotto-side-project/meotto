@@ -1,7 +1,6 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
 import { type ComponentProps, useState } from "react";
 
 import Button from "@/components/ui/Button/Button";
@@ -9,22 +8,26 @@ import Toast from "@/components/ui/Toast/Toast";
 import { useToast } from "@/components/ui/Toast/useToast";
 import { isSessionEnded } from "@/lib/api/ApiError";
 import { notifyNativeLogout } from "@/lib/bridge/notifyNativeLogout";
-import cn from "@/lib/helpers/cn";
 
 import { WITHDRAW_MESSAGES } from "../../constants/messages";
-import { WITHDRAW_ROUTES } from "../../constants/routes";
 import { useWithdrawMutation } from "../../queries/useWithdrawMutation";
 import WithdrawDialog from "../WithdrawDialog/WithdrawDialog";
+import WithdrawDoneDialog from "../WithdrawDoneDialog/WithdrawDoneDialog";
 
 type WithdrawStep = "idle" | "confirm" | "done";
 
-type WithdrawFlowProps = Omit<
+interface WithdrawFlowProps extends Omit<
   ComponentProps<"button">,
   "type" | "onClick" | "children"
->;
+> {
+  /**
+   * 주면 완료 팝업을 직접 그리지 않고 이 콜백만 부른다. 트리거가 시트 안에 있어
+   * 시트가 닫히면 함께 사라지는 경우, 부모가 시트 바깥에 WithdrawDoneDialog를 그리게 한다.
+   */
+  onWithdrawn?: () => void;
+}
 
-const WithdrawFlow = ({ className, ...props }: WithdrawFlowProps) => {
-  const router = useRouter();
+const WithdrawFlow = ({ onWithdrawn, ...props }: WithdrawFlowProps) => {
   const queryClient = useQueryClient();
   const [step, setStep] = useState<WithdrawStep>("idle");
   const { message, showToast } = useToast();
@@ -41,6 +44,11 @@ const WithdrawFlow = ({ className, ...props }: WithdrawFlowProps) => {
       onSuccess: () => {
         notifyNativeLogout();
         queryClient.clear();
+        if (onWithdrawn) {
+          setStep("idle");
+          onWithdrawn();
+          return;
+        }
         setStep("done");
       },
       onError: (error) => {
@@ -52,20 +60,17 @@ const WithdrawFlow = ({ className, ...props }: WithdrawFlowProps) => {
     });
   };
 
-  const finish = () => {
-    router.replace(WITHDRAW_ROUTES.login);
-  };
-
   return (
     <>
-      <button
-        type="button"
+      {/* Figma 11/02: 로그아웃(LogoutButton)과 같은 회색 둥근 버튼에 글자만 빨간색이다. */}
+      <Button
+        variant="destructive"
+        size="m"
         onClick={() => setStep("confirm")}
-        className={cn("text-button-m font-medium text-danger", className)}
         {...props}
       >
         {WITHDRAW_MESSAGES.trigger}
-      </button>
+      </Button>
       {step === "confirm" && (
         <WithdrawDialog
           title={WITHDRAW_MESSAGES.confirmTitle}
@@ -94,17 +99,7 @@ const WithdrawFlow = ({ className, ...props }: WithdrawFlowProps) => {
           }
         />
       )}
-      {step === "done" && (
-        <WithdrawDialog
-          title={WITHDRAW_MESSAGES.doneTitle}
-          description={WITHDRAW_MESSAGES.doneDescription}
-          actions={
-            <Button variant="secondary" size="m" onClick={finish}>
-              {WITHDRAW_MESSAGES.doneConfirm}
-            </Button>
-          }
-        />
-      )}
+      {step === "done" && <WithdrawDoneDialog />}
       <Toast message={message} />
     </>
   );
