@@ -1,9 +1,8 @@
 import { type ComponentProps, type ReactNode } from "react";
 
 import Avatar from "@/components/ui/Avatar/Avatar";
+import { type FriendSearchItem } from "@/lib/friends/schemas/friends";
 import cn from "@/lib/helpers/cn";
-
-import { type FriendSearchItem } from "../../schemas/friends";
 
 interface FriendSearchRowProps extends Omit<ComponentProps<"li">, "children"> {
   item: FriendSearchItem;

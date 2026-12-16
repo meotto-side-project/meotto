@@ -7,12 +7,12 @@ import Button from "@/components/ui/Button/Button";
 import CloseIcon from "@/components/ui/Icon/CloseIcon";
 import IconButton from "@/components/ui/IconButton/IconButton";
 import Logo from "@/components/ui/Logo/Logo";
+import { useFriendSearchQuery } from "@/lib/friends/queries/useFriendSearchQuery";
+import { type FriendSearchItem } from "@/lib/friends/schemas/friends";
 import cn from "@/lib/helpers/cn";
 
 import { FRIEND_SEARCH_MESSAGES } from "../../constants/messages";
 import { useDebouncedValue } from "../../hooks/useDebouncedValue";
-import { useFriendSearchQuery } from "../../queries/useFriendSearchQuery";
-import { type FriendSearchItem } from "../../schemas/friends";
 import FriendSearchRow from "../FriendSearchRow/FriendSearchRow";
 
 const SEARCH_DEBOUNCE_MS = 300;
