@@ -3,7 +3,7 @@
 - Spec: docs/specs/friends.md
 - F-ID: F-50 ~ F-54
 - 상태: approved
-- 선행 Plan: `auth-onboarding`(F-03, Member) 하드 / `mypage-settings`(F-42, F-43) 소프트 / `my-board`(stamp 도메인, 미작성) 하드(범위 축소로 회피) / `send-stamp`(F-21~F-24, approved) 하드
+- 선행 Plan: `auth-onboarding`(F-03, Member) 하드 / `mypage-settings`(F-42, F-43) 소프트 / `my-board`(stamp 도메인, 미작성) 하드(범위 축소로 회피) / `send-stamp`(F-21~F-24, approved) 하드(F-54 / T-F54-01만)
 - Linear 상위 이슈: FE MEO-98, BE MEO-99
 
 ## 선행 Plan과 가정
