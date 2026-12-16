@@ -10,9 +10,9 @@ import Logo from "@/components/ui/Logo/Logo";
 import { useFriendSearchQuery } from "@/lib/friends/queries/useFriendSearchQuery";
 import { type FriendSearchItem } from "@/lib/friends/schemas/friends";
 import cn from "@/lib/helpers/cn";
+import { useDebouncedValue } from "@/lib/hooks/useDebouncedValue";
 
 import { FRIEND_SEARCH_MESSAGES } from "../../constants/messages";
-import { useDebouncedValue } from "../../hooks/useDebouncedValue";
 import FriendSearchRow from "../FriendSearchRow/FriendSearchRow";
 
 const SEARCH_DEBOUNCE_MS = 300;
