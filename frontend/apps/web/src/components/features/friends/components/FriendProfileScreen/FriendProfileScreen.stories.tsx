@@ -55,7 +55,7 @@ export const NotFriend: Story = {
 };
 
 export const Friend: Story = {
-  args: { memberId: 2, onSendTomato: () => {} },
+  args: { memberId: 2 },
   decorators: [
     (Story) => (
       <QueryClientProvider client={friendClient}>

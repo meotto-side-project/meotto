@@ -15,12 +15,12 @@ import {
   FRIEND_MESSAGES,
   FRIEND_PROFILE_MESSAGES,
 } from "../../constants/messages";
+import { FRIEND_ROUTES } from "../../constants/routes";
 import { useFriendProfileQuery } from "../../queries/useFriendProfileQuery";
 import FriendAddButton from "../FriendAddButton/FriendAddButton";
 
 interface FriendProfileScreenProps extends ComponentProps<"main"> {
   memberId: number;
-  onSendTomato?: () => void;
 }
 
 const getErrorMessage = (error: unknown) =>
@@ -30,12 +30,12 @@ const getErrorMessage = (error: unknown) =>
 
 const FriendProfileScreen = ({
   memberId,
-  onSendTomato,
   className,
   ...props
 }: FriendProfileScreenProps) => {
   const router = useRouter();
   const profile = useFriendProfileQuery(memberId);
+  // 친구 추가 후 isFriend가 true로 갱신돼도 버튼이 토마토 보내기로 바뀌지 않도록 첫 로드 시점 값을 고정한다
   const [loadedAsFriend, setLoadedAsFriend] = useState<boolean | null>(null);
   if (profile.isSuccess && !profile.isFetching && loadedAsFriend === null) {
     setLoadedAsFriend(profile.data.isFriend);
@@ -102,7 +102,11 @@ const FriendProfileScreen = ({
           </div>
           <div className="w-full py-2.5">
             {loadedAsFriend ? (
-              <Button size="m" className="rounded-full" onClick={onSendTomato}>
+              <Button
+                size="m"
+                className="rounded-full"
+                onClick={() => router.push(FRIEND_ROUTES.sendStamp(memberId))}
+              >
                 {FRIEND_PROFILE_MESSAGES.sendTomato}
               </Button>
             ) : (

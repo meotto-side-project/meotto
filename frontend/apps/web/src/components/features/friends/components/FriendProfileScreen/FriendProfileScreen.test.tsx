@@ -16,7 +16,8 @@ import FriendsList from "../FriendsList/FriendsList";
 import FriendProfileScreen from "./FriendProfileScreen";
 
 const back = vi.fn<() => void>();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ back }) }));
+const push = vi.fn<(href: string) => void>();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ back, push }) }));
 
 const FRIEND_ID = 2;
 const NOT_FRIEND_ID = 4;
@@ -37,6 +38,7 @@ const renderScreen = (
 
 beforeEach(() => {
   back.mockClear();
+  push.mockClear();
   resetFriendsMockState();
 });
 
@@ -51,16 +53,16 @@ it("친구가 아니면 친구 추가하기 버튼만 보인다 (F-53)", async (
   ).not.toBeInTheDocument();
 });
 
-it("친구면 토마토 보내기 버튼만 보이고 탭하면 onSendTomato를 호출한다", async () => {
+it("친구면 토마토 보내기 버튼만 보이고 탭하면 도장 보내기 메시지 작성으로 이동한다 (F-54)", async () => {
   const user = userEvent.setup();
-  const onSendTomato = vi.fn<() => void>();
-  renderScreen(FRIEND_ID, { onSendTomato });
+  renderScreen(FRIEND_ID);
 
   await user.click(
     await screen.findByRole("button", { name: "토마토 보내기" }),
   );
 
-  expect(onSendTomato).toHaveBeenCalledOnce();
+  expect(push).toHaveBeenCalledOnce();
+  expect(push).toHaveBeenCalledWith("/send-stamp/message?friendId=2");
   expect(
     screen.queryByRole("button", { name: /친구 추가/ }),
   ).not.toBeInTheDocument();
