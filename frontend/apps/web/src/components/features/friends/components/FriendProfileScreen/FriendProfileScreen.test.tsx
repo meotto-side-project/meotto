@@ -9,6 +9,7 @@ import { resetFriendsMockState } from "@/mocks/handlers/friends";
 import { server } from "@/mocks/server";
 
 import { FRIEND_MESSAGES } from "../../constants/messages";
+import { friendQueryKeys } from "../../constants/queryKeys";
 import { FRIEND_ROUTES } from "../../constants/routes";
 import { FRIEND_ENDPOINTS } from "../../constants/url";
 import FriendsList from "../FriendsList/FriendsList";
@@ -51,10 +52,11 @@ it("친구가 아니면 친구 추가하기 버튼만 보인다 (F-53)", async (
 });
 
 it("친구면 토마토 보내기 버튼만 보이고 탭하면 onSendTomato를 호출한다", async () => {
+  const user = userEvent.setup();
   const onSendTomato = vi.fn<() => void>();
   renderScreen(FRIEND_ID, { onSendTomato });
 
-  await userEvent.click(
+  await user.click(
     await screen.findByRole("button", { name: "토마토 보내기" }),
   );
 
@@ -63,6 +65,34 @@ it("친구면 토마토 보내기 버튼만 보이고 탭하면 onSendTomato를 
     screen.queryByRole("button", { name: /친구 추가/ }),
   ).not.toBeInTheDocument();
   expect(screen.queryByText(/나와 주고 받은/)).not.toBeInTheDocument();
+});
+
+it("캐시에 친구가 아니라고 남아 있어도 최신 응답이 올 때까지 기다렸다가 친구 상태를 반영한다", async () => {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  client.setQueryData(friendQueryKeys.profile(FRIEND_ID), {
+    id: FRIEND_ID,
+    nickname: "김지운",
+    handle: "jiwoon",
+    profileImageUrl: null,
+    isFriend: false,
+  });
+  render(
+    <QueryClientProvider client={client}>
+      <FriendProfileScreen memberId={FRIEND_ID} />
+    </QueryClientProvider>,
+  );
+
+  expect(
+    screen.queryByRole("button", { name: /친구 추가/ }),
+  ).not.toBeInTheDocument();
+  expect(
+    await screen.findByRole("button", { name: "토마토 보내기" }),
+  ).toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: /친구 추가/ }),
+  ).not.toBeInTheDocument();
 });
 
 it("이름, @아이디, 사진을 보여준다", async () => {
@@ -108,6 +138,7 @@ it("없는 회원이면 안내 문구만 보인다 (404)", async () => {
 });
 
 it("조회에 실패하면 안내와 다시 시도 버튼을 보여주고 누르면 다시 조회한다", async () => {
+  const user = userEvent.setup();
   server.use(
     http.get(
       apiUrl(FRIEND_ENDPOINTS.profile(FRIEND_ID)),
@@ -120,7 +151,7 @@ it("조회에 실패하면 안내와 다시 시도 버튼을 보여주고 누르
   expect(await screen.findByRole("alert")).toHaveTextContent(
     FRIEND_MESSAGES.serverError,
   );
-  await userEvent.click(screen.getByRole("button", { name: "다시 시도" }));
+  await user.click(screen.getByRole("button", { name: "다시 시도" }));
 
   expect(
     await screen.findByRole("heading", { name: "김지운" }),
@@ -128,9 +159,10 @@ it("조회에 실패하면 안내와 다시 시도 버튼을 보여주고 누르
 });
 
 it("친구 추가하기를 누르면 버튼이 친구로 바뀐다", async () => {
+  const user = userEvent.setup();
   renderScreen(NOT_FRIEND_ID);
 
-  await userEvent.click(
+  await user.click(
     await screen.findByRole("button", { name: "박멋토 친구 추가하기" }),
   );
 
@@ -140,9 +172,10 @@ it("친구 추가하기를 누르면 버튼이 친구로 바뀐다", async () =>
 });
 
 it("뒤로가기를 누르면 이전 화면으로 돌아간다", async () => {
+  const user = userEvent.setup();
   renderScreen(FRIEND_ID);
 
-  await userEvent.click(screen.getByRole("button", { name: "뒤로가기" }));
+  await user.click(screen.getByRole("button", { name: "뒤로가기" }));
 
   expect(back).toHaveBeenCalledOnce();
 });

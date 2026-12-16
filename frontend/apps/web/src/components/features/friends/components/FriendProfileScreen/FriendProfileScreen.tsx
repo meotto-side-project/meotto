@@ -37,9 +37,11 @@ const FriendProfileScreen = ({
   const router = useRouter();
   const profile = useFriendProfileQuery(memberId);
   const [loadedAsFriend, setLoadedAsFriend] = useState<boolean | null>(null);
-  if (profile.data && loadedAsFriend === null) {
+  if (profile.isSuccess && !profile.isFetching && loadedAsFriend === null) {
     setLoadedAsFriend(profile.data.isFriend);
   }
+  const resolving =
+    profile.isPending || (!profile.isError && loadedAsFriend === null);
   const sessionEnded = profile.isError && isSessionEnded(profile.error);
   const errorMessage = profile.isError ? getErrorMessage(profile.error) : null;
 
@@ -59,7 +61,7 @@ const FriendProfileScreen = ({
           <ChevronLeftIcon />
         </IconButton>
       </header>
-      {profile.isPending ? (
+      {resolving ? (
         <p role="status" className="mt-8 text-center text-body-m text-gray-500">
           {FRIEND_PROFILE_MESSAGES.loading}
         </p>
@@ -108,8 +110,7 @@ const FriendProfileScreen = ({
                 size="large"
                 friendId={profile.data.id}
                 nickname={profile.data.nickname}
-                // 친구가 아닌 상태로 진입했을 때만 이 버튼이 렌더되므로 항상 false
-                isFriend={false}
+                isFriend={profile.data.isFriend}
                 label={FRIEND_PROFILE_MESSAGES.addFriend}
               />
             )}
