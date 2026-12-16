@@ -8,7 +8,6 @@ import Toast from "@/components/ui/Toast/Toast";
 import { useToast } from "@/components/ui/Toast/useToast";
 import { isSessionEnded } from "@/lib/api/ApiError";
 import { notifyNativeLogout } from "@/lib/bridge/notifyNativeLogout";
-import cn from "@/lib/helpers/cn";
 
 import { WITHDRAW_MESSAGES } from "../../constants/messages";
 import { useWithdrawMutation } from "../../queries/useWithdrawMutation";
@@ -28,11 +27,7 @@ interface WithdrawFlowProps extends Omit<
   onWithdrawn?: () => void;
 }
 
-const WithdrawFlow = ({
-  onWithdrawn,
-  className,
-  ...props
-}: WithdrawFlowProps) => {
+const WithdrawFlow = ({ onWithdrawn, ...props }: WithdrawFlowProps) => {
   const queryClient = useQueryClient();
   const [step, setStep] = useState<WithdrawStep>("idle");
   const { message, showToast } = useToast();
@@ -72,7 +67,6 @@ const WithdrawFlow = ({
         variant="destructive"
         size="m"
         onClick={() => setStep("confirm")}
-        className={cn("h-14.25", className)}
         {...props}
       >
         {WITHDRAW_MESSAGES.trigger}
