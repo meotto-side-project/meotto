@@ -2,8 +2,8 @@
 
 import Toast from "@/components/ui/Toast/Toast";
 import { useToast } from "@/components/ui/Toast/useToast";
+import { useMeQuery } from "@/lib/member/useMeQuery";
 
-import { useMeQuery } from "../../../queries/useMeQuery";
 import {
   DEFAULT_SENT_PRAISE_VISIBILITY,
   SENT_PRAISE_VISIBILITY_OPTIONS,

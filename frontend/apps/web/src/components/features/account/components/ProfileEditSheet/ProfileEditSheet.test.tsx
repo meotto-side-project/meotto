@@ -6,6 +6,8 @@ import { useState } from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import { AUTH_PATHS } from "@/lib/api/authPaths";
+import { memberQueryKeys } from "@/lib/member/queryKeys";
+import { MEMBER_ENDPOINTS } from "@/lib/member/url";
 import {
   PROFILE_IMAGE_ENDPOINT,
   PROFILE_IMAGE_ERROR_NAMES,
@@ -16,7 +18,6 @@ import { server } from "@/mocks/server";
 
 import { ACCOUNT_ERROR_NAMES } from "../../constants/errorNames";
 import { ACCOUNT_MESSAGES } from "../../constants/messages";
-import { accountQueryKeys } from "../../constants/queryKeys";
 import { ACCOUNT_ENDPOINTS } from "../../constants/url";
 import MyProfileSection from "../MyProfileSection/MyProfileSection";
 import ProfileEditSheet from "./ProfileEditSheet";
@@ -205,7 +206,7 @@ test("이름만 바꾸면 nickname만 보내고 저장 후 me를 갱신한 뒤 o
 
   await waitFor(() => expect(onSaved).toHaveBeenCalledOnce());
   expect(bodies).toEqual([{ nickname: "새 이름" }]);
-  expect(invalidate).toHaveBeenCalledWith({ queryKey: accountQueryKeys.me() });
+  expect(invalidate).toHaveBeenCalledWith({ queryKey: memberQueryKeys.me() });
   expect(invalidate.mock.invocationCallOrder[0]).toBeLessThan(
     onSaved.mock.invocationCallOrder[0],
   );
@@ -345,12 +346,12 @@ test("시트가 열린 동안 내 정보가 다시 불러와져도 손대지 않
 
   updateMockMember({ profileImageUrl: REFRESHED_IMAGE });
   await act(() =>
-    queryClient.invalidateQueries({ queryKey: accountQueryKeys.me() }),
+    queryClient.invalidateQueries({ queryKey: memberQueryKeys.me() }),
   );
   await waitFor(() =>
     expect(
       queryClient.getQueryData<{ profileImageUrl: string }>(
-        accountQueryKeys.me(),
+        memberQueryKeys.me(),
       )?.profileImageUrl,
     ).toBe(REFRESHED_IMAGE),
   );
@@ -366,14 +367,14 @@ test("저장 후 내 정보 다시 불러오기가 끝나지 않아도 저장을
   const { onSaved } = renderSheet();
   await replaceName("새 이름");
   server.use(
-    http.get(apiUrl(ACCOUNT_ENDPOINTS.me), () => new Promise<never>(() => {})),
+    http.get(apiUrl(MEMBER_ENDPOINTS.me), () => new Promise<never>(() => {})),
   );
 
   await userEvent.click(saveButton());
 
   await waitFor(() => expect(onSaved).toHaveBeenCalledOnce());
   expect(
-    queryClient.getQueryData<{ nickname: string }>(accountQueryKeys.me())
+    queryClient.getQueryData<{ nickname: string }>(memberQueryKeys.me())
       ?.nickname,
   ).toBe("새 이름");
 });
@@ -382,7 +383,7 @@ test("저장 후 내 정보 다시 불러오기가 실패해도 저장한 값을
   const { onSaved } = renderSheet();
   await replaceName("새 이름");
   server.use(
-    http.get(apiUrl(ACCOUNT_ENDPOINTS.me), () =>
+    http.get(apiUrl(MEMBER_ENDPOINTS.me), () =>
       apiError("INTERNAL_SERVER_ERROR", 500),
     ),
   );
@@ -392,7 +393,7 @@ test("저장 후 내 정보 다시 불러오기가 실패해도 저장한 값을
   await waitFor(() => expect(onSaved).toHaveBeenCalledOnce());
   expect(
     queryClient.getQueryData<{ nickname: string; profileImageUrl: string }>(
-      accountQueryKeys.me(),
+      memberQueryKeys.me(),
     ),
   ).toMatchObject({ nickname: "새 이름", profileImageUrl: INITIAL_IMAGE });
 });
@@ -565,7 +566,7 @@ test("네트워크 실패도 서버 오류 토스트로 안내한다", async () 
 
 test("내 정보를 불러오지 못하면 안내와 다시 시도 버튼을 보여준다", async () => {
   server.use(
-    http.get(apiUrl(ACCOUNT_ENDPOINTS.me), () => apiError("INTERNAL", 500)),
+    http.get(apiUrl(MEMBER_ENDPOINTS.me), () => apiError("INTERNAL", 500)),
   );
   renderSheet();
 
