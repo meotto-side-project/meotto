@@ -1,0 +1,17 @@
+export const MESSAGE_MAX_LENGTH = 200;
+
+// 서버 StampKeyword enum 라벨과 같은 순서·표기를 유지한다.
+export const STAMP_KEYWORDS = [
+  "다정해요",
+  "재미있어요",
+  "믿음직해요",
+  "따뜻해요",
+  "공감을 잘해요",
+  "센스있어요",
+  "멋있어요",
+  "꾸준해요",
+  "생각이 깊어요",
+  "귀여워요",
+] as const;
+
+export type StampKeyword = (typeof STAMP_KEYWORDS)[number];
