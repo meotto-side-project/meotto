@@ -293,6 +293,26 @@ describe("회원탈퇴", () => {
     expect(screen.getByText("@jiun_kim")).toBeInTheDocument();
   });
 
+  it("탈퇴 후 시트를 닫았다 다시 열어도 시트가 열리지 않고 내 정보와 공유 링크를 다시 요청하지 않는다", async () => {
+    const user = userEvent.setup();
+    const { rerenderSheet } = renderSheet();
+    await screen.findByText(MEMBER_SHARE_LINK_MOCK_URL);
+    await screen.findByText("@jiun_kim");
+    const meBefore = meRequests;
+    const shareLinkBefore = shareLinkRequests;
+
+    await withdraw(user);
+    rerenderSheet(false);
+    rerenderSheet(true);
+    // 요청이 나갈 시간을 주려고 사용자 입력을 한 번 더 기다린다.
+    await user.keyboard("{Escape}");
+
+    expect(accountSheet()).not.toBeInTheDocument();
+    expect(meRequests).toBe(meBefore);
+    expect(shareLinkRequests).toBe(shareLinkBefore);
+    expect(doneDialog()).toBeInTheDocument();
+  });
+
   it("탈퇴 요청이 실패하면 완료 팝업 없이 시트가 그대로 남는다", async () => {
     server.use(
       http.delete(apiUrl(ACCOUNT_ENDPOINTS.withdraw), () =>

@@ -45,12 +45,18 @@ interface AccountManageSheetProps {
 const AccountManageSheet = ({ open, onClose }: AccountManageSheetProps) => {
   const [editingProfile, setEditingProfile] = useState(false);
   const [withdrawn, setWithdrawn] = useState(false);
+  const [closedAfterWithdraw, setClosedAfterWithdraw] = useState(false);
   const [prevOpen, setPrevOpen] = useState(open);
 
   if (open !== prevOpen) {
     setPrevOpen(open);
     if (!open) setEditingProfile(false);
+    if (!open && withdrawn) setClosedAfterWithdraw(true);
   }
+
+  // 탈퇴 직후에는 완료 팝업 뒤로 시트가 보여야 한다(Figma 11/02). 하지만 한 번 닫힌 뒤 다시 열면 섹션이 새로 마운트되어
+  // 탈퇴한 계정으로 내 정보, 공유 링크를 다시 요청하므로 그때부터는 열지 않는다.
+  const sheetOpen = open && !closedAfterWithdraw;
 
   const openProfileEdit = useCallback(() => setEditingProfile(true), []);
   const closeProfileEdit = useCallback(() => setEditingProfile(false), []);
@@ -58,7 +64,7 @@ const AccountManageSheet = ({ open, onClose }: AccountManageSheetProps) => {
 
   return (
     <>
-      <AccountSheet open={open} onClose={onClose}>
+      <AccountSheet open={sheetOpen} onClose={onClose}>
         <AccountManageSections
           onEditProfile={openProfileEdit}
           onWithdrawn={showWithdrawDone}
