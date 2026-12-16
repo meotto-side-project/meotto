@@ -3,13 +3,17 @@
 import Logo from "@/components/ui/Logo/Logo";
 import TomatoSymbol from "@/components/ui/TomatoSymbol/TomatoSymbol";
 
-import { useIsAndroidApp } from "../hooks/useIsAndroidApp";
+import { useIsAppleLoginAvailable } from "../hooks/useIsAppleLoginAvailable";
 import { useSocialLogin } from "../hooks/useSocialLogin";
 import SocialLoginButton from "./SocialLoginButton";
 
-const LoginScreen = () => {
-  const { login, isPending, errorMessage } = useSocialLogin();
-  const isAndroidApp = useIsAndroidApp();
+type LoginScreenProps = {
+  authError?: string;
+};
+
+const LoginScreen = ({ authError }: LoginScreenProps) => {
+  const { login, isPending, errorMessage } = useSocialLogin({ authError });
+  const isAppleAvailable = useIsAppleLoginAvailable();
 
   return (
     <main className="flex min-h-dvh flex-col bg-gray-50 px-6.75 pt-[max(env(safe-area-inset-top),0px)] pb-[max(env(safe-area-inset-bottom),2rem)]">
@@ -33,7 +37,7 @@ const LoginScreen = () => {
           disabled={isPending}
           onClick={() => void login("naver")}
         />
-        {!isAndroidApp && (
+        {isAppleAvailable && (
           <SocialLoginButton
             provider="apple"
             disabled={isPending}
