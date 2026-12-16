@@ -59,9 +59,7 @@ const FriendSelectSheet = ({ open, onClose }: FriendSelectSheetProps) => {
       }
       action={
         selectedId !== null ? (
-          <Button className="h-16.75!" onClick={handleCompose}>
-            {SEND_STAMP_MESSAGES.compose}
-          </Button>
+          <Button onClick={handleCompose}>{SEND_STAMP_MESSAGES.compose}</Button>
         ) : undefined
       }
     >
