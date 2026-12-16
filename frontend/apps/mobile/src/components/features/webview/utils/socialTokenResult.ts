@@ -11,6 +11,9 @@ export function isProviderAvailable(provider: SocialProvider): boolean {
 }
 
 // 네이티브 SDK가 취소를 별도 코드 없이 메시지로만 알려 주므로 메시지로 판별한다.
+// Android에서 카카오톡 없이 브라우저 동의 화면을 취소하면 "User denied access"(access_denied)로 온다.
+const CANCELLED_MESSAGE = /cancel|access_denied|user denied access/i;
+
 export function isCancelledError(error: unknown): boolean {
   const message =
     error instanceof Error
@@ -18,7 +21,7 @@ export function isCancelledError(error: unknown): boolean {
       : typeof error === "object" && error !== null && "message" in error
         ? String(error.message)
         : "";
-  return /cancel/i.test(message);
+  return CANCELLED_MESSAGE.test(message);
 }
 
 export function toTokenResult(
