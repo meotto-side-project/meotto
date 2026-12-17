@@ -5,9 +5,8 @@ import { useState } from "react";
 
 import BottomSheet from "@/components/ui/BottomSheet/BottomSheet";
 import Button from "@/components/ui/Button/Button";
+import { useFriendsQuery } from "@/lib/friends/queries/useFriendsQuery";
 
-import { FRIEND_SEARCH_MESSAGES } from "../../../friends/constants/messages";
-import { useFriendsQuery } from "../../../friends/queries/useFriendsQuery";
 import { SEND_STAMP_MESSAGES } from "../../constants/messages";
 import { SEND_STAMP_ROUTES } from "../../constants/routes";
 import FriendSelectGrid from "../FriendSelectGrid/FriendSelectGrid";
@@ -79,7 +78,7 @@ const FriendSelectSheet = ({ open, onClose }: FriendSelectSheetProps) => {
             {SEND_STAMP_MESSAGES.loadFailed}
           </p>
           <Button size="m" onClick={() => void refetch()}>
-            {FRIEND_SEARCH_MESSAGES.retry}
+            {SEND_STAMP_MESSAGES.retry}
           </Button>
         </div>
       )}
@@ -90,7 +89,7 @@ const FriendSelectSheet = ({ open, onClose }: FriendSelectSheetProps) => {
       )}
       {data && friends.length > 0 && filtered.length === 0 && (
         <p role="status" className="text-center text-body-m text-gray-700">
-          {FRIEND_SEARCH_MESSAGES.empty}
+          {SEND_STAMP_MESSAGES.empty}
         </p>
       )}
       {filtered.length > 0 && (

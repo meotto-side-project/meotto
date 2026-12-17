@@ -2,7 +2,8 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
 
-import { type FriendListItem } from "../../../friends/schemas/friends";
+import { type FriendListItem } from "@/lib/friends/schemas/friends";
+
 import FriendSelectGrid from "./FriendSelectGrid";
 
 const friends: FriendListItem[] = [

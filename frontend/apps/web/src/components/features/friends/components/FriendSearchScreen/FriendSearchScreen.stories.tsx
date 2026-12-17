@@ -6,8 +6,9 @@ import {
 } from "@tanstack/react-query";
 import { useEffect } from "react";
 
-import { friendQueryKeys } from "../../constants/queryKeys";
-import type { FriendSearchResponse } from "../../schemas/friends";
+import { friendQueryKeys } from "@/lib/friends/constants/queryKeys";
+import type { FriendSearchResponse } from "@/lib/friends/schemas/friends";
+
 import FriendSearchScreen from "./FriendSearchScreen";
 
 const results: FriendSearchResponse = [

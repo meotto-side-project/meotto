@@ -2,9 +2,9 @@ import { type ComponentProps } from "react";
 
 import Avatar from "@/components/ui/Avatar/Avatar";
 import CheckIcon from "@/components/ui/Icon/CheckIcon";
+import { type FriendListItem } from "@/lib/friends/schemas/friends";
 import cn from "@/lib/helpers/cn";
 
-import { type FriendListItem } from "../../../friends/schemas/friends";
 import { SEND_STAMP_MESSAGES } from "../../constants/messages";
 
 interface FriendSelectGridProps extends Omit<ComponentProps<"ul">, "onSelect"> {

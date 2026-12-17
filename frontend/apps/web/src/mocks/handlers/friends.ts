@@ -1,11 +1,11 @@
 import { http, HttpResponse } from "msw";
 
 import { FRIEND_ERROR_NAMES } from "@/components/features/friends/constants/errorNames";
-import { FRIEND_ENDPOINTS } from "@/components/features/friends/constants/url";
+import { FRIEND_ENDPOINTS } from "@/lib/friends/constants/url";
 import {
   addFriendRequestSchema,
   type FriendListItem,
-} from "@/components/features/friends/schemas/friends";
+} from "@/lib/friends/schemas/friends";
 
 import { apiUrl } from "../apiUrl";
 import { getMockMember } from "../data/memberState";

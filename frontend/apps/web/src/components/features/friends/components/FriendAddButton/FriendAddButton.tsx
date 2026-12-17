@@ -5,11 +5,11 @@ import { type ComponentProps } from "react";
 import Toast from "@/components/ui/Toast/Toast";
 import { useToast } from "@/components/ui/Toast/useToast";
 import { ApiError, isSessionEnded } from "@/lib/api/ApiError";
+import { useAddFriendMutation } from "@/lib/friends/queries/useAddFriendMutation";
 import cn from "@/lib/helpers/cn";
 
 import { FRIEND_ERROR_NAMES } from "../../constants/errorNames";
 import { FRIEND_MESSAGES } from "../../constants/messages";
-import { useAddFriendMutation } from "../../queries/useAddFriendMutation";
 
 const DEFAULT_LABEL = "친구 추가";
 const FRIEND_LABEL = "친구";
