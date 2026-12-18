@@ -13,4 +13,11 @@ public class NaverClientConfig {
 			.baseUrl("https://openapi.naver.com")
 			.build();
 	}
+
+	@Bean
+	public WebClient naverAuthWebClient() {
+		return WebClient.builder()
+			.baseUrl("https://nid.naver.com")
+			.build();
+	}
 }
