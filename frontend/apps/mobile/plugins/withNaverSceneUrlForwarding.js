@@ -70,7 +70,7 @@ function injectSceneUrlForwarding(contents) {
   );
 }
 
-module.exports = function withNaverSceneUrlForwarding(config) {
+function withNaverSceneUrlForwarding(config) {
   return withDangerousMod(config, [
     "ios",
     async (modConfig) => {
@@ -84,4 +84,7 @@ module.exports = function withNaverSceneUrlForwarding(config) {
       return modConfig;
     },
   ]);
-};
+}
+
+module.exports = withNaverSceneUrlForwarding;
+module.exports.injectSceneUrlForwarding = injectSceneUrlForwarding;

@@ -1,5 +1,6 @@
 import { login } from "@react-native-seoul/kakao-login";
 import NaverLogin from "@react-native-seoul/naver-login";
+import Constants from "expo-constants";
 
 import type {
   SocialProvider,
@@ -18,7 +19,8 @@ import {
   naverClientSecret,
 } from "@/lib/config/env";
 
-const NAVER_URL_SCHEME = "meotto";
+const rawScheme = Constants.expoConfig?.scheme;
+const appUrlScheme = Array.isArray(rawScheme) ? rawScheme[0] : rawScheme;
 
 export async function requestSocialToken(
   provider: SocialProvider,
@@ -55,7 +57,7 @@ let naverInitialized = false;
 
 async function requestNaverToken(): Promise<SocialTokenResultPayload> {
   // 키 없이 빌드하면 네이버 플러그인이 빠져 iOS URL scheme 처리가 없다.
-  if (!naverClientId || !naverClientSecret) {
+  if (!naverClientId || !naverClientSecret || !appUrlScheme) {
     return { provider: "naver", status: "unavailable" };
   }
 
@@ -65,7 +67,7 @@ async function requestNaverToken(): Promise<SocialTokenResultPayload> {
         appName: naverAppName,
         consumerKey: naverClientId,
         consumerSecret: naverClientSecret,
-        serviceUrlSchemeIOS: NAVER_URL_SCHEME,
+        serviceUrlSchemeIOS: appUrlScheme,
       });
       naverInitialized = true;
     }
