@@ -1,4 +1,5 @@
 import { login } from "@react-native-seoul/kakao-login";
+import NaverLogin from "@react-native-seoul/naver-login";
 
 import type {
   SocialProvider,
@@ -7,9 +8,17 @@ import type {
 import {
   isProviderAvailable,
   toErrorResult,
+  toNaverResult,
   toTokenResult,
 } from "@/components/features/webview/utils/socialTokenResult";
-import { kakaoNativeAppKey } from "@/lib/config/env";
+import {
+  kakaoNativeAppKey,
+  naverAppName,
+  naverClientId,
+  naverClientSecret,
+} from "@/lib/config/env";
+
+const NAVER_URL_SCHEME = "meotto";
 
 export async function requestSocialToken(
   provider: SocialProvider,
@@ -21,6 +30,8 @@ export async function requestSocialToken(
   switch (provider) {
     case "kakao":
       return requestKakaoToken();
+    case "naver":
+      return requestNaverToken();
     default:
       return { provider, status: "unavailable" };
   }
@@ -37,5 +48,29 @@ async function requestKakaoToken(): Promise<SocialTokenResultPayload> {
     return toTokenResult("kakao", token.accessToken);
   } catch (error) {
     return toErrorResult("kakao", error);
+  }
+}
+
+let naverInitialized = false;
+
+async function requestNaverToken(): Promise<SocialTokenResultPayload> {
+  // 키 없이 빌드하면 네이버 플러그인이 빠져 iOS URL scheme 처리가 없다.
+  if (!naverClientId || !naverClientSecret) {
+    return { provider: "naver", status: "unavailable" };
+  }
+
+  try {
+    if (!naverInitialized) {
+      NaverLogin.initialize({
+        appName: naverAppName,
+        consumerKey: naverClientId,
+        consumerSecret: naverClientSecret,
+        serviceUrlSchemeIOS: NAVER_URL_SCHEME,
+      });
+      naverInitialized = true;
+    }
+    return toNaverResult(await NaverLogin.login());
+  } catch (error) {
+    return toErrorResult("naver", error);
   }
 }

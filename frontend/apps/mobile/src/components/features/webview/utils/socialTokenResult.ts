@@ -3,8 +3,8 @@ import type {
   SocialTokenResultPayload,
 } from "@/components/features/webview/schemas/bridge";
 
-// 이번 범위에서 SDK가 있는 provider는 카카오뿐이다. Apple, 네이버는 SDK가 들어올 때 여기서 뺀다.
-const SDK_READY_PROVIDERS: readonly SocialProvider[] = ["kakao"];
+// SDK가 있는 provider만 둔다. Apple은 SDK가 들어올 때 여기에 추가한다.
+const SDK_READY_PROVIDERS: readonly SocialProvider[] = ["kakao", "naver"];
 
 export function isProviderAvailable(provider: SocialProvider): boolean {
   return SDK_READY_PROVIDERS.includes(provider);
@@ -38,4 +38,23 @@ export function toErrorResult(
   error: unknown,
 ): SocialTokenResultPayload {
   return { provider, status: isCancelledError(error) ? "cancelled" : "error" };
+}
+
+// 네이버 SDK는 reject 대신 isSuccess와 failureResponse.isCancel로 결과를 알려 준다.
+export interface NaverLoginResult {
+  isSuccess: boolean;
+  successResponse?: { accessToken: string };
+  failureResponse?: { message: string; isCancel: boolean };
+}
+
+export function toNaverResult(
+  result: NaverLoginResult,
+): SocialTokenResultPayload {
+  if (result.isSuccess) {
+    return toTokenResult("naver", result.successResponse?.accessToken);
+  }
+  return {
+    provider: "naver",
+    status: result.failureResponse?.isCancel ? "cancelled" : "error",
+  };
 }
