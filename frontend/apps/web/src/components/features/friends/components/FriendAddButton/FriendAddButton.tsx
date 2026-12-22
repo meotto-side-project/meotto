@@ -22,6 +22,7 @@ interface FriendAddButtonProps extends Omit<
   nickname: string;
   isFriend: boolean;
   label?: string;
+  size?: "default" | "large";
 }
 
 const getErrorMessage = (error: unknown) => {
@@ -41,6 +42,7 @@ const FriendAddButton = ({
   nickname,
   isFriend,
   label = DEFAULT_LABEL,
+  size = "default",
   className,
   ...props
 }: FriendAddButtonProps) => {
@@ -70,8 +72,13 @@ const FriendAddButton = ({
         disabled={added || isPending}
         onClick={addFriend}
         className={cn(
-          "shrink-0 rounded-sm p-2.5 text-label leading-7.5 font-medium disabled:cursor-default",
-          added ? "bg-tomato text-white" : "bg-logo-red/10 text-tomato",
+          "font-medium disabled:cursor-default",
+          size === "large"
+            ? "h-15.25 w-full rounded-full bg-tomato text-button-m text-white"
+            : [
+                "shrink-0 rounded-sm p-2.5 text-label leading-7.5",
+                added ? "bg-tomato text-white" : "bg-logo-red/10 text-tomato",
+              ].join(" "),
           className,
         )}
         {...props}
