@@ -8,9 +8,8 @@ import ChevronLeftIcon from "@/components/ui/Icon/ChevronLeftIcon";
 import IconButton from "@/components/ui/IconButton/IconButton";
 import KeywordChip from "@/components/ui/KeywordChip/KeywordChip";
 import TomatoSymbol from "@/components/ui/TomatoSymbol/TomatoSymbol";
+import { useFriendsQuery } from "@/lib/friends/queries/useFriendsQuery";
 
-import { FRIEND_SEARCH_MESSAGES } from "../../../friends/constants/messages";
-import { useFriendsQuery } from "../../../friends/queries/useFriendsQuery";
 import {
   MESSAGE_MAX_LENGTH,
   STAMP_KEYWORDS,
@@ -130,7 +129,7 @@ const MessageComposeScreen = ({
           {SEND_STAMP_MESSAGES.loadFailed}
         </p>
         <Button size="m" onClick={() => void refetch()}>
-          {FRIEND_SEARCH_MESSAGES.retry}
+          {SEND_STAMP_MESSAGES.retry}
         </Button>
       </div>
     );

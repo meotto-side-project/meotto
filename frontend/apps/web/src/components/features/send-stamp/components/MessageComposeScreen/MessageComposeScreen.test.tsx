@@ -4,11 +4,11 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
+import { FRIEND_ENDPOINTS } from "@/lib/friends/constants/url";
 import { apiUrl } from "@/mocks/apiUrl";
 import { resetFriendsMockState } from "@/mocks/handlers/friends";
 import { server } from "@/mocks/server";
 
-import { FRIEND_ENDPOINTS } from "../../../friends/constants/url";
 import { MESSAGE_MAX_LENGTH, STAMP_KEYWORDS } from "../../constants/compose";
 import MessageComposeScreen from "./MessageComposeScreen";
 
