@@ -75,10 +75,10 @@ const FriendAddButton = ({
           "font-medium disabled:cursor-default",
           size === "large"
             ? "h-15.25 w-full rounded-full bg-tomato text-button-m text-white"
-            : [
+            : cn(
                 "shrink-0 rounded-sm p-2.5 text-label leading-7.5",
                 added ? "bg-tomato text-white" : "bg-logo-red/10 text-tomato",
-              ].join(" "),
+              ),
           className,
         )}
         {...props}
