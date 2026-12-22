@@ -19,3 +19,12 @@ export const webOrigin = parseOrigin(process.env.EXPO_PUBLIC_WEB_URL);
 
 export const kakaoNativeAppKey =
   process.env.EXPO_PUBLIC_KAKAO_NATIVE_APP_KEY?.trim() || null;
+
+export const naverClientId =
+  process.env.EXPO_PUBLIC_NAVER_CLIENT_ID?.trim() || null;
+
+export const naverClientSecret =
+  process.env.EXPO_PUBLIC_NAVER_CLIENT_SECRET?.trim() || null;
+
+export const naverAppName =
+  process.env.EXPO_PUBLIC_NAVER_APP_NAME?.trim() || "MEOTTO";

@@ -8,6 +8,11 @@ const KAKAO_MAVEN_REPO =
 // 이때 앱은 빌드되고, 카카오 요청은 JS에서 unavailable로 응답한다.
 const kakaoNativeAppKey = process.env.EXPO_PUBLIC_KAKAO_NATIVE_APP_KEY?.trim();
 
+// 네이버도 같다. 두 값이 모두 있어야 플러그인을 켜고, 없으면 네이버 요청은 JS에서 unavailable로 응답한다.
+const naverClientId = process.env.EXPO_PUBLIC_NAVER_CLIENT_ID?.trim();
+const naverClientSecret = process.env.EXPO_PUBLIC_NAVER_CLIENT_SECRET?.trim();
+const APP_URL_SCHEME = "meotto";
+
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: "mobile",
@@ -15,7 +20,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   version: "1.0.0",
   orientation: "portrait",
   icon: "./assets/images/icon.png",
-  scheme: "meotto",
+  scheme: APP_URL_SCHEME,
   userInterfaceStyle: "automatic",
   ios: {
     icon: "./assets/expo.icon",
@@ -54,6 +59,14 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         microphonePermission: false,
       },
     ],
+    // dangerous mod는 나중에 적은 플러그인이 먼저 실행된다. 네이버 scene 플러그인은
+    // 카카오가 만든 scene override에 합쳐야 하므로 카카오보다 위에 둔다.
+    ...(naverClientId && naverClientSecret
+      ? ([
+          ["@react-native-seoul/naver-login", { urlScheme: APP_URL_SCHEME }],
+          "./plugins/withNaverSceneUrlForwarding",
+        ] satisfies NonNullable<ExpoConfig["plugins"]>)
+      : []),
     ...(kakaoNativeAppKey
       ? ([
           [
