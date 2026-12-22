@@ -5,12 +5,12 @@ import type { ReactNode } from "react";
 import { beforeEach, expect, it } from "vitest";
 
 import { ApiError } from "@/lib/api/ApiError";
+import { FRIEND_ENDPOINTS } from "@/lib/friends/constants/url";
 import { apiUrl } from "@/mocks/apiUrl";
 import { resetFriendsMockState } from "@/mocks/handlers/friends";
 import { server } from "@/mocks/server";
 
 import { FRIEND_ERROR_NAMES } from "../constants/errorNames";
-import { FRIEND_ENDPOINTS } from "../constants/url";
 import { useFriendProfileQuery } from "./useFriendProfileQuery";
 
 const wrapper = ({ children }: { children: ReactNode }) => (

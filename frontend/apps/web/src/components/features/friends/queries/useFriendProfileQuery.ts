@@ -1,10 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { get } from "@/lib/api/client";
-
-import { friendQueryKeys } from "../constants/queryKeys";
-import { FRIEND_ENDPOINTS } from "../constants/url";
-import { friendProfileResponseSchema } from "../schemas/friends";
+import { friendQueryKeys } from "@/lib/friends/constants/queryKeys";
+import { FRIEND_ENDPOINTS } from "@/lib/friends/constants/url";
+import { friendProfileResponseSchema } from "@/lib/friends/schemas/friends";
 
 export const useFriendProfileQuery = (memberId: number) =>
   useQuery({

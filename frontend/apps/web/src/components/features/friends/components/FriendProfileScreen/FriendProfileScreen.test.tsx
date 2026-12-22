@@ -4,14 +4,14 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { beforeEach, expect, it, vi } from "vitest";
 
+import { friendQueryKeys } from "@/lib/friends/constants/queryKeys";
+import { FRIEND_ENDPOINTS } from "@/lib/friends/constants/url";
 import { apiUrl } from "@/mocks/apiUrl";
 import { resetFriendsMockState } from "@/mocks/handlers/friends";
 import { server } from "@/mocks/server";
 
 import { FRIEND_MESSAGES } from "../../constants/messages";
-import { friendQueryKeys } from "../../constants/queryKeys";
 import { FRIEND_ROUTES } from "../../constants/routes";
-import { FRIEND_ENDPOINTS } from "../../constants/url";
 import FriendsList from "../FriendsList/FriendsList";
 import FriendProfileScreen from "./FriendProfileScreen";
 
