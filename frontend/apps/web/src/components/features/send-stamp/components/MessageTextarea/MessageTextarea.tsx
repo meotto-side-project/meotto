@@ -46,7 +46,7 @@ const MessageTextarea = ({
           onChange={(event) =>
             onValueChange(event.target.value.slice(0, maxLength))
           }
-          className="h-54 w-full resize-none bg-[linear-gradient(to_bottom,transparent_35px,var(--color-gray-200)_35px)] bg-size-[100%_36px] bg-local text-body-s leading-9 text-gray-800 outline-none"
+          className="h-54 w-full resize-none bg-[linear-gradient(to_bottom,transparent_29px,var(--color-gray-200)_29px,var(--color-gray-200)_30px,transparent_30px)] bg-size-[100%_36px] bg-local text-body-s leading-9 text-gray-800 outline-none"
         />
         <p
           id={counterId}
