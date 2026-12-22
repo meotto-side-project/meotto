@@ -4,6 +4,7 @@ import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import Providers from "@/app/providers";
+import { MEMBER_ENDPOINTS } from "@/lib/member/url";
 import { apiUrl } from "@/mocks/apiUrl";
 import { updateMockMember } from "@/mocks/data/memberState";
 import { MEMBER_SHARE_LINK_MOCK_URL } from "@/mocks/handlers/memberShareLink";
@@ -82,7 +83,7 @@ beforeEach(() => {
   server.events.on("request:start", ({ request }) => {
     const { pathname } = new URL(request.url);
     if (request.method !== "GET") return;
-    if (pathname === ACCOUNT_ENDPOINTS.me) meRequests += 1;
+    if (pathname === MEMBER_ENDPOINTS.me) meRequests += 1;
     if (pathname === ACCOUNT_ENDPOINTS.shareLink) shareLinkRequests += 1;
   });
 });
