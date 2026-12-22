@@ -49,4 +49,10 @@ public class StampEntity extends BaseEntity {
 		return new Stamp(
 			getId(), senderId, senderType, receiverId, message, keywords, readAt, getCreatedAt(), getUpdatedAt());
 	}
+
+	public void markAsRead() {
+		if (this.readAt == null) {
+			this.readAt = LocalDateTime.now();
+		}
+	}
 }
