@@ -123,6 +123,33 @@ describe("POST /api/stamps (C-1)", () => {
     expect(blank.body.name).toBe(STAMP_ERROR_NAMES.emptyContent);
   });
 
+  test("receiverId가 null이어도 값을 보낸 것으로 보고 INVALID_SENDER_CONTEXT 400", async () => {
+    const { status, body } = await send({
+      receiverId: null,
+      shareLinkToken: SHARE_LINK_MOCK_TOKENS.valid,
+      keywords: ["다정해요"],
+    });
+
+    expect(status).toBe(400);
+    expect(body.name).toBe(STAMP_ERROR_NAMES.invalidSenderContext);
+  });
+
+  test("같은 키워드를 중복해서 보내면 VALIDATION_ERROR 400", async () => {
+    const { status, body } = await send({
+      receiverId: 3,
+      keywords: ["다정해요", "다정해요"],
+    });
+
+    expect(status).toBe(400);
+    expect(body.name).toBe("VALIDATION_ERROR");
+  });
+
+  test("createdAt은 오프셋(Z) 없는 LocalDateTime 형식이다", async () => {
+    const { body } = await send({ receiverId: 3, keywords: ["다정해요"] });
+
+    expect(body.createdAt).toMatch(/^\d{4}-\d{2}-\d{2}T[\d:.]+$/);
+  });
+
   test("고정 10종 밖의 키워드는 INVALID_KEYWORD 400", async () => {
     const { status, body } = await send({
       receiverId: 3,

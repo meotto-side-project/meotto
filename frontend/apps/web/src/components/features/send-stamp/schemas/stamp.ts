@@ -5,7 +5,13 @@ import { STAMP_KEYWORDS, STAMP_MAX_KEYWORDS } from "../constants/keywords";
 export const stampKeywordSchema = z.enum(STAMP_KEYWORDS);
 
 const stampContentShape = {
-  keywords: z.array(stampKeywordSchema).max(STAMP_MAX_KEYWORDS),
+  // stamp_keyword에 unique (stamp_id, keyword)가 있어 같은 키워드를 두 번 보내면 서버에서 실패할 수 있다.
+  keywords: z
+    .array(stampKeywordSchema)
+    .max(STAMP_MAX_KEYWORDS)
+    .refine((keywords) => new Set(keywords).size === keywords.length, {
+      message: "같은 키워드는 한 번만 보낼 수 있습니다",
+    }),
   message: z.string().optional(),
 };
 

@@ -56,6 +56,15 @@ describe("sendStampRequestSchema", () => {
     );
   });
 
+  test("같은 키워드를 중복해서 보내면 거부한다", () => {
+    const result = sendStampRequestSchema.safeParse({
+      receiverId: 3,
+      keywords: ["다정해요", "다정해요"],
+    });
+
+    expect(result.success).toBe(false);
+  });
+
   test("receiverId는 양의 정수만, shareLinkToken은 빈 문자열을 거부한다", () => {
     expect(
       sendStampRequestSchema.safeParse({ receiverId: 0, keywords: [] }).success,

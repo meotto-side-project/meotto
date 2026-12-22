@@ -34,7 +34,9 @@ const errorResponse = (status: number, name: string, message: string) =>
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
-const hasValue = (value: unknown) => value !== undefined && value !== null;
+// null도 "값을 보냈다"로 본다. { shareLinkToken, receiverId: null }이 뒤 검사를 지나
+// 계약 표에 없는 VALIDATION_ERROR로 끝나지 않고 INVALID_SENDER_CONTEXT가 되게 한다.
+const hasValue = (value: unknown) => value !== undefined;
 
 const knownKeywords: readonly string[] = STAMP_KEYWORDS;
 
@@ -114,6 +116,8 @@ export const stampHandlers = [
       );
     }
 
+    // 위 검사로 못 잡은 모양 오류(message가 문자열이 아님, 알 수 없는 키, 중복 키워드)를
+    // FE 스키마로 한 번 더 걸러 VALIDATION_ERROR로 돌려준다.
     if (!sendStampRequestSchema.safeParse(json).success) {
       return errorResponse(
         400,
@@ -124,7 +128,8 @@ export const stampHandlers = [
 
     const body: SendStampResponse = {
       id: nextStampId++,
-      createdAt: new Date().toISOString(),
+      // BE LocalDateTime처럼 오프셋(Z) 없이 준다. 화면이 Z를 가정해도 목에서만 통과하는 일을 막는다.
+      createdAt: new Date().toISOString().slice(0, -1),
     };
     return HttpResponse.json(body, { status: 201 });
   }),
