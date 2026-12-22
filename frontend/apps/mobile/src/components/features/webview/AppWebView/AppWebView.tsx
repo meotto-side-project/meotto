@@ -15,9 +15,11 @@ import {
 import {
   parseIncomingBridgeMessage,
   serializeOutgoingBridgeMessage,
+  type SocialProvider,
 } from "@/components/features/webview/schemas/bridge";
 import { openIntentUrl } from "@/components/features/webview/utils/openIntentUrl";
 import { pickProfileImage } from "@/components/features/webview/utils/pickProfileImage";
+import { requestSocialToken } from "@/components/features/webview/utils/requestSocialToken";
 import { isIntentUrl } from "@/components/features/webview/utils/resolveIntentUrl";
 import {
   getPathname,
@@ -55,6 +57,7 @@ export default function AppWebView({
   const authStateSentRef = useRef(false);
   const firstLoadEndedRef = useRef(false);
   const pickingImageRef = useRef(false);
+  const requestingSocialTokenRef = useRef(false);
 
   // originWhitelist는 접두사 비교라 "http://a.com.evil"도 통과하므로 origin을 정확히 다시 비교한다.
   // 목록 밖 주소(iOS의 kakaolink:// 등)는 이 함수까지 오지 않고 라이브러리가 바로 시스템에 넘긴다.
@@ -101,6 +104,25 @@ export default function AppWebView({
     }
   };
 
+  // 로그인 창이 떠 있는 동안 들어온 요청은 무시한다. 앱은 받은 토큰을 보관하지 않고 웹에 넘기기만 한다.
+  const handleRequestSocialToken = async (provider: SocialProvider) => {
+    if (requestingSocialTokenRef.current) {
+      return;
+    }
+    requestingSocialTokenRef.current = true;
+    try {
+      const payload = await requestSocialToken(provider);
+      webViewRef.current?.postMessage(
+        serializeOutgoingBridgeMessage({
+          type: BRIDGE_MESSAGE_TYPE.socialTokenResult,
+          payload,
+        }),
+      );
+    } finally {
+      requestingSocialTokenRef.current = false;
+    }
+  };
+
   const handleMessage = (event: WebViewMessageEvent) => {
     if (!isSameOrigin(event.nativeEvent.url, origin)) {
       return;
@@ -120,6 +142,9 @@ export default function AppWebView({
         break;
       case BRIDGE_MESSAGE_TYPE.pickProfileImage:
         void handlePickProfileImage();
+        break;
+      case BRIDGE_MESSAGE_TYPE.requestSocialToken:
+        void handleRequestSocialToken(message.payload.provider);
         break;
     }
   };

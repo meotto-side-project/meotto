@@ -13,4 +13,11 @@ public class KakaoClientConfig {
 			.baseUrl("https://kapi.kakao.com")
 			.build();
 	}
+
+	@Bean
+	public WebClient kakaoAuthWebClient() {
+		return WebClient.builder()
+			.baseUrl("https://kauth.kakao.com")
+			.build();
+	}
 }

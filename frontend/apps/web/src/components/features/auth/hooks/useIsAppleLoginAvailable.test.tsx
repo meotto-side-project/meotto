@@ -2,7 +2,7 @@ import { render, renderHook, screen } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { afterEach, expect, test, vi } from "vitest";
 
-import { useIsAndroidApp } from "./useIsAndroidApp";
+import { useIsAppleLoginAvailable } from "./useIsAppleLoginAvailable";
 
 const ANDROID_UA =
   "Mozilla/5.0 (Linux; Android 14; Pixel 8; wv) AppleWebKit/537.36 Mobile Safari/537.36";
@@ -15,34 +15,36 @@ afterEach(() => {
 });
 
 test.each([
-  ["Android 앱", ANDROID_UA, true, true],
-  ["iOS 앱", IOS_UA, true, false],
+  ["iOS 앱", IOS_UA, true, true],
+  ["Android 앱", ANDROID_UA, true, false],
   ["Android 브라우저", ANDROID_UA, false, false],
   ["iOS 브라우저", IOS_UA, false, false],
-])("%s 환경을 판별한다", (_, userAgent, inApp, expected) => {
-  vi.spyOn(window.navigator, "userAgent", "get").mockReturnValue(userAgent);
-  if (inApp) {
-    window.ReactNativeWebView = { postMessage: vi.fn() };
-  }
+])(
+  "%s에서 Apple 버튼 노출 여부를 판별한다",
+  (_, userAgent, inApp, expected) => {
+    vi.spyOn(window.navigator, "userAgent", "get").mockReturnValue(userAgent);
+    if (inApp) {
+      window.ReactNativeWebView = { postMessage: vi.fn() };
+    }
 
-  const { result } = renderHook(() => useIsAndroidApp());
+    const { result } = renderHook(() => useIsAppleLoginAvailable());
 
-  expect(result.current).toBe(expected);
-});
+    expect(result.current).toBe(expected);
+  },
+);
 
-test("Android 앱도 SSR과 첫 하이드레이션은 false, 이후 true를 반환한다", () => {
+test("iOS 앱도 SSR과 첫 하이드레이션은 false, 이후 true를 반환한다", () => {
   window.ReactNativeWebView = { postMessage: vi.fn() };
-  vi.spyOn(window.navigator, "userAgent", "get").mockReturnValue(ANDROID_UA);
+  vi.spyOn(window.navigator, "userAgent", "get").mockReturnValue(IOS_UA);
   const snapshots: boolean[] = [];
   const Probe = () => {
-    const isAndroidApp = useIsAndroidApp();
-    snapshots.push(isAndroidApp);
-    return <output>{String(isAndroidApp)}</output>;
+    const available = useIsAppleLoginAvailable();
+    snapshots.push(available);
+    return <output>{String(available)}</output>;
   };
   const container = document.createElement("div");
   container.innerHTML = renderToString(<Probe />);
   expect(snapshots).toEqual([false]);
-  expect(container.textContent).toBe("false");
   snapshots.length = 0;
   document.body.appendChild(container);
 

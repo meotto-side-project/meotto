@@ -5,6 +5,8 @@ export const SEND_STAMP_MESSAGES = {
   friendListLabel: "친구 목록",
   loading: "불러오는 중이에요.",
   loadFailed: "친구 목록을 불러오지 못했어요.",
+  empty: "검색 결과가 없어요.",
+  retry: "다시 시도",
   // 임시 문구. friends Plan에서 친구 0명 문구가 확정되면 교체한다.
   noFriends: "아직 친구가 없어요.",
   back: "뒤로가기",
