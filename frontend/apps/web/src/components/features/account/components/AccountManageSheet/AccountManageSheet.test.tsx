@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -11,6 +11,7 @@ import { MEMBER_SHARE_LINK_MOCK_URL } from "@/mocks/handlers/memberShareLink";
 import { server } from "@/mocks/server";
 
 import { ACCOUNT_ENDPOINTS } from "../../constants/url";
+import { SETTINGS_SAVE_ERROR_MESSAGE } from "../../settings/constants/settings";
 import { WITHDRAW_MESSAGES } from "../../withdraw/constants/messages";
 import AccountManageSheet from "./AccountManageSheet";
 
@@ -89,6 +90,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   server.events.removeAllListeners();
   delete window.ReactNativeWebView;
 });
@@ -231,16 +233,18 @@ describe("회원탈퇴", () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
-  it("완료 팝업에서 Escape를 눌러도 팝업과 시트가 닫히지 않는다", async () => {
+  it("탈퇴에 성공하면 시트는 숨고 완료 팝업만 남으며, Escape를 눌러도 팝업이 닫히지 않는다", async () => {
     const user = userEvent.setup();
     const { onClose } = renderSheet();
     await withdraw(user);
 
+    expect(accountSheet()).not.toBeInTheDocument();
+
     await user.keyboard("{Escape}");
 
     expect(doneDialog()).toBeInTheDocument();
-    expect(accountSheet()).toBeInTheDocument();
     expect(onClose).not.toHaveBeenCalled();
+    expect(replace).not.toHaveBeenCalled();
   });
 
   it("탈퇴 성공 후 시트가 닫혀도 완료 팝업은 남고, 확인을 누르면 로그인 화면으로 이동한다", async () => {
@@ -261,7 +265,7 @@ describe("회원탈퇴", () => {
     expect(replace).toHaveBeenCalledExactlyOnceWith("/login");
   });
 
-  it("탈퇴 성공으로 캐시를 비운 뒤 내 정보와 공유 링크를 다시 요청하지 않는다", async () => {
+  it("탈퇴 성공으로 캐시를 비운 뒤 부모가 다시 렌더돼도 시트가 다시 보이지 않고 내 정보와 공유 링크를 다시 요청하지 않는다", async () => {
     const user = userEvent.setup();
     const { rerenderSheet } = renderSheet();
     await screen.findByText(MEMBER_SHARE_LINK_MOCK_URL);
@@ -274,9 +278,10 @@ describe("회원탈퇴", () => {
     rerenderSheet(true);
     await user.keyboard("{Escape}");
 
+    expect(accountSheet()).not.toBeInTheDocument();
     expect(meRequests).toBe(meBefore);
     expect(shareLinkRequests).toBe(shareLinkBefore);
-    expect(screen.getByText("@jiun_kim")).toBeInTheDocument();
+    expect(doneDialog()).toBeInTheDocument();
   });
 
   it("탈퇴 후 시트를 닫았다 다시 열어도 시트가 열리지 않고 내 정보와 공유 링크를 다시 요청하지 않는다", async () => {
@@ -294,6 +299,45 @@ describe("회원탈퇴", () => {
     await user.keyboard("{Escape}");
 
     expect(accountSheet()).not.toBeInTheDocument();
+    expect(meRequests).toBe(meBefore);
+    expect(shareLinkRequests).toBe(shareLinkBefore);
+    expect(doneDialog()).toBeInTheDocument();
+  });
+
+  it("설정 저장 실패 토스트가 떠 있는 채로 탈퇴해도 토스트가 사라질 때 내 정보와 공유 링크를 다시 요청하지 않는다", async () => {
+    // 토스트가 3초 뒤 사라지며 섹션이 다시 렌더되는 순간을 앞당기려고 가짜 타이머를 쓰고, MSW 응답과 대기는 실제 시간처럼 흐르게 둔다.
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    server.use(
+      http.patch(apiUrl(ACCOUNT_ENDPOINTS.settings), () =>
+        HttpResponse.json(
+          { name: "INTERNAL_SERVER_ERROR", message: "서버 메시지" },
+          { status: 500 },
+        ),
+      ),
+    );
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    renderSheet();
+    await screen.findByText(MEMBER_SHARE_LINK_MOCK_URL);
+    const toggle = await screen.findByRole("switch", { name: "칭찬 알림" });
+    await waitFor(() => expect(toggle).toBeEnabled());
+
+    await user.click(toggle);
+    await screen.findByText(SETTINGS_SAVE_ERROR_MESSAGE);
+    // 실패 뒤 무효화 재조회가 끝나야 토글이 다시 켜지므로, 그 요청까지 센 뒤 기준값을 잡는다.
+    await waitFor(() => expect(toggle).toBeEnabled());
+    const meBefore = meRequests;
+    const shareLinkBefore = shareLinkRequests;
+
+    await withdraw(user);
+    act(() => {
+      vi.advanceTimersByTime(3000);
+    });
+    // 요청이 나갈 시간을 주려고 사용자 입력을 한 번 더 기다린다.
+    await user.keyboard("{Escape}");
+
+    expect(
+      screen.queryByText(SETTINGS_SAVE_ERROR_MESSAGE),
+    ).not.toBeInTheDocument();
     expect(meRequests).toBe(meBefore);
     expect(shareLinkRequests).toBe(shareLinkBefore);
     expect(doneDialog()).toBeInTheDocument();
