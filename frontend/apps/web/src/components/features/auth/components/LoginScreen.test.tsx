@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
+import { navigateTo } from "@/lib/helpers/navigateTo";
 import { apiUrl } from "@/mocks/apiUrl";
 import { server } from "@/mocks/server";
 
@@ -11,6 +12,8 @@ import { AUTH_ENDPOINTS } from "../constants/url";
 import LoginScreen from "./LoginScreen";
 
 const replace = vi.fn();
+
+vi.mock("@/lib/helpers/navigateTo", () => ({ navigateTo: vi.fn() }));
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace }),
@@ -22,7 +25,6 @@ const IOS_UA =
   "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148";
 
 const LOGIN_FAILED = "로그인에 실패했어요. 다시 시도해 주세요.";
-const OPEN_IN_APP = "멋토 앱에서 로그인해 주세요.";
 
 const kakaoButton = () =>
   screen.getByRole("button", { name: "카카오톡으로 시작하기" });
@@ -31,14 +33,14 @@ const appleButton = () =>
 const naverButton = () =>
   screen.getByRole("button", { name: "네이버로 시작하기" });
 
-const renderScreen = () =>
+const renderScreen = (authError?: string) =>
   render(
     <QueryClientProvider
       client={
         new QueryClient({ defaultOptions: { mutations: { retry: false } } })
       }
     >
-      <LoginScreen />
+      <LoginScreen authError={authError} />
     </QueryClientProvider>,
   );
 
@@ -62,6 +64,7 @@ const sendTokenResult = (payload: Record<string, string>) =>
 
 beforeEach(() => {
   replace.mockClear();
+  vi.mocked(navigateTo).mockClear();
 });
 
 afterEach(() => {
@@ -69,7 +72,19 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-test("3개 소셜 로그인 버튼을 보여준다", () => {
+test("앱 밖에서는 카카오·네이버 버튼만 보여준다", () => {
+  renderScreen();
+
+  expect(kakaoButton()).toBeEnabled();
+  expect(naverButton()).toBeEnabled();
+  expect(
+    screen.queryByRole("button", { name: "Apple로 시작하기" }),
+  ).not.toBeInTheDocument();
+});
+
+test("iOS 앱에서는 3개 소셜 로그인 버튼을 보여준다", () => {
+  enterApp();
+  vi.spyOn(window.navigator, "userAgent", "get").mockReturnValue(IOS_UA);
   renderScreen();
 
   expect(kakaoButton()).toBeEnabled();
@@ -322,28 +337,121 @@ test("C-1 요청 중에도 버튼이 비활성이다", async () => {
 });
 
 test.each([
-  ["카카오톡으로 시작하기", kakaoButton],
-  ["Apple로 시작하기", appleButton],
-  ["네이버로 시작하기", naverButton],
+  ["카카오톡으로 시작하기", kakaoButton, "kakao"],
+  ["네이버로 시작하기", naverButton, "naver"],
 ])(
-  "앱 밖에서 %s를 누르면 앱 안내 문구를 보여주고 로그인을 진행하지 않는다",
-  async (_, getButton) => {
+  "앱 밖에서 %s를 누르면 BE 시작 주소로 이동하고, 이동 전까지 버튼이 비활성이며 연타해도 한 번만 이동한다",
+  async (_, getButton, provider) => {
     const user = userEvent.setup();
     renderScreen();
 
     await user.click(getButton());
+    await user.click(getButton());
+    await user.click(kakaoButton());
+    await user.click(naverButton());
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(OPEN_IN_APP);
-    expect(getButton()).toBeEnabled();
+    expect(navigateTo).toHaveBeenCalledOnce();
+    expect(navigateTo).toHaveBeenCalledWith(
+      `${process.env.NEXT_PUBLIC_API_URL ?? ""}/api/auth/${provider}/authorize`,
+    );
+    expect(kakaoButton()).toBeDisabled();
+    expect(naverButton()).toBeDisabled();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(replace).not.toHaveBeenCalled();
   },
 );
 
-test("앱 밖 Android 브라우저에서는 Apple 버튼을 보여준다", () => {
+test("앱 안에서는 브라우저 이동 없이 브리지로만 요청한다", async () => {
+  const user = userEvent.setup();
+  enterApp();
+  renderScreen();
+
+  await user.click(kakaoButton());
+
+  expect(navigateTo).not.toHaveBeenCalled();
+});
+
+test("error=cancelled로 돌아오면 안내 없이 버튼이 켜져 있다", () => {
+  renderScreen("cancelled");
+
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  expect(kakaoButton()).toBeEnabled();
+  expect(naverButton()).toBeEnabled();
+});
+
+test("error=failed로 돌아오면 실패 문구를 보여준다", () => {
+  renderScreen("failed");
+
+  expect(screen.getByRole("alert")).toHaveTextContent(LOGIN_FAILED);
+  expect(kakaoButton()).toBeEnabled();
+});
+
+test("error=failed 뒤 다시 누르면 실패 문구를 지우고 이동한다", async () => {
+  const user = userEvent.setup();
+  renderScreen("failed");
+
+  await user.click(kakaoButton());
+
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  expect(navigateTo).toHaveBeenCalledOnce();
+});
+
+const dispatchPageShow = (persisted: boolean) =>
+  act(() => {
+    const event = new Event("pageshow");
+    Object.defineProperty(event, "persisted", { value: persisted });
+    window.dispatchEvent(event);
+  });
+
+test("이동 뒤 뒤로가기로 복원되면(pageshow persisted) 버튼이 다시 켜지고 다시 이동할 수 있다", async () => {
+  const user = userEvent.setup();
+  renderScreen();
+
+  await user.click(kakaoButton());
+  expect(kakaoButton()).toBeDisabled();
+
+  dispatchPageShow(true);
+
+  expect(kakaoButton()).toBeEnabled();
+  expect(naverButton()).toBeEnabled();
+  await user.click(naverButton());
+  expect(navigateTo).toHaveBeenCalledTimes(2);
+});
+
+test("persisted가 아닌 pageshow는 대기 상태를 풀지 않는다", async () => {
+  const user = userEvent.setup();
+  renderScreen();
+
+  await user.click(kakaoButton());
+  dispatchPageShow(false);
+
+  expect(kakaoButton()).toBeDisabled();
+});
+
+test("앱 안에서 브리지 결과를 기다리는 중에는 pageshow persisted로 풀리지 않는다", async () => {
+  const user = userEvent.setup();
+  enterApp();
+  renderScreen();
+
+  await user.click(kakaoButton());
+  dispatchPageShow(true);
+
+  expect(kakaoButton()).toBeDisabled();
+});
+
+test("알 수 없는 error 값은 무시한다", () => {
+  renderScreen("something-else");
+
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+});
+
+test("앱 밖 Android 브라우저에서도 Apple 버튼을 보여주지 않는다", () => {
   vi.spyOn(window.navigator, "userAgent", "get").mockReturnValue(ANDROID_UA);
   renderScreen();
 
-  expect(appleButton()).toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "Apple로 시작하기" }),
+  ).not.toBeInTheDocument();
 });
 
 test("Android 앱에서는 Apple 버튼을 보여주지 않는다", () => {

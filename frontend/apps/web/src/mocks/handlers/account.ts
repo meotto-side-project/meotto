@@ -7,6 +7,7 @@ import {
   updateSentPraiseVisibilityRequestSchema,
   updateSettingsRequestSchema,
 } from "@/components/features/account/schemas/account";
+import { MEMBER_ENDPOINTS } from "@/lib/member/url";
 
 import { apiUrl } from "../apiUrl";
 import {
@@ -40,7 +41,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null;
 
 export const accountHandlers = [
-  http.get(apiUrl(ACCOUNT_ENDPOINTS.me), () =>
+  http.get(apiUrl(MEMBER_ENDPOINTS.me), () =>
     HttpResponse.json(getMockMember()),
   ),
   http.patch(apiUrl(ACCOUNT_ENDPOINTS.profile), async ({ request }) => {

@@ -48,7 +48,7 @@ FE는 BE 구현을 기다리지 않는다. API 계약 표가 승인되면 시작
 
 ## 검증
 
-코드 변경 후 `frontend/`에서 `pnpm lint`, `pnpm check-types`를 통과해야 한다. 빌드가 영향을 받으면 `pnpm build`도 실행한다. 테스트를 추가·수정했으면 `pnpm test`(웹 E2E는 `pnpm test:e2e`)도 통과해야 한다. 모바일 테스트 도구(jest-expo, Maestro)는 아직 설치되어 있지 않으므로 모바일 테스트 검증은 "미검증"으로 보고한다.
+코드 변경 후 `frontend/`에서 `pnpm lint`, `pnpm check-types`를 통과해야 한다. 빌드가 영향을 받으면 `pnpm build`도 실행한다. 테스트를 추가·수정했으면 `pnpm test`(웹 E2E는 `pnpm test:e2e`)도 통과해야 한다. `pnpm test`는 turbo로 웹(Vitest)과 모바일(jest-expo) 단위 테스트를 함께 돌린다. 모바일 E2E 도구(Maestro)는 아직 설치되어 있지 않으므로 모바일 E2E 검증은 "미검증"으로 보고한다.
 
 ## 버전 주의
 

@@ -5,6 +5,8 @@ import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import Providers from "@/app/providers";
+import { memberQueryKeys } from "@/lib/member/queryKeys";
+import { MEMBER_ENDPOINTS } from "@/lib/member/url";
 import {
   PROFILE_IMAGE_ENDPOINT,
   PROFILE_IMAGE_ERROR_NAMES,
@@ -14,7 +16,6 @@ import { server } from "@/mocks/server";
 
 import { AUTH_ERROR_NAMES } from "../constants/errorNames";
 import { SIGNUP_MESSAGES } from "../constants/messages";
-import { authQueryKeys } from "../constants/queryKeys";
 import { AUTH_ENDPOINTS } from "../constants/url";
 import SignupProfileScreen from "./SignupProfileScreen";
 
@@ -54,7 +55,7 @@ const renderScreen = () => {
 
 const useMe = (body: Record<string, unknown>) =>
   server.use(
-    http.get(apiUrl(AUTH_ENDPOINTS.me), () => HttpResponse.json(body)),
+    http.get(apiUrl(MEMBER_ENDPOINTS.me), () => HttpResponse.json(body)),
   );
 
 const apiError = (name: string, status: number) =>
@@ -148,7 +149,7 @@ test("가입을 마친 회원이면 홈으로 이동하고 폼을 보여주지 �
 
 test("로그인하지 않았으면(401) 오류 화면 없이 로그인 화면으로 한 번만 이동한다", async () => {
   server.use(
-    http.get(apiUrl(AUTH_ENDPOINTS.me), () => apiError("UNAUTHORIZED", 401)),
+    http.get(apiUrl(MEMBER_ENDPOINTS.me), () => apiError("UNAUTHORIZED", 401)),
   );
   render(
     <Providers>
@@ -163,14 +164,16 @@ test("로그인하지 않았으면(401) 오류 화면 없이 로그인 화면으
 
 test("내 정보를 불러오지 못하면 안내와 다시 시도 버튼을 보여준다", async () => {
   server.use(
-    http.get(apiUrl(AUTH_ENDPOINTS.me), () => apiError("INTERNAL", 500)),
+    http.get(apiUrl(MEMBER_ENDPOINTS.me), () => apiError("INTERNAL", 500)),
   );
   renderScreen();
 
   expect(await screen.findByRole("alert")).toHaveTextContent(
     "정보를 불러오지 못했어요.",
   );
-  server.use(http.get(apiUrl(AUTH_ENDPOINTS.me), () => HttpResponse.json(me)));
+  server.use(
+    http.get(apiUrl(MEMBER_ENDPOINTS.me), () => HttpResponse.json(me)),
+  );
   await userEvent.click(screen.getByRole("button", { name: "다시 시도" }));
 
   expect(await nicknameInput()).toBeInTheDocument();
@@ -182,13 +185,17 @@ test("폼이 뜬 뒤 내 정보 재조회가 실패해도 폼과 입력값을 �
   await typeNickname("새 이름");
   await userEvent.type(handleInput(), "x");
   server.use(
-    http.get(apiUrl(AUTH_ENDPOINTS.me), () => apiError("INTERNAL", 500)),
+    http.get(apiUrl(MEMBER_ENDPOINTS.me), () => apiError("INTERNAL", 500)),
   );
 
-  await act(() => queryClient.refetchQueries({ queryKey: authQueryKeys.me() }));
+  await act(() =>
+    queryClient.refetchQueries({ queryKey: memberQueryKeys.me() }),
+  );
 
   await waitFor(() =>
-    expect(queryClient.getQueryState(authQueryKeys.me())?.status).toBe("error"),
+    expect(queryClient.getQueryState(memberQueryKeys.me())?.status).toBe(
+      "error",
+    ),
   );
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   expect(await nicknameInput()).toHaveValue("새 이름");

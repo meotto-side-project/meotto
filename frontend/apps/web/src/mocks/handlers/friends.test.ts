@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, test } from "vitest";
 
 import { FRIEND_ERROR_NAMES } from "@/components/features/friends/constants/errorNames";
-import { FRIEND_ENDPOINTS } from "@/components/features/friends/constants/url";
+import { FRIEND_ENDPOINTS } from "@/lib/friends/constants/url";
 import {
   friendListResponseSchema,
   friendProfileResponseSchema,
   friendSearchResponseSchema,
-} from "@/components/features/friends/schemas/friends";
+} from "@/lib/friends/schemas/friends";
 
 import { apiUrl } from "../apiUrl";
 import { updateMockMember } from "../data/memberState";

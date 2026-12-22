@@ -31,6 +31,14 @@ export const Dark: Story = {
   },
 };
 
+export const Float: Story = {
+  args: {
+    label: "닫기",
+    variant: "float",
+    children: <CloseIcon />,
+  },
+};
+
 export const Clear: Story = {
   args: {
     label: "지우기",

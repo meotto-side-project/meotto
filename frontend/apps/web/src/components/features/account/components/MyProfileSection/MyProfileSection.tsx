@@ -5,9 +5,9 @@ import { type ComponentProps } from "react";
 import Avatar from "@/components/ui/Avatar/Avatar";
 import Button from "@/components/ui/Button/Button";
 import cn from "@/lib/helpers/cn";
+import { useMeQuery } from "@/lib/member/useMeQuery";
 
 import { ACCOUNT_MESSAGES } from "../../constants/messages";
-import { useMeQuery } from "../../queries/useMeQuery";
 
 interface MyProfileSectionProps extends Omit<
   ComponentProps<"section">,
