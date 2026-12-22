@@ -12,8 +12,9 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class OAuthStateStore {
 
+	public static final long TTL_SECONDS = 300;
+
 	private static final String PREFIX = "oauth:state:";
-	private static final long TTL_SECONDS = 300;
 
 	private final RedisTemplate<String, String> redisTemplate;
 

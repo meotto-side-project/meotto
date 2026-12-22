@@ -16,6 +16,7 @@ public class CookieUtil {
 
 	private static final String ACCESS_TOKEN_COOKIE = "access_token";
 	private static final String REFRESH_TOKEN_COOKIE = "refresh_token";
+	private static final String OAUTH_STATE_COOKIE = "oauth_csrf_state";
 
 	private final CookieProperties cookieProperties;
 	private final JwtProperties jwtProperties;
@@ -39,6 +40,18 @@ public class CookieUtil {
 
 	public String extractRefreshToken(HttpServletRequest request) {
 		return extractCookie(request, REFRESH_TOKEN_COOKIE);
+	}
+
+	public void addOAuthStateCookie(HttpServletResponse response, String state, long maxAgeSeconds) {
+		addCookie(response, OAUTH_STATE_COOKIE, state, (int)maxAgeSeconds);
+	}
+
+	public void deleteOAuthStateCookie(HttpServletResponse response) {
+		addCookie(response, OAUTH_STATE_COOKIE, "", 0);
+	}
+
+	public String extractOAuthStateCookie(HttpServletRequest request) {
+		return extractCookie(request, OAUTH_STATE_COOKIE);
 	}
 
 	private void addCookie(HttpServletResponse response, String name, String value, int maxAge) {

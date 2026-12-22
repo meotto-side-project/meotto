@@ -12,7 +12,9 @@ import com.meotto.api.domain.auth.infrastructure.config.OAuthProperties;
 import com.meotto.api.domain.auth.infrastructure.oauth.OAuthStateStore;
 import com.meotto.api.domain.auth.presentation.response.LoginResponse;
 import com.meotto.api.global.exception.BusinessException;
+import com.meotto.api.global.security.cookie.CookieUtil;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -30,10 +32,12 @@ public class WebOAuthService {
 	private final NaverOAuthClient naverOAuthClient;
 	private final AuthService authService;
 	private final OAuthProperties oAuthProperties;
+	private final CookieUtil cookieUtil;
 
-	public String buildAuthorizeRedirectUrl(String provider) {
+	public String buildAuthorizeRedirectUrl(String provider, HttpServletResponse response) {
 		String normalized = normalizeSupportedProvider(provider);
 		String state = oAuthStateStore.issue(normalized);
+		cookieUtil.addOAuthStateCookie(response, state, OAuthStateStore.TTL_SECONDS);
 		String redirectUri = buildCallbackUri(normalized);
 
 		if (normalized.equals("kakao")) {
@@ -43,13 +47,20 @@ public class WebOAuthService {
 	}
 
 	public String handleCallback(String provider, String code, String state, String error,
-		HttpServletResponse response) {
+		HttpServletRequest request, HttpServletResponse response) {
+		String cookieState = cookieUtil.extractOAuthStateCookie(request);
+		cookieUtil.deleteOAuthStateCookie(response);
+
 		if (error != null) {
 			return buildLoginRedirect(ACCESS_DENIED.equals(error) ? "cancelled" : "failed");
 		}
 
 		String normalized = provider == null ? null : provider.toLowerCase(Locale.ROOT);
 		if (!SUPPORTED_PROVIDERS.contains(normalized)) {
+			return buildLoginRedirect("failed");
+		}
+
+		if (cookieState == null || !cookieState.equals(state)) {
 			return buildLoginRedirect("failed");
 		}
 

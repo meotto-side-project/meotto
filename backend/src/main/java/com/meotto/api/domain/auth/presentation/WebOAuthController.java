@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.meotto.api.domain.auth.application.service.WebOAuthService;
 
 import io.swagger.v3.oas.annotations.Operation;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 
@@ -26,7 +27,7 @@ public class WebOAuthController {
 	public void authorize(
 		@PathVariable
 		String provider, HttpServletResponse response) throws IOException {
-		response.sendRedirect(webOAuthService.buildAuthorizeRedirectUrl(provider));
+		response.sendRedirect(webOAuthService.buildAuthorizeRedirectUrl(provider, response));
 	}
 
 	@Operation(summary = "웹 소셜 로그인 콜백")
@@ -40,7 +41,7 @@ public class WebOAuthController {
 		String state,
 		@RequestParam(required = false)
 		String error,
-		HttpServletResponse response) throws IOException {
-		response.sendRedirect(webOAuthService.handleCallback(provider, code, state, error, response));
+		HttpServletRequest request, HttpServletResponse response) throws IOException {
+		response.sendRedirect(webOAuthService.handleCallback(provider, code, state, error, request, response));
 	}
 }
