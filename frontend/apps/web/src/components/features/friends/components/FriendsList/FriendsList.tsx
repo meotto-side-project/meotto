@@ -2,10 +2,10 @@ import Link from "next/link";
 import { type ComponentProps } from "react";
 
 import Avatar from "@/components/ui/Avatar/Avatar";
+import { type FriendListItem } from "@/lib/friends/schemas/friends";
 import cn from "@/lib/helpers/cn";
 
 import { FRIEND_ROUTES } from "../../constants/routes";
-import { type FriendListItem } from "../../schemas/friends";
 
 interface FriendsListProps extends ComponentProps<"ul"> {
   friends: FriendListItem[];

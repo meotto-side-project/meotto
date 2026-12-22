@@ -45,6 +45,18 @@ jwt:
 apple:
   bundle-id: ${APPLE_BUNDLE_ID:com.meotto}
 
+kakao:
+  client-id: ${KAKAO_CLIENT_ID:}
+  client-secret: ${KAKAO_CLIENT_SECRET:}
+
+naver:
+  client-id: ${NAVER_CLIENT_ID:}
+  client-secret: ${NAVER_CLIENT_SECRET:}
+
+oauth:
+  callback-base-url: ${OAUTH_CALLBACK_BASE_URL:}
+  success-redirect-url: ${OAUTH_SUCCESS_REDIRECT_URL:}
+
 share-link:
   base-url: ${SHARE_LINK_BASE_URL:https://meotto.io.kr/s}
 

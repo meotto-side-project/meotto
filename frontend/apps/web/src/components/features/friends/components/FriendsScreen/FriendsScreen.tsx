@@ -3,9 +3,9 @@
 import { useRouter } from "next/navigation";
 
 import Button from "@/components/ui/Button/Button";
+import { useFriendsQuery } from "@/lib/friends/queries/useFriendsQuery";
 
 import { FRIEND_ROUTES } from "../../constants/routes";
-import { useFriendsQuery } from "../../queries/useFriendsQuery";
 import FriendsList from "../FriendsList/FriendsList";
 import FriendsTabScreen from "../FriendsTabScreen/FriendsTabScreen";
 

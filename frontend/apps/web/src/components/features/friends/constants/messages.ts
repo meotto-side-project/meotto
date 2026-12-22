@@ -10,3 +10,11 @@ export const FRIEND_SEARCH_MESSAGES = {
   failed: "검색하지 못했어요.",
   retry: "다시 시도",
 } as const;
+
+export const FRIEND_PROFILE_MESSAGES = {
+  back: "뒤로가기",
+  loading: "프로필을 불러오고 있어요.",
+  retry: "다시 시도",
+  sendTomato: "토마토 보내기",
+  addFriend: "친구 추가하기",
+} as const;

@@ -5,11 +5,11 @@ import { type ComponentProps } from "react";
 import Toast from "@/components/ui/Toast/Toast";
 import { useToast } from "@/components/ui/Toast/useToast";
 import { ApiError, isSessionEnded } from "@/lib/api/ApiError";
+import { useAddFriendMutation } from "@/lib/friends/queries/useAddFriendMutation";
 import cn from "@/lib/helpers/cn";
 
 import { FRIEND_ERROR_NAMES } from "../../constants/errorNames";
 import { FRIEND_MESSAGES } from "../../constants/messages";
-import { useAddFriendMutation } from "../../queries/useAddFriendMutation";
 
 const DEFAULT_LABEL = "친구 추가";
 const FRIEND_LABEL = "친구";
@@ -22,6 +22,7 @@ interface FriendAddButtonProps extends Omit<
   nickname: string;
   isFriend: boolean;
   label?: string;
+  size?: "default" | "large";
 }
 
 const getErrorMessage = (error: unknown) => {
@@ -41,6 +42,7 @@ const FriendAddButton = ({
   nickname,
   isFriend,
   label = DEFAULT_LABEL,
+  size = "default",
   className,
   ...props
 }: FriendAddButtonProps) => {
@@ -70,8 +72,13 @@ const FriendAddButton = ({
         disabled={added || isPending}
         onClick={addFriend}
         className={cn(
-          "shrink-0 rounded-sm p-2.5 text-label leading-7.5 font-medium disabled:cursor-default",
-          added ? "bg-tomato text-white" : "bg-logo-red/10 text-tomato",
+          "font-medium disabled:cursor-default",
+          size === "large"
+            ? "h-15.25 w-full rounded-full bg-tomato text-button-m text-white"
+            : cn(
+                "shrink-0 rounded-sm p-2.5 text-label leading-7.5",
+                added ? "bg-tomato text-white" : "bg-logo-red/10 text-tomato",
+              ),
           className,
         )}
         {...props}

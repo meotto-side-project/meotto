@@ -4,14 +4,14 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it } from "vitest";
 
+import { friendQueryKeys } from "@/lib/friends/constants/queryKeys";
+import { FRIEND_ENDPOINTS } from "@/lib/friends/constants/url";
 import { apiUrl } from "@/mocks/apiUrl";
 import { resetFriendsMockState } from "@/mocks/handlers/friends";
 import { server } from "@/mocks/server";
 
 import { FRIEND_ERROR_NAMES } from "../../constants/errorNames";
 import { FRIEND_MESSAGES } from "../../constants/messages";
-import { friendQueryKeys } from "../../constants/queryKeys";
-import { FRIEND_ENDPOINTS } from "../../constants/url";
 import FriendAddButton from "./FriendAddButton";
 
 const NOT_FRIEND_ID = 4;

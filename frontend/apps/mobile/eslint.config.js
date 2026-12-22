@@ -28,5 +28,15 @@ module.exports = defineConfig([
       "@typescript-eslint/consistent-type-imports": "warn",
     },
   },
+  {
+    files: ["**/*.test.js"],
+    languageOptions: {
+      globals: {
+        describe: "readonly",
+        it: "readonly",
+        expect: "readonly",
+      },
+    },
+  },
   globalIgnores(["dist/**", ".expo/**", "node_modules/**"]),
 ]);
