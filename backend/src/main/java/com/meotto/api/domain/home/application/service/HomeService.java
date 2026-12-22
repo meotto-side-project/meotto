@@ -12,13 +12,18 @@ import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.meotto.api.domain.home.domain.model.GuestHomeSummary;
 import com.meotto.api.domain.home.domain.model.HomeShelfItem;
 import com.meotto.api.domain.home.domain.model.HomeSummary;
 import com.meotto.api.domain.member.domain.entity.MemberEntity;
 import com.meotto.api.domain.member.domain.repository.MemberRepository;
+import com.meotto.api.domain.sharelink.domain.entity.ShareLinkEntity;
+import com.meotto.api.domain.sharelink.domain.repository.ShareLinkRepository;
+import com.meotto.api.domain.sharelink.exception.ShareLinkErrorCode;
 import com.meotto.api.domain.stamp.domain.entity.StampEntity;
 import com.meotto.api.domain.stamp.domain.model.enums.SenderType;
 import com.meotto.api.domain.stamp.domain.repository.StampRepository;
+import com.meotto.api.global.exception.BusinessException;
 import com.meotto.api.global.security.context.SecurityUtil;
 
 import lombok.RequiredArgsConstructor;
@@ -32,6 +37,7 @@ public class HomeService {
 
 	private final StampRepository stampRepository;
 	private final MemberRepository memberRepository;
+	private final ShareLinkRepository shareLinkRepository;
 
 	@Transactional(readOnly = true)
 	public HomeSummary getHome() {
@@ -57,6 +63,35 @@ public class HomeService {
 			.toList();
 
 		return new HomeSummary((int)newLetterCount, today.getMonthValue(), shelves.size(), shelves);
+	}
+
+	@Transactional(readOnly = true)
+	public GuestHomeSummary getGuestHome(String token) {
+		ShareLinkEntity shareLink = shareLinkRepository.findByTokenAndDeletedAtIsNull(token)
+			.orElseThrow(() -> new BusinessException(ShareLinkErrorCode.SHARE_LINK_NOT_FOUND));
+
+		MemberEntity receiver = memberRepository.findByIdAndDeletedAtIsNull(shareLink.getMemberId())
+			.orElseThrow(() -> new BusinessException(ShareLinkErrorCode.SHARE_LINK_INVALID));
+
+		LocalDate today = LocalDate.now(SEOUL_ZONE);
+		LocalDateTime monthStart = today.withDayOfMonth(1).atStartOfDay();
+		LocalDateTime nextMonthStart = monthStart.plusMonths(1);
+
+		List<StampEntity> monthlyStamps = stampRepository
+			.findAllByReceiverIdAndCreatedAtInRange(receiver.getId(), monthStart, nextMonthStart);
+
+		boolean boardHidden = Boolean.FALSE.equals(receiver.getBoardPublic());
+		Map<Long, MemberEntity> memberById = boardHidden ? Map.of() : findSenderMembers(monthlyStamps);
+
+		List<HomeShelfItem> shelves = monthlyStamps.stream()
+			.map(stamp -> new HomeShelfItem(
+				stamp.getId(),
+				boardHidden ? null : resolveDisplayName(stamp, memberById),
+				stamp.getReadAt() != null,
+				stamp.getCreatedAt()))
+			.toList();
+
+		return new GuestHomeSummary(receiver.getNickname(), today.getMonthValue(), shelves.size(), shelves);
 	}
 
 	private Map<Long, MemberEntity> findSenderMembers(List<StampEntity> stamps) {
