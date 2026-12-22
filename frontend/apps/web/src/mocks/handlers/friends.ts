@@ -42,6 +42,9 @@ export const resetFriendsMockState = () => {
   friendIds = initialFriendIds();
 };
 
+// 전송 목(stamp)이 받는 사람이 친구인지 확인할 때 쓴다.
+export const isMockFriend = (memberId: number) => friendIds.includes(memberId);
+
 const allMembers = (): FriendListItem[] => {
   const { id, nickname, handle, profileImageUrl } = getMockMember();
   return [{ id, nickname, handle, profileImageUrl }, ...otherMembers];
