@@ -1,9 +1,12 @@
 package com.meotto.api.domain.stamp.domain.repository;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import com.meotto.api.domain.stamp.domain.entity.StampEntity;
 
@@ -12,4 +15,17 @@ public interface StampRepository extends JpaRepository<StampEntity, Long> {
 	Optional<StampEntity> findByIdAndDeletedAtIsNull(Long id);
 
 	List<StampEntity> findAllByReceiverIdAndDeletedAtIsNullOrderByCreatedAtDesc(Long receiverId);
+
+	long countByReceiverIdAndReadAtIsNullAndDeletedAtIsNull(Long receiverId);
+
+	@Query("SELECT s FROM StampEntity s WHERE s.receiverId = :receiverId "
+		+ "AND s.createdAt >= :start AND s.createdAt < :end AND s.deletedAt IS NULL "
+		+ "ORDER BY s.createdAt ASC")
+	List<StampEntity> findAllByReceiverIdAndCreatedAtInRange(
+		@Param("receiverId")
+		Long receiverId,
+		@Param("start")
+		LocalDateTime start,
+		@Param("end")
+		LocalDateTime end);
 }
