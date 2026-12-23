@@ -17,6 +17,9 @@ import {
   STAMP_SETTLE_DURATION_S,
 } from "../../constants/effects";
 
+// 오른쪽 잎 때문에 그림 전체보다 빨간 몸통이 왼쪽으로 치우쳐 있어, 몸통이 가운데 오도록 그만큼 민다.
+const STAMP_CLASS_NAME = "h-52 w-62 translate-x-3.5";
+
 interface StampOverlayProps {
   title: string;
   // 도장이 닿는 순간(화면 흔들림 등 바깥 효과용).
@@ -37,7 +40,7 @@ const StampOverlay = ({ title, onImpact }: StampOverlayProps) => {
   if (reduced) {
     return (
       <div className="pointer-events-none absolute inset-x-0 top-1/2 flex -translate-y-1/2 justify-center mix-blend-multiply">
-        <TomatoSymbol title={title} className="h-52 w-62" />
+        <TomatoSymbol title={title} className={STAMP_CLASS_NAME} />
       </div>
     );
   }
@@ -63,7 +66,7 @@ const StampOverlay = ({ title, onImpact }: StampOverlayProps) => {
           }
           onAnimationComplete={landed ? undefined : handleLanded}
         >
-          <TomatoSymbol title={title} className="h-52 w-62" />
+          <TomatoSymbol title={title} className={STAMP_CLASS_NAME} />
         </m.div>
         {landed && (
           <m.span
