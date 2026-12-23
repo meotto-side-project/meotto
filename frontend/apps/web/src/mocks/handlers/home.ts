@@ -5,9 +5,14 @@ import { type HomeStatusResponse } from "@/components/features/home/schemas/home
 
 import { apiUrl } from "../apiUrl";
 
-export type HomeMockScenario = "newLetter" | "box" | "empty";
+export type HomeMockScenario = "newLetter" | "box" | "many" | "empty";
 
-const SCENARIOS: readonly HomeMockScenario[] = ["newLetter", "box", "empty"];
+const SCENARIOS: readonly HomeMockScenario[] = [
+  "newLetter",
+  "box",
+  "many",
+  "empty",
+];
 const DEFAULT_SCENARIO: HomeMockScenario = "box";
 
 const isScenario = (value: string | undefined): value is HomeMockScenario =>
@@ -27,6 +32,8 @@ export const setHomeMockScenario = (next: HomeMockScenario) => {
 export const resetHomeMockState = () => {
   scenario = initialScenario();
 };
+
+const MANY_SHELF_COUNT = 13;
 
 const createdAt = () => new Date().toISOString().slice(0, -1);
 
@@ -53,6 +60,18 @@ const buildStatus = (current: HomeMockScenario): HomeStatusResponse => {
     shelfItem(6, "김지운"),
     shelfItem(7, null),
   ];
+
+  if (current === "many") {
+    const many = Array.from({ length: MANY_SHELF_COUNT }, (_, index) =>
+      shelfItem(index + 1, shelves[index % shelves.length].displayName),
+    );
+    return {
+      newLetterCount: 0,
+      month,
+      stampCount: many.length,
+      shelves: many,
+    };
+  }
 
   if (current === "newLetter") {
     return {

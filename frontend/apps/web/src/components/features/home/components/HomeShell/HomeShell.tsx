@@ -41,9 +41,9 @@ const HomeShell = ({
       </header>
       {children}
       {!sky && (
-        <div className="pointer-events-none fixed inset-x-0 bottom-0 h-[calc(env(safe-area-inset-bottom)+var(--spacing)*29.5)] bg-linear-to-b from-gray-50/0 to-gray-50" />
+        <div className="pointer-events-none fixed inset-x-0 bottom-0 z-20 h-[calc(env(safe-area-inset-bottom)+var(--spacing)*29.5)] bg-linear-to-b from-gray-50/0 to-gray-50" />
       )}
-      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+var(--spacing)*6)] mx-auto flex w-[calc(100%-3rem)] max-w-87.5 items-center justify-center gap-3.75">
+      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+var(--spacing)*6)] z-30 mx-auto flex w-[calc(100%-3rem)] max-w-87.5 items-center justify-center gap-3.75">
         <BottomTabBar
           activeTab="home"
           compact

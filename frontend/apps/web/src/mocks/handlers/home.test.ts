@@ -36,6 +36,19 @@ describe("GET /api/home 목", () => {
     expect(body.newLetterCount).toBeGreaterThan(0);
   });
 
+  it("many 상태는 선반이 4단 이상 되도록 도장이 10개 넘게 있다", async () => {
+    setHomeMockScenario("many");
+
+    const { body } = await fetchStatus();
+
+    expect(body.newLetterCount).toBe(0);
+    expect(body.stampCount).toBe(body.shelves.length);
+    expect(body.stampCount).toBeGreaterThan(10);
+    expect(new Set(body.shelves.map((shelf) => shelf.id)).size).toBe(
+      body.shelves.length,
+    );
+  });
+
   it("empty 상태는 새 편지와 도장이 없다", async () => {
     setHomeMockScenario("empty");
 
