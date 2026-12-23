@@ -26,7 +26,7 @@ const HomeShell = ({
   return (
     <main
       className={cn(
-        "flex min-h-dvh flex-col px-6.75 pt-[calc(env(safe-area-inset-top)+3.5rem)] pb-[calc(env(safe-area-inset-bottom)+var(--spacing)*29.5)]",
+        "flex min-h-dvh flex-col px-6.75 pt-[calc(env(safe-area-inset-top)+3.5rem)] pb-[calc(env(safe-area-inset-bottom)+var(--spacing)*36.25)]",
         sky ? "bg-linear-to-t from-sky to-gray-50" : "bg-gray-50",
         className,
       )}
@@ -43,9 +43,10 @@ const HomeShell = ({
       {!sky && (
         <div className="pointer-events-none fixed inset-x-0 bottom-0 h-[calc(env(safe-area-inset-bottom)+var(--spacing)*29.5)] bg-linear-to-b from-gray-50/0 to-gray-50" />
       )}
-      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+var(--spacing)*6)] mx-auto flex w-[calc(100%-3rem)] max-w-88.5 items-center justify-center gap-3.75">
+      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+var(--spacing)*6)] mx-auto flex w-[calc(100%-3rem)] max-w-87.5 items-center justify-center gap-3.75">
         <BottomTabBar
           activeTab="home"
+          compact
           onSelect={onTabSelect}
           className="pointer-events-auto min-w-0"
         />

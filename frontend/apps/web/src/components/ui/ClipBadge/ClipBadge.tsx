@@ -13,7 +13,7 @@ const ClipBadge = ({ label, count, className, ...props }: ClipBadgeProps) => {
     <div className={cn("relative inline-flex pt-3", className)} {...props}>
       <div className="flex items-center gap-1.25 rounded-sm bg-white px-3.75 pt-3.75 pb-2.5">
         <span className="text-button-m font-medium text-logo-red">{label}</span>
-        <span className="flex min-w-10 items-center justify-center rounded-md bg-logo-red p-2 text-h3 font-medium text-gray-50">
+        <span className="flex size-7.75 items-center justify-center rounded-md bg-logo-red text-h3 leading-none font-medium text-gray-50">
           {count}
         </span>
       </div>
