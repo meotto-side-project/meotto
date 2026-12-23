@@ -1,4 +1,5 @@
-// send-stamp Plan이 확정하기 전까지의 가정 경로다. 확정되면 이 상수만 바꾼다.
+// send-stamp Plan T-F24-02에서 확정한 비회원 토마토 보내기 경로다.
 export const SHARE_LINK_ROUTES = {
-  sendStamp: (token: string) => `/send/${encodeURIComponent(token)}`,
+  sendStamp: (token: string) =>
+    `/send-stamp/guest/${encodeURIComponent(token)}`,
 } as const;
