@@ -22,15 +22,17 @@ const LetterCard = ({
   ...props
 }: LetterCardProps) => {
   const { senderId, displayName } = letter;
-  const sender = displayName ? (
+  const sender = (
     <>
       <TomatoSymbol aria-hidden="true" className="h-5 w-5.5" />
       <span className="text-button-l font-medium text-logo-red">
         {HOME_LETTER_MESSAGES.from}
       </span>
-      <span className="text-h3 font-medium text-black">{displayName}</span>
+      <span className="text-h3 font-medium text-black">
+        {displayName ?? HOME_LETTER_MESSAGES.anonymousSender}
+      </span>
     </>
-  ) : null;
+  );
 
   return (
     <article
@@ -44,18 +46,17 @@ const LetterCard = ({
         <time className="text-caption text-gray-700">
           {formatDate(letter.createdAt)}
         </time>
-        {sender &&
-          (senderId === null ? (
-            <p className="flex items-center gap-1">{sender}</p>
-          ) : (
-            <button
-              type="button"
-              onClick={() => onSenderClick(senderId)}
-              className="flex items-center gap-1"
-            >
-              {sender}
-            </button>
-          ))}
+        {senderId === null ? (
+          <p className="flex items-center gap-1">{sender}</p>
+        ) : (
+          <button
+            type="button"
+            onClick={() => onSenderClick(senderId)}
+            className="flex items-center gap-1"
+          >
+            {sender}
+          </button>
+        )}
       </div>
       {letter.keywords.length > 0 && (
         <ul className="flex flex-wrap justify-center gap-1.25">

@@ -23,6 +23,10 @@ interface NewLettersCarouselProps {
 // 읽음 처리 후 목록이 다시 조회돼도 보던 카드가 사라지지 않도록 처음 받은 목록으로 고정해서 쓴다.
 const NewLettersCarousel = ({ initialLetters }: NewLettersCarouselProps) => {
   const [letters] = useState(initialLetters);
+  const [viewedIds, setViewedIds] = useState<ReadonlySet<number>>(
+    () => new Set(initialLetters.slice(0, 1).map((letter) => letter.id)),
+  );
+  const [readIds, setReadIds] = useState<ReadonlySet<number>>(new Set());
   const router = useRouter();
   const readLetters = useReadNewLettersMutation();
   const trackRef = useRef<HTMLUListElement>(null);
@@ -49,6 +53,12 @@ const NewLettersCarousel = ({ initialLetters }: NewLettersCarouselProps) => {
       }
     });
     setIndex(nearest);
+    const viewed = letters[nearest];
+    if (viewed) {
+      setViewedIds((prev) =>
+        prev.has(viewed.id) ? prev : new Set(prev).add(viewed.id),
+      );
+    }
   };
 
   const handleConfirm = () => {
@@ -57,10 +67,16 @@ const NewLettersCarousel = ({ initialLetters }: NewLettersCarouselProps) => {
       return;
     }
     const nextIndex = index + 1;
+    const ids = letters
+      .map((letter) => letter.id)
+      .filter(
+        (id) => (id === current.id || viewedIds.has(id)) && !readIds.has(id),
+      );
     readLetters.mutate(
-      { ids: [current.id] },
+      { ids },
       {
         onSuccess: () => {
+          setReadIds((prev) => new Set([...prev, ...ids]));
           const next = trackRef.current?.children[nextIndex];
           if (next instanceof HTMLElement) {
             next.scrollIntoView({

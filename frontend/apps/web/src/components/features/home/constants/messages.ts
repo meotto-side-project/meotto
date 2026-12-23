@@ -8,4 +8,5 @@ export const HOME_LETTER_MESSAGES = {
   carouselLabel: "새 편지",
   page: (current: number, total: number) => `${total}장 중 ${current}번째 편지`,
   from: "From",
+  anonymousSender: "익명의 토마토",
 } as const;

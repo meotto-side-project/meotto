@@ -107,22 +107,23 @@ it("카드에 날짜, From 이름, 키워드 칩, 메시지를 보여준다", as
   renderScreen();
 
   expect(await screen.findByText("2026. 09. 20")).toBeInTheDocument();
-  expect(screen.getAllByText("From")).toHaveLength(2);
+  expect(screen.getAllByText("From")).toHaveLength(3);
   expect(screen.getByRole("button", { name: /이토마/ })).toBeInTheDocument();
   expect(screen.getByText("재미있어요")).toBeInTheDocument();
   expect(screen.getByText("다정해요")).toBeInTheDocument();
   expect(screen.getByText("첫 번째 편지")).toBeInTheDocument();
 });
 
-it("displayName이 null이면 이름표 없이 메시지만 보인다", async () => {
+it("displayName이 null이면 From 익명의 토마토로 보이고 탭할 수 없다", async () => {
   useLetters([letters[1]!]);
   renderScreen();
 
   expect(await screen.findByText("비회원 편지")).toBeInTheDocument();
-  expect(screen.queryByText("From")).not.toBeInTheDocument();
+  expect(screen.getByText("From")).toBeInTheDocument();
+  expect(screen.getByText("익명의 토마토")).toBeInTheDocument();
   expect(screen.queryByText("누군가")).not.toBeInTheDocument();
   expect(
-    screen.queryByRole("button", { name: /From/ }),
+    screen.queryByRole("button", { name: /익명의 토마토/ }),
   ).not.toBeInTheDocument();
 });
 
@@ -213,21 +214,22 @@ it("읽음 처리 뒤 목록이 다시 조회돼도 읽은 카드는 그대로 �
   ).toBeInTheDocument();
 });
 
-it("보던 편지를 기준으로 읽음 처리한다", async () => {
+it("스와이프로 본 편지도 확인할 때 함께 읽음 처리한다", async () => {
   const user = userEvent.setup();
   const bodies = captureReadRequests();
   renderScreen();
   await screen.findByText("첫 번째 편지");
   swipeTo(1);
-  await screen.findByRole("img", { name: "3장 중 2번째 편지" });
+  swipeTo(2);
+  await screen.findByRole("img", { name: "3장 중 3번째 편지" });
 
   await user.click(screen.getByRole("button", { name: "확인" }));
 
-  await waitFor(() => expect(scrollIntoView).toHaveBeenCalledOnce());
-  expect(bodies).toEqual([{ ids: [12] }]);
+  await waitFor(() => expect(replace).toHaveBeenCalledWith("/"));
+  expect(bodies).toEqual([{ ids: [11, 12, 13] }]);
 });
 
-it("마지막 편지에서 확인하면 읽음 처리하고 홈으로 이동한다", async () => {
+it("건너뛰어 한 번도 보지 않은 편지는 읽음 처리하지 않는다", async () => {
   const user = userEvent.setup();
   const bodies = captureReadRequests();
   renderScreen();
@@ -238,7 +240,38 @@ it("마지막 편지에서 확인하면 읽음 처리하고 홈으로 이동한�
   await user.click(screen.getByRole("button", { name: "확인" }));
 
   await waitFor(() => expect(replace).toHaveBeenCalledWith("/"));
-  expect(bodies).toEqual([{ ids: [13] }]);
+  expect(bodies).toEqual([{ ids: [11, 13] }]);
+});
+
+it("이미 읽음 처리한 편지는 다음 확인에서 다시 보내지 않는다", async () => {
+  const user = userEvent.setup();
+  const bodies = captureReadRequests();
+  renderScreen();
+  await screen.findByText("첫 번째 편지");
+
+  await user.click(screen.getByRole("button", { name: "확인" }));
+  await waitFor(() => expect(bodies).toHaveLength(1));
+  swipeTo(1);
+  await screen.findByRole("img", { name: "3장 중 2번째 편지" });
+  await user.click(screen.getByRole("button", { name: "확인" }));
+
+  await waitFor(() => expect(bodies).toHaveLength(2));
+  expect(bodies).toEqual([{ ids: [11] }, { ids: [12] }]);
+});
+
+it("마지막 편지에서 확인하면 읽음 처리하고 홈으로 이동한다", async () => {
+  const user = userEvent.setup();
+  const bodies = captureReadRequests();
+  renderScreen();
+  await screen.findByText("첫 번째 편지");
+  swipeTo(1);
+  swipeTo(2);
+  await screen.findByRole("img", { name: "3장 중 3번째 편지" });
+
+  await user.click(screen.getByRole("button", { name: "확인" }));
+
+  await waitFor(() => expect(replace).toHaveBeenCalledWith("/"));
+  expect(bodies).toEqual([{ ids: [11, 12, 13] }]);
   expect(scrollIntoView).not.toHaveBeenCalled();
 });
 
