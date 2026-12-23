@@ -1,35 +1,39 @@
 "use client";
 
+import { domAnimation, LazyMotion } from "motion/react";
+import * as m from "motion/react-m";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useState } from "react";
 
 import Button from "@/components/ui/Button/Button";
 import ChevronLeftIcon from "@/components/ui/Icon/ChevronLeftIcon";
 import IconButton from "@/components/ui/IconButton/IconButton";
-import KeywordChip from "@/components/ui/KeywordChip/KeywordChip";
+import Toast from "@/components/ui/Toast/Toast";
+import { useToast } from "@/components/ui/Toast/useToast";
 import TomatoSymbol from "@/components/ui/TomatoSymbol/TomatoSymbol";
 import { useFriendsQuery } from "@/lib/friends/queries/useFriendsQuery";
 
 import {
+  LONG_PRESS_DURATION_MS,
   MESSAGE_MAX_LENGTH,
   STAMP_KEYWORDS,
   type StampKeyword,
 } from "../../constants/compose";
 import { SEND_STAMP_MESSAGES } from "../../constants/messages";
 import { SEND_STAMP_ROUTES } from "../../constants/routes";
+import { useScreenShake } from "../../hooks/useScreenShake";
+import { useSendStampMutation } from "../../queries/useSendStampMutation";
+import type { SendStampResponse } from "../../schemas/stamp";
+import KeywordPicker from "../KeywordPicker/KeywordPicker";
+import LongPressStampButton from "../LongPressStampButton/LongPressStampButton";
 import MessageTextarea from "../MessageTextarea/MessageTextarea";
+import StampOverlay from "../StampOverlay/StampOverlay";
 
 const HOME_PATH = "/";
-const KEYWORDS_PER_ROW = STAMP_KEYWORDS.length / 2;
-
-export interface MessageComposePayload {
-  keywords: string[];
-  message: string;
-}
 
 interface MessageComposeScreenProps {
   friendId: string | undefined;
-  onComplete?: (payload: MessageComposePayload) => void;
+  onSent?: (response: SendStampResponse) => void;
 }
 
 const parseFriendId = (value: string | undefined) =>
@@ -37,11 +41,15 @@ const parseFriendId = (value: string | undefined) =>
 
 const MessageComposeScreen = ({
   friendId,
-  onComplete,
+  onSent,
 }: MessageComposeScreenProps) => {
   const router = useRouter();
+  const shake = useScreenShake();
   const [selectedKeywords, setSelectedKeywords] = useState<StampKeyword[]>([]);
   const [message, setMessage] = useState("");
+  const [isStamped, setIsStamped] = useState(false);
+  const { message: toastMessage, showToast } = useToast();
+  const sendStamp = useSendStampMutation();
   const { data, isPending, isError, refetch } = useFriendsQuery();
 
   const parsedId = parseFriendId(friendId);
@@ -55,6 +63,10 @@ const MessageComposeScreen = ({
 
   // 직접 주소로 들어와 돌아갈 이력이 없으면 홈으로 보낸다.
   const handleBack = () => {
+    if (isStamped && !sendStamp.isSuccess) {
+      setIsStamped(false);
+      return;
+    }
     if (window.history.length > 1) {
       router.back();
       return;
@@ -71,55 +83,49 @@ const MessageComposeScreen = ({
 
   const canComplete = selectedKeywords.length > 0 || message.trim().length > 0;
 
-  const handleComplete = () => {
-    if (!canComplete) return;
-    onComplete?.({
-      keywords: STAMP_KEYWORDS.filter((keyword) =>
-        selectedKeywords.includes(keyword),
-      ),
-      message,
-    });
+  const handleSend = () => {
+    if (!friend || !canComplete || sendStamp.isPending || sendStamp.isSuccess) {
+      return;
+    }
+    sendStamp.mutate(
+      {
+        receiverId: friend.id,
+        keywords: STAMP_KEYWORDS.filter((keyword) =>
+          selectedKeywords.includes(keyword),
+        ),
+        message: message.trim() === "" ? undefined : message,
+      },
+      {
+        onSuccess: (response) => onSent?.(response),
+        onError: () => showToast(SEND_STAMP_MESSAGES.sendFailed),
+      },
+    );
   };
-
-  const renderRow = (keywords: readonly StampKeyword[]) => (
-    <div className="flex gap-2.5">
-      {keywords.map((keyword) => (
-        <KeywordChip
-          key={keyword}
-          label={keyword}
-          selected={selectedKeywords.includes(keyword)}
-          onToggle={() => toggleKeyword(keyword)}
-        />
-      ))}
-    </div>
-  );
 
   let body: ReactNode = null;
   if (friend) {
     body = (
       <>
-        <section className="flex flex-col gap-7.5">
-          <h2 className="text-button-l font-medium text-black">
-            {SEND_STAMP_MESSAGES.keywordTitle}
-          </h2>
-          <div
-            role="group"
-            aria-label={SEND_STAMP_MESSAGES.keywordGroupLabel}
-            className="-mx-6.75 flex flex-col gap-2.5 overflow-x-auto px-6.75 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-          >
-            <div className="flex w-max flex-col gap-2.5">
-              {renderRow(STAMP_KEYWORDS.slice(0, KEYWORDS_PER_ROW))}
-              {renderRow(STAMP_KEYWORDS.slice(KEYWORDS_PER_ROW))}
-            </div>
-          </div>
-        </section>
-        <MessageTextarea
-          label={SEND_STAMP_MESSAGES.messageLabel}
-          value={message}
-          maxLength={MESSAGE_MAX_LENGTH}
-          onValueChange={setMessage}
-          className="mt-12"
+        <KeywordPicker
+          selected={selectedKeywords}
+          disabled={isStamped}
+          onToggle={toggleKeyword}
         />
+        <div className="relative mt-12">
+          <MessageTextarea
+            label={SEND_STAMP_MESSAGES.messageLabel}
+            value={message}
+            maxLength={MESSAGE_MAX_LENGTH}
+            readOnly={isStamped}
+            onValueChange={setMessage}
+          />
+          {isStamped && (
+            <StampOverlay
+              title={SEND_STAMP_MESSAGES.stampTitle}
+              onImpact={shake.shake}
+            />
+          )}
+        </div>
       </>
     );
   } else if (isError) {
@@ -142,34 +148,49 @@ const MessageComposeScreen = ({
   }
 
   return (
-    <main className="flex min-h-dvh flex-col bg-white px-6.75 pt-[max(env(safe-area-inset-top),1rem)] pb-[max(env(safe-area-inset-bottom),2rem)]">
-      <header className="flex items-center justify-between">
-        <IconButton label={SEND_STAMP_MESSAGES.back} onClick={handleBack}>
-          <ChevronLeftIcon />
-        </IconButton>
-        {friend && (
-          <h1 className="flex items-center gap-1">
-            <TomatoSymbol aria-hidden="true" className="h-5 w-6" />
-            <span className="flex items-end gap-1 font-medium">
-              <span className="text-button-l text-logo-red">
-                {SEND_STAMP_MESSAGES.to}
+    <LazyMotion features={domAnimation}>
+      <m.main
+        style={{ x: shake.x, y: shake.y }}
+        className="flex min-h-dvh flex-col bg-white px-6.75 pt-[max(env(safe-area-inset-top),1rem)] pb-[max(env(safe-area-inset-bottom),2rem)]"
+      >
+        <header className="flex items-center justify-between">
+          <IconButton
+            label={SEND_STAMP_MESSAGES.back}
+            disabled={sendStamp.isPending}
+            onClick={handleBack}
+          >
+            <ChevronLeftIcon />
+          </IconButton>
+          {friend && (
+            <h1 className="flex items-center gap-1">
+              <TomatoSymbol aria-hidden="true" className="h-5 w-6" />
+              <span className="flex items-end gap-1 font-medium">
+                <span className="text-button-l text-logo-red">
+                  {SEND_STAMP_MESSAGES.to}
+                </span>
+                <span className="text-h3 text-black">{friend.nickname}</span>
               </span>
-              <span className="text-h3 text-black">{friend.nickname}</span>
-            </span>
-          </h1>
+            </h1>
+          )}
+        </header>
+        <div className="mt-12">{body}</div>
+        {friend && (
+          <LongPressStampButton
+            label={SEND_STAMP_MESSAGES.stampButton}
+            hint={SEND_STAMP_MESSAGES.stampHint}
+            durationMs={LONG_PRESS_DURATION_MS}
+            disabled={!canComplete}
+            onComplete={() => setIsStamped(true)}
+            stamped={isStamped}
+            stampedLabel={SEND_STAMP_MESSAGES.sendButton}
+            stampedNotice={SEND_STAMP_MESSAGES.stamped}
+            sendDisabled={sendStamp.isPending || sendStamp.isSuccess}
+            onSend={handleSend}
+          />
         )}
-      </header>
-      <div className="mt-12">{body}</div>
-      {friend && (
-        <Button
-          disabled={!canComplete}
-          onClick={handleComplete}
-          className="mt-auto"
-        >
-          {SEND_STAMP_MESSAGES.stampButton}
-        </Button>
-      )}
-    </main>
+        <Toast message={toastMessage} />
+      </m.main>
+    </LazyMotion>
   );
 };
 

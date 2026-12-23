@@ -1,5 +1,7 @@
 export const MESSAGE_MAX_LENGTH = 200;
 
+export const LONG_PRESS_DURATION_MS = 1000;
+
 // 서버 StampKeyword enum 라벨과 같은 순서·표기를 유지한다.
 export const STAMP_KEYWORDS = [
   "다정해요",

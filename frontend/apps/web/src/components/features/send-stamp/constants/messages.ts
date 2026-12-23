@@ -15,6 +15,11 @@ export const SEND_STAMP_MESSAGES = {
   keywordGroupLabel: "칭찬 키워드",
   messageLabel: "칭찬 한 마디를 직접 남겨보세요! (선택)",
   stampButton: "꾹 눌러서 토마토찍기",
+  stampHint: "Enter 또는 Space 키를 1초 동안 누르고 있으면 토마토가 찍혀요.",
+  stampTitle: "토마토 도장",
+  stamped: "토마토가 찍혔어요. 편지 보내기를 눌러 주세요.",
+  sendButton: "편지 보내기",
+  sendFailed: "잠시 후 다시 시도해 주세요.",
   selectedAnnouncement: (nickname: string) =>
     `${nickname} 선택됨, 메시지 작성 버튼을 사용할 수 있어요.`,
 } as const;
