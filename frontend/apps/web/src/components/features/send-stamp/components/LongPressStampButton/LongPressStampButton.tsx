@@ -8,10 +8,17 @@ import {
   useTransform,
 } from "motion/react";
 import * as m from "motion/react-m";
-import { useEffect, useId, useRef } from "react";
+import {
+  type KeyboardEvent,
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+} from "react";
 
 import Button from "@/components/ui/Button/Button";
 
+import { RELEASE_CLICK_WINDOW_MS } from "../../constants/compose";
 import {
   GAUGE_FADE_MS,
   GAUGE_RELEASE_MS,
@@ -19,7 +26,7 @@ import {
   TREMBLE_MIN_SCALE,
   TREMBLE_RELEASE_MS,
 } from "../../constants/effects";
-import { useLongPress } from "../../hooks/useLongPress";
+import { type LongPressSource, useLongPress } from "../../hooks/useLongPress";
 
 // 세기에 비례해 매 프레임 무작위로 흔든다.
 const tremble = (value: number) =>
@@ -38,8 +45,6 @@ interface LongPressStampButtonProps {
   onSend: () => void;
 }
 
-// 판정은 useLongPress, 이 컴포넌트는 게이지 표현을 맡는다.
-// 찍힌 뒤에도 같은 버튼 요소를 유지해 게이지와 라벨이 끊김 없이 전환되게 한다.
 // 판정은 useLongPress, 이 컴포넌트는 motion value로 게이지와 눌림을 그린다.
 // 찍힌 뒤에도 같은 버튼 요소를 유지해 게이지와 라벨이 끊김 없이 전환되게 한다.
 const LongPressStampButton = ({
@@ -56,7 +61,10 @@ const LongPressStampButton = ({
 }: LongPressStampButtonProps) => {
   const hintId = useId();
   const reduced = useReducedMotion();
-  const armedRef = useRef(false);
+  // 도장을 찍은 제스처가 아직 해제되지 않았으면 그 입력. 해제가 만드는 클릭을 전송으로 받지 않기 위해 기억한다.
+  const stampGestureRef = useRef<LongPressSource | null>(null);
+  const ignoreClickRef = useRef(false);
+  const ignoreTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const controlsRef = useRef<AnimationPlaybackControls | null>(null);
   // progress는 게이지 폭, tension은 눌림과 떨림의 세기(완료하면 progress는 100%로 두고 tension만 푼다).
   const progress = useMotionValue(0);
@@ -68,7 +76,7 @@ const LongPressStampButton = ({
   const { isPressing, handlers } = useLongPress({
     durationMs,
     disabled: disabled || stamped,
-    onComplete: () => {
+    onComplete: (source) => {
       // 판정 타이머와 애니메이션의 오차를 없애 게이지가 가득 찬 채로 도장이 시작되게 한다.
       controlsRef.current?.stop();
       progress.set(1);
@@ -76,6 +84,7 @@ const LongPressStampButton = ({
         duration: TREMBLE_RELEASE_MS / 1000,
         ease: "easeOut",
       });
+      stampGestureRef.current = source;
       onComplete();
     },
     onStart: () => {
@@ -100,26 +109,76 @@ const LongPressStampButton = ({
     },
   });
 
+  const clearSuppression = useCallback(() => {
+    stampGestureRef.current = null;
+    ignoreClickRef.current = false;
+    if (ignoreTimerRef.current !== null) clearTimeout(ignoreTimerRef.current);
+    ignoreTimerRef.current = null;
+  }, []);
+
+  const ignoreReleaseClick = () => {
+    clearSuppression();
+    ignoreClickRef.current = true;
+    ignoreTimerRef.current = setTimeout(() => {
+      ignoreClickRef.current = false;
+      ignoreTimerRef.current = null;
+    }, RELEASE_CLICK_WINDOW_MS);
+  };
+
   useEffect(() => {
-    armedRef.current = false;
     // 작성 상태로 돌아가면(찍기 취소) 게이지를 비운다.
-    if (!stamped) progress.set(0);
-  }, [stamped, progress]);
+    if (!stamped) {
+      clearSuppression();
+      progress.set(0);
+    }
+  }, [stamped, progress, clearSuppression]);
 
-  useEffect(() => () => controlsRef.current?.stop(), []);
-
-  // 롱프레스를 끝내고 손을 뗄 때 생기는 click과 Space keyup이 바로 전송되지 않도록,
-  // 찍힌 뒤 새로 누른 입력만 전송으로 인정한다.
-  const stampedHandlers = {
-    onPointerDown: () => {
-      armedRef.current = true;
+  useEffect(
+    () => () => {
+      controlsRef.current?.stop();
+      clearSuppression();
     },
-    onKeyDown: (event: { repeat: boolean }) => {
-      if (!event.repeat) armedRef.current = true;
+    [clearSuppression],
+  );
+
+  // 클릭은 기본적으로 전송이다(스크린리더, 음성 제어는 누름 없이 click만 보낼 수 있다).
+  // 도장을 찍은 제스처의 해제가 만드는 입력만 무시한다.
+  const stampedHandlers = {
+    onPointerDown: clearSuppression,
+    onPointerUp: () => {
+      if (stampGestureRef.current === "pointer") ignoreReleaseClick();
+    },
+    // 버튼 밖에서 떼면 click이 오지 않으므로 기억할 필요가 없다.
+    onPointerLeave: () => {
+      if (stampGestureRef.current === "pointer") clearSuppression();
+    },
+    onPointerCancel: () => {
+      if (stampGestureRef.current === "pointer") clearSuppression();
+    },
+    onKeyDown: (event: KeyboardEvent) => {
+      if (!event.repeat) {
+        clearSuppression();
+        return;
+      }
+      // Enter는 누르고 있는 동안 반복되는 keydown마다 click을 만든다.
+      if (event.key === "Enter" && stampGestureRef.current === "Enter") {
+        event.preventDefault();
+      }
+    },
+    onKeyUp: (event: KeyboardEvent) => {
+      if (event.key !== stampGestureRef.current) return;
+      // Space는 keyup에서 click을 만든다.
+      if (event.key === " ") ignoreReleaseClick();
+      else clearSuppression();
+    },
+    onBlur: () => {
+      if (stampGestureRef.current !== null) clearSuppression();
     },
     onClick: () => {
-      if (!armedRef.current) return;
-      armedRef.current = false;
+      if (ignoreClickRef.current) {
+        clearSuppression();
+        return;
+      }
       onSend();
     },
   };
