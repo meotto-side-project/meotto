@@ -27,7 +27,7 @@ const TomatoBox = ({ month, stampCount, shelves }: TomatoBoxProps) => {
         count={stampCount}
         className="mt-6.25 self-center"
       />
-      <div className="mt-8 flex flex-col gap-7.5">
+      <div className="mt-auto flex flex-col gap-7.5 pt-8">
         {toRows(shelves).map((row, index) => (
           <Shelf
             key={row[0]?.id}
