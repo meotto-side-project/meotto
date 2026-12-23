@@ -1,0 +1,59 @@
+import { beforeEach, describe, expect, it } from "vitest";
+
+import { HOME_ENDPOINTS } from "@/components/features/home/constants/url";
+import { homeStatusResponseSchema } from "@/components/features/home/schemas/home";
+
+import { apiUrl } from "../apiUrl";
+import { resetHomeMockState, setHomeMockScenario } from "./home";
+
+beforeEach(resetHomeMockState);
+
+const fetchStatus = async () => {
+  const response = await fetch(apiUrl(HOME_ENDPOINTS.status));
+  return {
+    response,
+    body: homeStatusResponseSchema.parse(await response.json()),
+  };
+};
+
+describe("GET /api/home 목", () => {
+  it("기본은 이번 달 박스 상태로 계약 스키마를 만족한다", async () => {
+    const { response, body } = await fetchStatus();
+
+    expect(response.status).toBe(200);
+    expect(body.newLetterCount).toBe(0);
+    expect(body.month).toBe(new Date().getMonth() + 1);
+    expect(body.stampCount).toBe(body.shelves.length);
+    expect(body.stampCount).toBeGreaterThan(3);
+    expect(body.shelves.some((shelf) => shelf.displayName === null)).toBe(true);
+  });
+
+  it("newLetter 상태는 새 편지 수가 0보다 크다", async () => {
+    setHomeMockScenario("newLetter");
+
+    const { body } = await fetchStatus();
+
+    expect(body.newLetterCount).toBeGreaterThan(0);
+  });
+
+  it("empty 상태는 새 편지와 도장이 없다", async () => {
+    setHomeMockScenario("empty");
+
+    const { body } = await fetchStatus();
+
+    expect(body).toMatchObject({
+      newLetterCount: 0,
+      stampCount: 0,
+      shelves: [],
+    });
+  });
+
+  it("reset하면 기본 상태로 돌아간다", async () => {
+    setHomeMockScenario("empty");
+    resetHomeMockState();
+
+    const { body } = await fetchStatus();
+
+    expect(body.stampCount).toBeGreaterThan(0);
+  });
+});
