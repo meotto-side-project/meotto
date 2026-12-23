@@ -82,6 +82,13 @@ F-20 바텀시트의 친구 0명 빈 상태 문구는 `friends.md` Plan이 이�
 | `stamp` 테이블(신규) | `id, sender_id(BIGINT, nullable), sender_type(VARCHAR, MEMBER/GUEST), receiver_id(BIGINT, not null), message(VARCHAR, nullable), read_at(DATETIME, nullable), created_at, updated_at, deleted_at` | `read_at`은 `home` F-13("내 토마토 확인")이 채우는 컬럼이라 이 Plan에서는 컬럼만 만들고 채우는 로직은 만들지 않는다(정정, 2026-12-12: F-13은 my-board가 아니라 home 소유 F-ID. `home` Plan의 `T-F13-01`이 구현함) |
 | `stamp_keyword` 테이블(신규) | `id, stamp_id(BIGINT, not null), keyword(VARCHAR, not null), created_at` + unique `(stamp_id, keyword)` | 고정 10종 키워드는 코드 상수로 관리하고 별도 마스터 테이블을 두지 않는다(제안) |
 
+### 비회원 진입 경로 (F-24)
+
+- `/s/{token}`(공유 링크, auth-onboarding)은 토큰을 확인한 뒤 `/send-stamp/guest/{token}`(`app/(public)/send-stamp/guest/[token]`)으로 보낸다. 이 페이지는 서버에서 `GET /api/share-links/{token}`으로 받는 사람 닉네임을 얻고, 실패하면 `notFound()`로 처리한다.
+- 회원과 비회원은 공용 작성 화면 `StampComposeScreen`을 같이 쓴다. 회원 래퍼(`MessageComposeScreen`)는 `receiverId`를 보내고, 비회원 래퍼(`GuestMessageComposeScreen`)는 `shareLinkToken`을 보낸다.
+- 비회원은 전송에 성공하면 `/guest-home/{token}`으로 이동한다. 비회원 홈(MEO-148)은 아직 없어서 경로만 정해 둔 상태다. 전달 완료 화면(T-F23-01)이 생기면 그 사이에 넣는다.
+- 전송 응답이 `SHARE_LINK_NOT_FOUND`나 `SHARE_LINK_INVALID`이면 "링크가 만료되었어요." 토스트를 보여 준다.
+
 ## API 계약
 
 | ID | Method | Path | 인증 | Request | Response | 에러(name) | F-ID | 상태 |
