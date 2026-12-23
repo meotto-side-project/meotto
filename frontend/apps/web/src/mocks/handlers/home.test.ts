@@ -1,10 +1,15 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { HOME_ENDPOINTS } from "@/components/features/home/constants/url";
-import { homeStatusResponseSchema } from "@/components/features/home/schemas/home";
+import {
+  homeGuestResponseSchema,
+  homeStatusResponseSchema,
+} from "@/components/features/home/schemas/home";
+import { SHARE_LINK_ERROR_NAMES } from "@/components/features/share-link/constants/errorNames";
 
 import { apiUrl } from "../apiUrl";
 import { resetHomeMockState, setHomeMockScenario } from "./home";
+import { SHARE_LINK_MOCK_TOKENS } from "./shareLink";
 
 beforeEach(resetHomeMockState);
 
@@ -68,5 +73,48 @@ describe("GET /api/home 목", () => {
     const { body } = await fetchStatus();
 
     expect(body.stampCount).toBeGreaterThan(0);
+  });
+});
+
+const getGuest = async (token: string) => {
+  const response = await fetch(apiUrl(HOME_ENDPOINTS.guest(token)));
+  return { status: response.status, body: await response.json() };
+};
+
+describe("GET /api/home/guest 목", () => {
+  it("유효한 토큰이면 200과 계약 모양의 박스를 준다", async () => {
+    const { status, body } = await getGuest(SHARE_LINK_MOCK_TOKENS.valid);
+
+    expect(status).toBe(200);
+    expect(homeGuestResponseSchema.strict().parse(body)).toEqual(body);
+    expect(body).toMatchObject({
+      receiverNickname: "Jimini",
+      month: 10,
+      stampCount: 8,
+    });
+    expect(body.shelves).toHaveLength(body.stampCount);
+    expect(
+      body.shelves.some((s: { displayName: string | null }) => !s.displayName),
+    ).toBe(true);
+  });
+
+  it("탈퇴한 회원의 토큰이면 SHARE_LINK_INVALID 410", async () => {
+    const { status, body } = await getGuest(SHARE_LINK_MOCK_TOKENS.withdrawn);
+
+    expect(status).toBe(410);
+    expect(body.name).toBe(SHARE_LINK_ERROR_NAMES.invalid);
+  });
+
+  it("없는 토큰이면 SHARE_LINK_NOT_FOUND 404", async () => {
+    const { status, body } = await getGuest("unknown");
+
+    expect(status).toBe(404);
+    expect(body.name).toBe(SHARE_LINK_ERROR_NAMES.notFound);
+  });
+
+  it("token 쿼리가 없으면 404", async () => {
+    const response = await fetch(apiUrl("/api/home/guest"));
+
+    expect(response.status).toBe(404);
   });
 });
