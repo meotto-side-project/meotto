@@ -43,13 +43,17 @@ const HomeShell = ({
       {!sky && (
         <div className="pointer-events-none fixed inset-x-0 bottom-0 h-[calc(env(safe-area-inset-bottom)+var(--spacing)*29.5)] bg-linear-to-b from-gray-50/0 to-gray-50" />
       )}
-      <div className="fixed bottom-[calc(env(safe-area-inset-bottom)+var(--spacing)*2.25)] left-1/2 flex -translate-x-1/2 items-center gap-3.75">
-        <BottomTabBar activeTab="home" onSelect={onTabSelect} />
+      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+var(--spacing)*6)] mx-auto flex w-[calc(100%-3rem)] max-w-88.5 items-center justify-center gap-3.75">
+        <BottomTabBar
+          activeTab="home"
+          onSelect={onTabSelect}
+          className="pointer-events-auto min-w-0"
+        />
         <button
           type="button"
           aria-label={HOME_MESSAGES.addStamp}
           onClick={onAddClick}
-          className="flex size-18.75 shrink-0 items-center justify-center rounded-full bg-gray-800 text-gray-50"
+          className="pointer-events-auto flex size-18.75 shrink-0 items-center justify-center rounded-full bg-gray-800 text-gray-50"
         >
           <PlusIcon className="size-12" />
         </button>

@@ -48,7 +48,7 @@ const BottomTabBar = ({
             aria-current={active ? "page" : undefined}
             onClick={() => onSelect(id)}
             className={cn(
-              "flex h-13.75 w-27.5 flex-col items-center justify-center rounded-nav-item text-nav",
+              "flex h-13.75 w-27.5 min-w-0 shrink flex-col items-center justify-center rounded-nav-item text-nav",
               active ? "bg-gray-50 text-gray-800" : "text-gray-50",
             )}
           >
