@@ -27,7 +27,7 @@ const FriendSearchRow = ({
         <Avatar
           src={item.profileImageUrl}
           alt={`${item.nickname} 프로필`}
-          className="size-13.75 shrink-0"
+          className="size-13.75! shrink-0"
         />
         <p className="flex min-w-0 items-baseline gap-3.75">
           <span className="truncate text-body-m font-medium text-gray-700">
