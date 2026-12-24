@@ -3,7 +3,7 @@
 - Spec: docs/specs/my-board.md
 - F-ID: F-30 ~ F-35
 - 상태: draft
-- 선행 Plan: `mypage-settings`(F-40~F-45, 진입점) 소프트 / `friends`(F-50~F-54, friendship) 하드 / `send-stamp`(F-20~F-24, Stamp 생성) 하드(가정으로 진행) / `home`(F-13, 읍음 처리) 하드(가정으로 진행) / `notifications`(F-64, 알림 배너) 소프트(범위 축소로 회피)
+- 선행 Plan: `mypage-settings`(F-40~F-45, 진입점) 소프트 / `friends`(F-50~F-54, friendship) 하드 / `send-stamp`(F-20~F-24, Stamp 생성) 하드(approved, 구현됨) / `home`(F-13, 읽음 처리) 하드(approved, 구현됨) / `notifications`(F-64, 알림 배너) 소프트(범위 축소로 회피)
 - Linear 상위 이슈: (미연동)
 
 ## 선행 Plan과 가정
@@ -12,12 +12,12 @@
 |---|---|---|---|
 | mypage-settings (F-40~F-45) | 소프트 | approved, 구현됨 | 메인 화면 우측 상단 `⋯` 버튼이 계정관리로 이동한다는 라우팅만 가정한다. 실제 화면은 mypage-settings가 이미 구현했다 |
 | friends (F-50~F-54, `friendship`) | 하드 | approved, 구현됨 | F-33(친구별 주고받은 토마토) 집계 대상 목록을 `friendship` 테이블과 `FriendshipRepository`(`findAllByMemberIdAndDeletedAtIsNullOrderByCreatedAtDesc` 등)로 그대로 얻는다. 신규 Repository 메서드가 필요하면 이 Plan의 Task에서 추가한다 |
-| send-stamp (F-20~F-24, Stamp 생성·전송) | 하드 | **미작성** | **선택지 B(가정)로 진행**(2026-12-09 승인). `Stamp` Entity가 다음을 가진다고 가정한다: `id, senderId(Long), receiverId(Long), keywords(다중 선택, 고정 10종 중 하나 이상), message(nullable), readAt(nullable, 읍음 시각), createdAt`. 정확한 테이블명·컬럼명·Repository 메서드 시그니처는 send-stamp Plan이 정하면 그대로 따른다. send-stamp Plan이 생기면 `T-F30-03`에서 가정을 재검증한다 |
-| home (F-13, 내 토마토 확인) | 하드 | **미작성** | **선택지 B(가정)로 진행**(2026-12-09 승인). F-13의 `확인` 처리가 그 시점의 미읍음 `Stamp`들의 `readAt`을 모두 채운다고 가정한다. my-board는 별도 API를 호출하지 않고, `Stamp.readAt` 값을 그대로 조회해 색상을 가른다. home Plan이 생기면 `T-F30-03`에서 같이 재검증한다 |
+| send-stamp (F-20~F-24, Stamp 생성·전송) | 하드 | approved, 구현됨 | (2026-12-23 재검증, 가정을 실제 구현에 맞게 정정) `StampEntity`는 `id, senderId(Long, nullable), senderType(MEMBER\|GUEST), receiverId(Long), message(nullable), readAt(nullable, 읽음 시각), createdAt`을 가진다. 키워드는 `Stamp`에 직접 없고 별도 `StampKeywordEntity`(`stampId`, `keyword`)와 1:N 조인이며, 키워드 0개(메시지만 있는 도장)도 가능하다(2026-12-09 가정 "키워드 1개 이상"은 틀렸음 — send-stamp AC는 "키워드 또는 메시지 중 하나 이상"). `senderType == GUEST`면 `senderId`가 `null`이라 발신자 닉네임을 조회할 수 없다 |
+| home (F-13, 내 토마토 확인) | 하드 | approved, 구현됨 | (2026-12-23 재검증) 실제로는 "그 시점의 미읽음 Stamp 전체"가 아니라 **C-2(`GET /api/home/new-letters`)가 응답한 id 목록만** C-3에서 읽음 처리한다(경쟁 조건 방지, `HomeService.markLettersRead`). my-board는 결과값인 `Stamp.readAt`만 그대로 조회하므로 이 메커니즘 차이가 my-board 설계에는 영향 없다 — 2026-12-09 가정 서술만 정정 |
 | notifications (F-64, 인앱 알림 배너) | 소프트 | **미작성** | **범위 축소로 회피**. F-30 메인 화면에 배너가 들어갈 자리만 비워두고(빈 슬롯), 배너 내용·동작(X 닫기 포함)은 이번 Plan 범위 밖이다. notifications Plan이 생기면 그 Plan의 Task가 이 슬롯을 채운다 |
 | design-system | 하드(문서) | 구현 대상 아님 | 색상·타이포·버튼 토큰은 `docs/specs/design-system.md` 기준으로 쓴다 |
 
-사용자 목표(2026-12-09, 기록용): 이번 주 내로 `send-stamp`, `home` Plan도 작성하고 세 Plan의 BE 쪾을 모두 구현하는 것을 목표로 한다. 순서가 바뀌면(예: send-stamp가 my-board보다 먼저 끝나면) `T-F30-03`에서 가정을 실제 구현에 맞게 조정한다.
+(2026-12-09 "사용자 목표" 기록 삭제: send-stamp·home Plan 모두 작성·승인·구현·머지 완료되어 목표 달성됨, 2026-12-23. 이 Plan도 그에 맞춰 가정을 전부 실제 구현으로 교체했다 — 기존 `T-F30-03`(가정 재검증) Task는 이번 갱신으로 목적을 다했으므로 Tasks 표에서 제거한다.)
 
 ## 결정 사항
 
@@ -28,14 +28,19 @@
 - **F-32 상위 N개 기본값**: `limit` 쿼리 파라미터, 기본값 5(제안, 승인 대상). 동률은 키워드 상수 정의 순서로 안정 정렬한다.
 - **F-33 정렬**: 주고받은 개수 내림차순(제안, 승인 대상). 동률은 `friendship` 생성 시각 내림차순(최근 추가한 친구 우선, friends F-52와 같은 보조 정렬 기준).
 - **F-35(배지 공유)**: Spec상 바텀시트 + 네이티브 공유/저장이라 BE 계약이 필요 없다(FE 전용, 이미 조회된 배지 데이터와 정적 이미지만 사용).
+- **비회원 발신 도장의 이름표(2026-12-23 확정)**: `senderType == GUEST`인 도장은 `home.md`와 동일하게 `senderNickname: null`을 반환한다(본인 조회라 F-42/F-43 마스킹과는 무관한 별개 규칙). Spec `my-board.md` F-34·AC에 반영함.
+- **프로필 이미지 필드 제거(2026-12-23 확정)**: C-1/C-2/C-4의 `senderProfileImageUrl`/`profileImageUrl` 필드를 전부 뺀다. `home.md`가 이미 "Figma가 프로필 이미지를 쓰지 않는다"(PR #193 리뷰 결론)는 근거로 같은 필드를 빼뒀는데, 이 Plan은 2026-12-09 초안 이후 그 결론이 반영되지 않은 채 남아 있었다.
+- **F-33 "주고 받은 토마토" 목록 노출 방식(2026-12-24 확정, Figma 재대조 반영)**: Figma 최신본(11/30 섹션)은 메인 화면에 상위 3명만 보이고 `전체보기` 버튼으로 별도 화면을 여는 구성이었다(배지 컬렉션과 같은 패턴). 그런데 이 Plan은 **메인 화면 안에서 전체 친구 목록을 스크롤로 다 보여주는 방식**으로 가기로 확정했다(Figma와 다르게 감, 사용자 결정) — 별도 "전체보기" 화면이나 상위 N명 제한을 두지 않는다. C-4는 이미 친구 전체 목록을 한 번에 반환하므로 API 계약 변경은 없다.
 
 ## 기술 설계
 
 - 신규 도메인 `domain/board`(조회 전용: 상자 목록, 도장 상세, 많이 받은 칭찬, 친구별 교환 집계)와 `domain/attendance`(체크인, 신규 저장이 필요한 유일한 부분). 배지(`domain/badge` 또는 `board` 하위, 아래 결정)는 조회 전용이라 별도 테이블 없이 `domain/board`에 둔다.
-- `Stamp`(가정)는 FK를 `Long senderId`/`receiverId`로만 쓰고 JPA 연관관계를 쓰지 않는다(이 저장소의 기존 컨벤션과 동일).
+- `domain/board`는 `domain/stamp`의 `StampEntity`/`StampKeywordEntity`를 직접 조회한다(home의 `HomeService`가 `StampRepository`를 직접 주입해 쓰는 것과 같은 패턴, 새 테이블 없음). FK는 `Long senderId(nullable)`/`receiverId`로만 쓰고 JPA 연관관계를 쓰지 않는다(이 저장소의 기존 컨벤션).
+- **비회원 발신 처리**: `senderType == GUEST`인 Stamp는 `senderId`가 `null`이라 발신자를 조회할 수 없다. C-1/C-2 응답의 `senderNickname`은 이 경우 항상 `null`이다(결정 사항 참고, 뷰어 마스킹과 무관한 별개 규칙).
 - 상자 조회(C-1)는 `receiverId = :me AND deletedAt IS NULL`로만 필터링해, 보낸 도장이 섞이지 않게 한다(결정 사항 참고). 페이지 크기는 격자 15칸(5×3)과 맞춰 15로 고정하고, 오래된 도장부터 채워지도록 생성시각 오름차순으로 정렬한다(제안).
 - 배지(C-5)는 5개 지표를 각각 집계한다: 친구 수(`FriendshipRepository`의 `member_id` 건수), 보낸/받은 Stamp 수(`Stamp`의 `senderId`/`receiverId` 건수), 주고받기 합산(보낸+받은), 출석 횟수(`attendance` 건수). 집계는 매 요청마다 계산하며(회원당 건수가 크지 않을 것으로 예상), 느려지면 추후 캐시를 검토한다(지금은 과도한 최적화를 하지 않는다).
 - 친구별 교환 집계(C-4)는 `friendship`으로 친구 목록을 얻은 뒤, 그 친구들과의 `Stamp`를 `(senderId, receiverId)` 양방향으로 조회해 상대별로 합산한다. 친구 수가 많지 않을 것으로 예상되어 N+1을 피하는 수준(IN 조회)으로만 최적화한다.
+- 많이 받은 칭찬(C-3)은 키워드가 `Stamp`에 직접 없고 `StampKeywordEntity`(`stampId`, `keyword`)에 조인으로 있으므로, `receiverId = :me`인 Stamp의 `stampId` 집합으로 `StampKeywordEntity`를 조회해 키워드별 건수를 집계한다(2026-12-09 초안은 "Stamp.keywords" 직접 필드를 가정했으나 실제로는 조인 집계가 필요 — 이 Task(T-F32-01)에서 집계 쿼리를 새로 추가한다).
 - 출석(C-6)은 `attendance` 테이블에 `(member_id, attended_date)` 유니크 제약을 둬서, 이미 오늘 체크인했으면 그냥 204만 반환하고 중복 insert를 하지 않는다(friends의 친구 추가 멱등 처리와 같은 패턴).
 
 ## 프론트엔드 범위
@@ -45,7 +50,7 @@
 
 ## 백엔드 범위
 
-- 도메인/패키지: `domain/board`(상자·도장상세·많이받은칭찬·친구별교환·배지 조회), `domain/attendance`(체크인 신규), `domain/friend`(기존 `FriendshipRepository` 재사용, 변경 없음), `domain/stamp`(가정, send-stamp Plan 소유 — 이 Plan은 조회 메서드만 필요시 추가)
+- 도메인/패키지: `domain/board`(상자·도장상세·많이받은칭찬·친구별교환·배지 조회), `domain/attendance`(체크인 신규), `domain/friend`(기존 `FriendshipRepository` 재사용, 변경 없음), `domain/stamp`(send-stamp Plan 소유, 구현됨 — 이 Plan은 조회 메서드만 필요시 추가)
 
 ## 데이터 모델 변경 (승인 필요)
 
@@ -57,24 +62,23 @@
 
 | ID | Method | Path | 인증 | Request | Response | 에러(name) | F-ID | 상태 |
 |---|---|---|---|---|---|---|---|---|
-| C-1 | GET | /api/boards/me/stamps?page&size | 필요 | 쿼리 `page`(기본 0), `size`(기본 15, 격자 15칸과 일치) | 200 `PageResponse<{ id, senderNickname, senderProfileImageUrl, read, createdAt }>`(`read`는 `readAt != null`) | - | F-30 | 확정 |
-| C-2 | GET | /api/boards/me/stamps/{stampId} | 필요 | - | 200 `{ id, senderNickname, senderProfileImageUrl, keywords, message, createdAt }` | `STAMP_NOT_FOUND`(404): 존재하지 않거나 내가 받은 도장이 아님(구분 없이 통일) | F-34 | 확정 |
+| C-1 | GET | /api/boards/me/stamps?page&size | 필요 | 쿼리 `page`(기본 0), `size`(기본 15, 격자 15칸과 일치) | 200 `PageResponse<{ id, senderNickname, read, createdAt }>`(`read`는 `readAt != null`. `senderNickname`은 비회원 발신이면 `null`) | - | F-30 | 확정 |
+| C-2 | GET | /api/boards/me/stamps/{stampId} | 필요 | - | 200 `{ id, senderNickname, keywords, message, createdAt }`(`senderNickname`은 비회원 발신이면 `null`) | `STAMP_NOT_FOUND`(404): 존재하지 않거나 내가 받은 도장이 아님(구분 없이 통일) | F-34 | 확정 |
 | C-3 | GET | /api/boards/me/top-keywords?limit | 필요 | 쿼리 `limit`(기본 5) | 200 `[{ keyword, count }]` | - | F-32 | 확정 |
-| C-4 | GET | /api/boards/me/friends | 필요 | - | 200 `[{ friendId, nickname, profileImageUrl, exchangeCount }]`(보낸+받은 합산, 내림차순) | - | F-33 | 확정 |
+| C-4 | GET | /api/boards/me/friends | 필요 | - | 200 `[{ friendId, nickname, exchangeCount }]`(보낸+받은 합산, 내림차순) | - | F-33 | 확정 |
 | C-5 | GET | /api/badges/me | 필요 | - | 200 `[{ badgeType, acquired }]`(`badgeType`은 지표+임계값을 담은 enum 식별자, 이름·이미지는 FE 정적 자산) | - | F-31 | 확정 |
 | C-6 | POST | /api/attendance/check-in | 필요 | - | 204(오늘 이미 체크인했으면 그대로 204, 멱등) | - | F-31 | 확정 |
 
 - 공통: 응답 상태코드와 오류 형식은 backend/CLAUDE.md의 "API 응답 표준"을 따른다 (`{ name, message }`). `PageResponse<T>`는 `global/common/response/PageResponse.java`를 재사용한다.
 - 새 필드·경로·`attendance` 테이블은 모두 Spec에 없는 설계(제안)이므로 승인 대상이다. 보류 행은 없다.
-- Swagger에 `/api/boards*`, `/api/badges*`, `/api/attendance*` 경로가 전혀 없음을 확인했다(2026-12-09 조회) — 표 초안 그대로 둔다.
+- Swagger에 `/api/boards*`, `/api/badges*`, `/api/attendance*` 경로가 전혀 없음을 재확인했다(2026-12-23 재조회) — 표 초안 그대로 둔다.
 
 ## 구현 순서와 의존성
 
 1. API 계약 표 승인 (`확정` 행: C-1~C-6), 데이터 모델(`attendance`) 승인
 2. 공통 준비 `T-F30-00`
-3. BE Task들(Stamp 가정 기준으로 먼저 구현) ∥ FE Task들(MSW 목, MSW는 MEO-38로 이미 설치됨)
-4. send-stamp/home Plan이 생기면 `T-F30-03`에서 가정 재검증
-5. 실서버 연동 확인 `T-F30-99`
+3. BE Task들(실제 `Stamp`/`StampKeyword` 구현 기준) ∥ FE Task들(MSW 목, MSW는 MEO-38로 이미 설치됨)
+4. 실서버 연동 확인 `T-F30-99`
 
 ## 테스트 전략
 
@@ -88,22 +92,21 @@
 | ID | 제목 | 영역 | F-ID / AC | 수정 경로 | 선행 | 검증 방법 | Linear |
 |---|---|---|---|---|---|---|---|
 | T-F30-00 | 웹 공통 준비: board 쿼리 키·엔드포인트 상수, Zod 스키마, 칭찬판 메인 화면 틀 | FE-web | F-30~F-35 | frontend/apps/web/src/components/features/board/** | 계약 C-1 확정 | cd frontend && pnpm lint && pnpm check-types | |
-| T-F30-01 | 칭찬판 상자 목록 조회 API(C-1) | BE | F-30 | backend/src/main/java/com/meotto/api/domain/board/** | 가정: send-stamp `Stamp` Entity | cd backend && ./gradlew spotlessCheck checkstyleMain test | |
+| T-F30-01 | 칭찬판 상자 목록 조회 API(C-1), 페이지네이션 Repository 메서드 추가 | BE | F-30 | backend/src/main/java/com/meotto/api/domain/board/**, backend/src/main/java/com/meotto/api/domain/stamp/domain/repository/StampRepository.java(조회 메서드 추가) | - | cd backend && ./gradlew spotlessCheck checkstyleMain test | |
 | T-F30-02 | 칭찬판 메인 화면(상자 격자, 읍음 색상, 알림배너 빈 슬롯, 가로 스와이프 판 전환) | FE-web | F-30 AC | frontend/apps/web/src/components/features/board/** | T-F30-00, 계약 C-1 확정 | cd frontend && pnpm lint && pnpm check-types && pnpm test. 수동 확인: 스와이프(MSW 목) | |
-| T-F30-03 | 가정 재검증: send-stamp/home Plan 확정 후 `Stamp` Entity·`readAt` 갱신 가정을 실제 구현과 대조 | BE | F-30, F-32~F-34 | backend/src/main/java/com/meotto/api/domain/board/** | send-stamp Plan, home Plan 확정 | cd backend && ./gradlew spotlessCheck checkstyleMain test | |
-| T-F31-01 | 배지 목록 API(C-5)와 출석 체크인 API(C-6) (스키마 승인 필요: `attendance` 테이블) | BE | F-31 | backend/src/main/java/com/meotto/api/domain/board/**, backend/src/main/java/com/meotto/api/domain/attendance/** | 데이터 모델 승인, 가정: `Stamp` Entity(배지 집계용) | cd backend && ./gradlew spotlessCheck checkstyleMain test | |
+| T-F31-01 | 배지 목록 API(C-5)와 출석 체크인 API(C-6) (스키마 승인 필요: `attendance` 테이블) | BE | F-31 | backend/src/main/java/com/meotto/api/domain/board/**, backend/src/main/java/com/meotto/api/domain/attendance/** | 데이터 모델 승인 | cd backend && ./gradlew spotlessCheck checkstyleMain test | |
 | T-F31-02 | 배지 컬렉션 화면(메인 6개 그리드, 전체보기 3열, 잠금 타일, 상세 모달) | FE-web | F-31 | frontend/apps/web/src/components/features/board/** | T-F30-00, 계약 C-5 확정 | cd frontend && pnpm lint && pnpm check-types. 수동 확인: MSW 목 | |
 | T-F31-03 | 앱 부트스트랩 시 출석 체크인 1회 호출 | FE-web | F-31 | frontend/apps/web/src/app/layout.tsx, frontend/apps/web/src/components/features/board/** | T-F30-00, 계약 C-6 확정 | cd frontend && pnpm lint && pnpm check-types && pnpm test | |
-| T-F32-01 | 많이 받은 칭찬 API(C-3) | BE | F-32 | backend/src/main/java/com/meotto/api/domain/board/** | 가정: `Stamp` Entity | cd backend && ./gradlew spotlessCheck checkstyleMain test | |
+| T-F32-01 | 많이 받은 칭찬 API(C-3), `StampKeywordEntity` 조인 집계 쿼리 추가 | BE | F-32 | backend/src/main/java/com/meotto/api/domain/board/** | - | cd backend && ./gradlew spotlessCheck checkstyleMain test | |
 | T-F32-02 | 많이 받은 칭찬 리스트 화면 | FE-web | F-32 | frontend/apps/web/src/components/features/board/** | T-F30-00, 계약 C-3 확정 | cd frontend && pnpm lint && pnpm check-types. 수동 확인: MSW 목 | |
-| T-F33-01 | 친구별 주고받은 토마토 API(C-4) | BE | F-33 | backend/src/main/java/com/meotto/api/domain/board/** | 가정: `Stamp` Entity, friends `FriendshipRepository`(구현됨) | cd backend && ./gradlew spotlessCheck checkstyleMain test | |
-| T-F33-02 | 주고받은 토마토 리스트 화면 | FE-web | F-33 | frontend/apps/web/src/components/features/board/** | T-F30-00, 계약 C-4 확정 | cd frontend && pnpm lint && pnpm check-types. 수동 확인: MSW 목 | |
-| T-F34-01 | 도장 상세 조회 API(C-2) | BE | F-34 | backend/src/main/java/com/meotto/api/domain/board/** | 가정: `Stamp` Entity | cd backend && ./gradlew spotlessCheck checkstyleMain test | |
+| T-F33-01 | 친구별 주고받은 토마토 API(C-4), 양방향 집계 Repository 메서드 추가 | BE | F-33 | backend/src/main/java/com/meotto/api/domain/board/** | friends `FriendshipRepository`(구현됨) | cd backend && ./gradlew spotlessCheck checkstyleMain test | |
+| T-F33-02 | 주고받은 토마토 리스트 화면(메인 화면 내 전체 친구 목록, 전체보기 화면·상위 N 제한 없이 스크롤로 전부 노출) | FE-web | F-33 | frontend/apps/web/src/components/features/board/** | T-F30-00, 계약 C-4 확정 | cd frontend && pnpm lint && pnpm check-types. 수동 확인: MSW 목(친구 다수일 때 스크롤) | |
+| T-F34-01 | 도장 상세 조회 API(C-2), 비회원 발신 `senderNickname: null` 처리 | BE | F-34 | backend/src/main/java/com/meotto/api/domain/board/** | - | cd backend && ./gradlew spotlessCheck checkstyleMain test | |
 | T-F34-02 | 도장 상세 카드(강조/흐림, 격자 아래 펼치기) | FE-web | F-34 AC | frontend/apps/web/src/components/features/board/** | T-F30-00, T-F30-02, 계약 C-2 확정 | cd frontend && pnpm lint && pnpm check-types. 수동 확인: MSW 목 | |
 | T-F35-01 | 배지 공유 바텀시트(카카오톡/네이버/저장하기/더보기) | FE-web | F-35 | frontend/apps/web/src/components/features/board/** | T-F31-02 | cd frontend && pnpm lint && pnpm check-types. 수동 확인: 네이티브 공유는 실기기(모바일 테스트 도구 미설치, MEO-58) | |
 | T-F30-99 | 실서버 연동 확인 | FE-web | F-30~F-35 | - | T-F30-01, T-F31-01, T-F32-01, T-F33-01, T-F34-01 | 수동 확인: `NEXT_PUBLIC_API_MOCKING` 끄고 상자·배지·많이받은칭찬·주고받은토마토·상세 흐름. 목으로만 본 AC는 "실서버 연동 미검증" | |
 
-AC 연결: "상자 속 전체 토마토 수 = 받은 도장 전체 개수" → T-F30-01, T-F30-02. "읍음 파란/읍 빨간" → T-F30-01, T-F30-02. "F-13 확인 시 파란→빨간 전환"(가정 기준 우선 구현, 실제 동작은 T-F30-03에서 재검증) → T-F30-01, T-F30-03. "격자 15칸·다음판·가로스와이프" → T-F30-02. "도장 탭 시 강조·상세카드" → T-F34-01, T-F34-02. "배지 획득 조건 5지표" → T-F31-01, T-F31-02. "내 칭찬판에는 받은 도장만 노출" → T-F30-01, T-F34-01. 연결되지 않은 AC 없음.
+AC 연결: "상자 속 전체 토마토 수 = 받은 도장 전체 개수" → T-F30-01, T-F30-02. "읍음 파란/읍 빨간" → T-F30-01, T-F30-02. "F-13 확인 시 파란→빨간 전환" → T-F30-01(`Stamp.readAt`을 그대로 조회), home의 `T-F13-01`(MEO-146, 구현됨)이 실제 갱신을 담당. "격자 15칸·다음판·가로스와이프" → T-F30-02. "도장 탭 시 강조·상세카드" → T-F34-01, T-F34-02. "배지 획득 조건 5지표" → T-F31-01, T-F31-02. "내 칭찬판에는 받은 도장만 노출" → T-F30-01, T-F34-01. "비회원 발신이면 From 이름표 없음" → T-F34-01. 연결되지 않은 AC 없음.
 
 ## 보류 질문
 
