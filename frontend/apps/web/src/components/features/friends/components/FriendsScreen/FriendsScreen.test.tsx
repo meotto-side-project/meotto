@@ -118,14 +118,90 @@ it("null 프로필·아이디도 목록 표시를 막지 않는다", async () =>
   expect(screen.queryByText("@null")).not.toBeInTheDocument();
 });
 
-it("검색·친구 추가는 검색 경로, Home은 홈으로 연결한다", async () => {
+it("검색창에 포커스하면 같은 화면이 검색 모드로 바뀐다 (F-50)", async () => {
+  const user = userEvent.setup();
+  renderScreen();
+  await screen.findByRole("list", { name: "친구 목록" });
+
+  await user.click(screen.getByRole("textbox", { name: "친구 이름 검색" }));
+
+  expect(push).not.toHaveBeenCalled();
+  expect(screen.getByRole("textbox")).toHaveAttribute(
+    "placeholder",
+    "이름 검색",
+  );
+  expect(
+    screen.getByRole("button", { name: "친구 추가하기" }).closest("[inert]"),
+  ).not.toBeNull();
+  expect(
+    screen.getByRole("heading", { name: "추천 친구" }).closest("[inert]"),
+  ).toBeNull();
+});
+
+it("친구 추가하기를 누르면 검색 모드로 바뀌고 입력창에 포커스가 간다 (F-51)", async () => {
+  const user = userEvent.setup();
+  renderScreen();
+  await screen.findByRole("list", { name: "친구 목록" });
+
+  await user.click(screen.getByRole("button", { name: "친구 추가하기" }));
+
+  expect(screen.getByRole("textbox")).toHaveFocus();
+  expect(screen.getByRole("textbox")).toHaveAttribute(
+    "placeholder",
+    "이름 검색",
+  );
+});
+
+it("검색 결과 행의 친구 추가를 누르면 친구로 바뀐다 (F-51)", async () => {
+  const user = userEvent.setup();
+  renderScreen();
+  await screen.findByRole("list", { name: "친구 목록" });
+
+  await user.type(screen.getByRole("textbox"), "tomato");
+  await user.click(
+    await screen.findByRole("button", { name: "Tomato Kim 친구 추가" }),
+  );
+
+  expect(
+    await screen.findByRole("button", { name: "Tomato Kim 친구" }),
+  ).toBeDisabled();
+});
+
+it("취소를 누르면 입력이 지워지고 친구 목록 모드로 돌아온다", async () => {
+  const user = userEvent.setup();
+  renderScreen();
+  await screen.findByRole("list", { name: "친구 목록" });
+  const input = screen.getByRole("textbox");
+
+  await user.type(input, "토마");
+  await screen.findAllByRole("button", { name: /친구 추가|친구$/ });
+  await user.click(screen.getByRole("button", { name: "취소" }));
+
+  expect(input).toHaveValue("");
+  expect(input).toHaveAttribute("placeholder", "친구 이름 검색");
+  expect(
+    screen.getByRole("button", { name: "친구 추가하기" }).closest("[inert]"),
+  ).toBeNull();
+  expect(
+    screen.getByRole("heading", { name: "추천 친구" }).closest("[inert]"),
+  ).not.toBeNull();
+});
+
+it("검색 결과가 없으면 검색어와 안내를 보여준다", async () => {
+  const user = userEvent.setup();
+  renderScreen();
+  await screen.findByRole("list", { name: "친구 목록" });
+
+  await user.type(screen.getByRole("textbox"), "없는사람");
+
+  expect(await screen.findByText("검색 결과가 없습니다.")).toBeInTheDocument();
+  expect(screen.getByText("“없는사람”")).toBeInTheDocument();
+});
+
+it("Home은 홈으로 연결한다", async () => {
   const user = userEvent.setup();
   renderScreen();
   await screen.findByRole("list");
-  await user.click(screen.getByRole("button", { name: "친구 이름 검색" }));
-  await user.click(screen.getByRole("button", { name: "친구 추가하기" }));
-  expect(push).toHaveBeenNthCalledWith(1, "/friends/search");
-  expect(push).toHaveBeenNthCalledWith(2, "/friends/search");
   await user.click(screen.getByRole("button", { name: "Home" }));
   expect(push).toHaveBeenLastCalledWith("/");
 });

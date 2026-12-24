@@ -1,22 +1,46 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 
 import Button from "@/components/ui/Button/Button";
 import { useFriendsQuery } from "@/lib/friends/queries/useFriendsQuery";
 
 import { FRIEND_ROUTES } from "../../constants/routes";
+import FriendAddButton from "../FriendAddButton/FriendAddButton";
+import FriendSearchResults from "../FriendSearchResults/FriendSearchResults";
 import FriendsList from "../FriendsList/FriendsList";
 import FriendsTabScreen from "../FriendsTabScreen/FriendsTabScreen";
 
 const FriendsScreen = () => {
   const router = useRouter();
   const friends = useFriendsQuery();
+  const [searching, setSearching] = useState(false);
+  const [query, setQuery] = useState("");
 
   return (
     <FriendsTabScreen
-      onSearchClick={() => router.push(FRIEND_ROUTES.search)}
-      onAddFriendClick={() => router.push(FRIEND_ROUTES.search)}
+      searching={searching}
+      query={query}
+      onQueryChange={setQuery}
+      onSearchStart={() => setSearching(true)}
+      onSearchCancel={() => {
+        setSearching(false);
+        setQuery("");
+      }}
+      onAddFriendClick={() => setSearching(true)}
+      searchResults={
+        <FriendSearchResults
+          query={query}
+          renderAction={(item) => (
+            <FriendAddButton
+              friendId={item.id}
+              nickname={item.nickname}
+              isFriend={item.isFriend}
+            />
+          )}
+        />
+      }
       onTabSelect={(tab) => {
         if (tab === "home") router.push(FRIEND_ROUTES.home);
         if (tab === "my") router.push(FRIEND_ROUTES.my);

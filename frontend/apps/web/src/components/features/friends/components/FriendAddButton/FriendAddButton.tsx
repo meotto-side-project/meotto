@@ -76,7 +76,7 @@ const FriendAddButton = ({
           size === "large"
             ? "h-15.25 w-full rounded-full bg-tomato text-button-m text-white"
             : cn(
-                "shrink-0 rounded-sm p-2.5 text-label leading-7.5",
+                "h-7.5 w-18 shrink-0 rounded-sm text-label leading-none",
                 added ? "bg-tomato text-white" : "bg-logo-red/10 text-tomato",
               ),
           className,
