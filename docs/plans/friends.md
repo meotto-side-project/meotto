@@ -18,7 +18,7 @@
 ## 결정 사항
 
 - 친구 추가는 **양방향**이다: 한쪽이 추가하면 즉시 서로 친구가 되고, 상대의 친구 목록에도 바로 보인다. 수락 절차 없음(Spec 그대로).
-- MVP에서는 **추천 친구 기능이 없다**. 검색 화면에 추천 친구 영역을 두지 않는다.
+- MVP에서는 **추천 친구 기능이 없다**. 검색 화면에는 `추천 친구` 제목만 두고 추천 목록은 두지 않는다.
 - F-53(친구 칭찬판)은 이번 Plan에서 **최소 shell만** 만든다: 뒤로가기, 프로필 사진, 이름, `@아이디`, 친구 여부에 따른 버튼(`친구 추가하기` 또는 `토마토 보내기`)만 포함한다. "나와 주고 받은 토마토 N개", 상자, 많이 받은 칭찬, 기록, 배지 컬렉션은 전부 제외한다.
 - F-52(친구 목록)도 같은 이유로 사진·이름·`@아이디`만 표시하고, "나와 주고받은 토마토 수" 배지는 제외한다.
 - 위 두 결정 때문에 F-53에는 `내 칭찬판 공개`(F-42) Off 분기가 필요 없다 — Off가 가리는 건 상자·기록 등 제외된 내용뿐이고, 최소 shell의 헤더는 공개 여부와 무관하게 항상 같다.
@@ -39,7 +39,7 @@
 
 ## 프론트엔드 범위
 
-- web: 친구 탭 메인(검색 입력창 + `+ 친구 추가하기` + 친구 목록), 검색 화면(이름 검색 + 취소 + 결과 목록, 추천 친구 없음), 친구 칭찬판 최소 shell 화면, 친구 추가 버튼 상태 공유 컴포넌트(검색 결과 행·칭찬판에서 재사용)
+- web: 친구 탭 메인(검색 입력창 + `+ 친구 추가하기` + 친구 목록), 검색 화면(이름 검색 + 취소 + 결과 목록, `추천 친구` 제목만·추천 목록 없음), 친구 칭찬판 최소 shell 화면, 친구 추가 버튼 상태 공유 컴포넌트(검색 결과 행·칭찬판에서 재사용)
 - mobile: 없음(웹뷰 화면, 네이티브 전용 기능 없음)
 
 ## 백엔드 범위
@@ -85,7 +85,7 @@
 |---|---|---|---|---|---|---|---|
 | T-F50-00 | 웹 공통 준비: friend 쿼리 키·엔드포인트 상수, Zod 스키마, Friend 탭 틀 | FE-web | F-50~F-54 | frontend/apps/web/src/components/features/friends/** | T-F01-00(auth-onboarding), 계약 C-2 확정 | cd frontend && pnpm lint && pnpm check-types | MEO-100 |
 | T-F50-01 | 친구 검색 API(C-1) | BE | F-50 | backend/src/main/java/com/meotto/api/domain/friend/** | T-F51-01, 계약 C-1 확정 | cd backend && ./gradlew spotlessCheck checkstyleMain test | MEO-102 |
-| T-F50-02 | 친구 검색 화면(입력, 결과 목록, 추천 친구 없음) | FE-web | F-50 | frontend/apps/web/src/components/features/friends/** | T-F50-00, 계약 C-1 확정 | cd frontend && pnpm lint && pnpm check-types. 수동 확인: MSW 목 | MEO-105 |
+| T-F50-02 | 친구 검색 화면(입력, 결과 목록, `추천 친구` 제목만·추천 목록 없음) | FE-web | F-50 | frontend/apps/web/src/components/features/friends/** | T-F50-00, 계약 C-1 확정 | cd frontend && pnpm lint && pnpm check-types. 수동 확인: MSW 목 | MEO-105 |
 | T-F51-01 | 친구 관계 Entity·Repository와 친구 추가 API(C-2) (스키마 승인 필요) | BE | F-51 | backend/src/main/java/com/meotto/api/domain/friend/** | 데이터 모델 승인 | cd backend && ./gradlew spotlessCheck checkstyleMain test | MEO-101 |
 | T-F51-02 | 친구 추가 버튼(검색 결과 행·칭찬판 공용 컴포넌트) | FE-web | F-51 AC | frontend/apps/web/src/components/features/friends/** | T-F50-00, 계약 C-2 확정 | cd frontend && pnpm lint && pnpm check-types. 수동 확인: MSW 목 | MEO-106 |
 | T-F52-01 | 친구 목록 API(C-3) | BE | F-52 | backend/src/main/java/com/meotto/api/domain/friend/** | T-F51-01, 계약 C-3 확정 | cd backend && ./gradlew spotlessCheck checkstyleMain test | MEO-103 |
