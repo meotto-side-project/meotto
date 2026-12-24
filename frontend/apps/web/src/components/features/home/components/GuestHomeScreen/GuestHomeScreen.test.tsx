@@ -1,13 +1,45 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { navigateTo } from "@/lib/helpers/navigateTo";
+import { MEMBER_ENDPOINTS } from "@/lib/member/url";
+import { apiUrl } from "@/mocks/apiUrl";
+import { server } from "@/mocks/server";
 
 import type { HomeGuestResponse } from "../../schemas/home";
 import GuestHomeScreen from "./GuestHomeScreen";
 
+const { push } = vi.hoisted(() => ({ push: vi.fn() }));
+
 vi.mock("@/lib/helpers/navigateTo", () => ({ navigateTo: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+
+const unauthorized = () =>
+  HttpResponse.json({ name: "UNAUTHORIZED", message: "x" }, { status: 401 });
+
+const asGuest = () =>
+  server.use(
+    http.get(apiUrl(MEMBER_ENDPOINTS.me), unauthorized),
+    http.post(apiUrl("/api/auth/reissue"), unauthorized),
+  );
+
+const asMember = () =>
+  server.use(
+    http.get(apiUrl(MEMBER_ENDPOINTS.me), () =>
+      HttpResponse.json({
+        id: 1,
+        nickname: "Tomato",
+        handle: "tomato",
+        profileImageUrl: null,
+        notificationEnabled: true,
+        boardPublic: true,
+        sentPraiseVisibility: "ALL",
+        profileCompleted: true,
+      }),
+    ),
+  );
 
 const home = (stampCount: number): HomeGuestResponse => ({
   receiverNickname: "Jimini",
@@ -25,6 +57,8 @@ const APP_STORE_URL = "https://apps.apple.com/kr/app/meotto/id1";
 
 beforeEach(() => {
   vi.mocked(navigateTo).mockClear();
+  push.mockClear();
+  asGuest();
   vi.stubEnv("NEXT_PUBLIC_APP_STORE_URL", APP_STORE_URL);
 });
 
@@ -95,13 +129,39 @@ it("다시 보내는 경로가 없다: 링크가 없고 버튼은 내 칭찬판 
   ).toBeInTheDocument();
 });
 
-it("내 칭찬판 만들기를 누르면 환경 변수의 앱스토어 URL로 이동한다 (AC 7)", async () => {
+it("비회원이 내 칭찬판 만들기를 누르면 앱스토어 URL로 이동한다 (AC 7)", async () => {
   const user = userEvent.setup();
   render(<GuestHomeScreen home={home(8)} />);
 
   await user.click(screen.getByRole("button", { name: "내 칭찬판 만들기" }));
 
-  expect(navigateTo).toHaveBeenCalledExactlyOnceWith(APP_STORE_URL);
+  await waitFor(() =>
+    expect(navigateTo).toHaveBeenCalledExactlyOnceWith(APP_STORE_URL),
+  );
+  expect(push).not.toHaveBeenCalled();
+});
+
+it("회원이 내 칭찬판 만들기를 누르면 내 칭찬판으로 이동한다 (AC 7)", async () => {
+  asMember();
+  const user = userEvent.setup();
+  render(<GuestHomeScreen home={home(8)} />);
+
+  await user.click(screen.getByRole("button", { name: "내 칭찬판 만들기" }));
+
+  await waitFor(() => expect(push).toHaveBeenCalledExactlyOnceWith("/my"));
+  expect(navigateTo).not.toHaveBeenCalled();
+});
+
+it("내 정보 조회 중에는 버튼이 비활성이라 중복 클릭을 막는다", async () => {
+  asMember();
+  const user = userEvent.setup();
+  render(<GuestHomeScreen home={home(8)} />);
+
+  const button = screen.getByRole("button", { name: "내 칭찬판 만들기" });
+  await user.click(button);
+
+  expect(button).toBeDisabled();
+  await waitFor(() => expect(push).toHaveBeenCalledTimes(1));
 });
 
 it("앱스토어 URL이 비어 있으면 버튼이 비활성이고 이동하지 않는다 (AC 7)", async () => {
