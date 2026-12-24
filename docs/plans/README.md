@@ -10,12 +10,13 @@ Spec(`docs/specs/`)마다 하나의 Plan이 있다. 설계, API 계약, Tasks는
 | [my-board](my-board.md) F-30~F-35 | draft | friends(friendship) / mypage-settings(진입점), send-stamp(가정으로 진행), home(가정으로 진행), notifications(범위 축소로 회피) | 미연동 |
 | [send-stamp](send-stamp.md) F-20~F-24 | approved | friends(F-50, F-52), auth-onboarding(F-04, ShareLink) / home(가정으로 진행), notifications(가정으로 진행), mypage-settings | FE MEO-118, BE MEO-119 |
 | [home](home.md) F-10~F-14, F-16 | approved | send-stamp(Stamp Entity), mypage-settings(F-42 필드), friends(F-53), auth-onboarding(F-03/F-04) / my-board(F-30, 소프트), auth-onboarding(T-F04-03, 가정으로 진행) | FE MEO-140, BE MEO-141 |
+| [notifications](notifications.md) F-60~F-64 (F-61 제외) | draft | send-stamp(F-22, F-24), home(F-10·F-13, `GET /api/home`), mypage-settings(`notificationEnabled`), my-board(F-30 배너 슬롯, PR #232에서 구현 기준으로 갱신 중·아직 미구현) / auth-onboarding(브리지 패턴) | 미연동 |
 
-`design-system`은 구현 대상이 아닌 참조 문서라 Plan이 없다. `notifications`는 아직 Plan을 쓰지 않았다(`/plan-feature`로 새로 작성한다).
+`design-system`은 구현 대상이 아닌 참조 문서라 Plan이 없다.
 
 ## 권장 구현 순서
 
-auth-onboarding → mypage-settings → friends(단, F-52·F-53의 토마토 수·보드 내용은 my-board/stamp 이후) → send-stamp(단, home·notifications과의 연동은 가정 — 두 Plan이 생기면 `T-F23-02`·`T-F23-03`에서 재검증) → home(단, auth-onboarding의 앱 설치 감지는 여전히 가정 — 풀리면 `T-F16-02`에서 재검증) → my-board(단, send-stamp·home 모두 확정됨 — `T-F30-03`에서 가정 재검증) → (이후 Plan은 `/plan-feature` 실행 시점에 정한다)
+auth-onboarding → mypage-settings → friends(단, F-52·F-53의 토마토 수·보드 내용은 my-board/stamp 이후) → send-stamp(단, home·notifications과의 연동은 가정 — 두 Plan이 생기면 `T-F23-02`·`T-F23-03`에서 재검증) → home(단, auth-onboarding의 앱 설치 감지는 여전히 가정 — 풀리면 `T-F16-02`에서 재검증) → my-board(단, send-stamp·home 모두 확정됨 — `T-F30-03`에서 가정 재검증, PR #232에서 갱신 중) → notifications(2026-12-24 작성, BE 대부분은 바로 시작 가능하나 F-64 Task만 my-board FE 구현 이후로 대기) → (이후 Plan은 `/plan-feature` 실행 시점에 정한다)
 
 - 서로 얽힌 부분은 선행 Plan의 가정으로 적었고, 선행 Plan이 구현되면 가정 재검증은 `/implement-feature` 시점에 확인한다.
 - MSW 구성은 저장소에서 한 번만 두며 `auth-onboarding`의 `T-F01-98`이다. 다른 Plan의 FE-web Task는 이 Task를 선행으로 둔다.
@@ -33,3 +34,5 @@ Plan 승인 전에 정하면 보류 Task가 풀린다. 상세는 각 Plan의 "�
 | 탈퇴 | 탈퇴 시 도장 처리 | mypage-settings T-F45-01 |
 | 친구 | F-52 토마토 수 배지, F-53 전체 칭찬판 내용(상자·많이 받은 칭찬·기록·배지) — `my-board` Plan 작성됨(draft), 구현은 `send-stamp`/`home` Plan·구현 이후 | friends (이 Plan에는 Task 없음, my-board Plan에서 이어감) |
 | 내 칭찬판 | 상세 카드(F-34)를 닫는 방법(다른 도장 탭/같은 도장 재탭/바깥 영역 탭) | my-board (차단 아님, FE 기본값으로 구현) |
+| 알림 | F-63 발송 시각을 사용자가 선택할 수 있게 할지(현재 저녁 8시 고정으로 구현) | notifications T-F63-01 (차단 아님) |
+| 알림 | F-63이 광고성 정보에 해당해 별도 수신·야간 발송 동의가 필요한지(출시 전 법무 확인) | notifications (차단 아님, 출시 전 확인 필요) |
