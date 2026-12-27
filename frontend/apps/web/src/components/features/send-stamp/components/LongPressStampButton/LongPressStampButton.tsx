@@ -145,19 +145,19 @@ const LongPressStampButton = ({
   // 도장을 찍은 제스처의 해제가 만드는 입력만 무시한다.
   const stampedHandlers = {
     onPointerDown: clearSuppression,
+    // 누른 채 밖에 나갔다 돌아와 떼도 해제 click이 오므로 pointerleave에서는 기억을 지우지 않는다.
+    // 밖에서 떼어 남은 기억은 다음 pointerdown이 지운다.
     onPointerUp: () => {
       if (stampGestureRef.current === "pointer") ignoreReleaseClick();
-    },
-    // 버튼 밖에서 떼면 click이 오지 않으므로 기억할 필요가 없다.
-    onPointerLeave: () => {
-      if (stampGestureRef.current === "pointer") clearSuppression();
     },
     onPointerCancel: () => {
       if (stampGestureRef.current === "pointer") clearSuppression();
     },
     onKeyDown: (event: KeyboardEvent) => {
       if (!event.repeat) {
-        clearSuppression();
+        // 찍은 키를 누른 채 다른 키를 눌러도 그 키의 반복 keydown은 계속 막아야 한다.
+        const gesture = stampGestureRef.current;
+        if (gesture === null || event.key === gesture) clearSuppression();
         return;
       }
       // Enter는 누르고 있는 동안 반복되는 keydown마다 click을 만든다.

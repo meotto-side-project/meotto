@@ -134,6 +134,68 @@ it("Enter를 누른 채 반복 keydown이 와도 전송하지 않고, 떼고 새
   expect(onSend).toHaveBeenCalledTimes(1);
 });
 
+it("Enter로 찍은 채 다른 키를 눌러도 Enter 반복 keydown은 막고, 떼고 새로 누르면 전송한다", async () => {
+  const user = setupUser(LONG_PRESS_DURATION_MS);
+  const onSend = renderHarness();
+  act(() => stampButton().focus());
+  const clicks = countClicks(stampButton());
+
+  await user.keyboard("{Enter>2}");
+  await user.keyboard("{Shift>}");
+  // userEvent는 이미 누른 키를 다시 누르면 먼저 떼므로, 누르고 있는 동안의 반복 keydown은 직접 보낸다.
+  // 브라우저는 막히지 않은 Enter keydown마다 click을 보내므로 막혔는지를 확인한다.
+  const notPrevented = fireEvent.keyDown(sendButton(), {
+    key: "Enter",
+    code: "Enter",
+    repeat: true,
+  });
+
+  expect(notPrevented).toBe(false);
+  expect(clicks.count).toBe(0);
+  expect(onSend).not.toHaveBeenCalled();
+
+  await user.keyboard("{/Shift}{/Enter}");
+  expect(onSend).not.toHaveBeenCalled();
+
+  await user.keyboard("{Enter}");
+  expect(onSend).toHaveBeenCalledTimes(1);
+});
+
+it("포인터로 찍고 누른 채 밖에 나갔다 돌아와 떼도 전송하지 않고, 그 뒤 새 클릭은 한 번 전송한다", async () => {
+  const user = setupUser();
+  const onSend = renderHarness();
+  const button = stampButton();
+  const clicks = countClicks(button);
+
+  await user.pointer({ keys: "[MouseLeft>]", target: button });
+  await advance(LONG_PRESS_DURATION_MS);
+  await user.pointer({ target: document.body });
+  await user.pointer({ target: sendButton() });
+  await user.pointer({ keys: "[/MouseLeft]", target: sendButton() });
+
+  expect(clicks.count).toBe(1);
+  expect(onSend).not.toHaveBeenCalled();
+
+  await user.click(sendButton());
+  expect(onSend).toHaveBeenCalledTimes(1);
+});
+
+it("포인터로 찍고 버튼 밖에서 뗀 뒤에도 click만 오는 입력과 새 클릭은 전송한다", async () => {
+  const user = setupUser();
+  const onSend = renderHarness();
+
+  await user.pointer({ keys: "[MouseLeft>]", target: stampButton() });
+  await advance(LONG_PRESS_DURATION_MS);
+  await user.pointer({ target: document.body });
+  await user.pointer({ keys: "[/MouseLeft]", target: document.body });
+  // 보조 기술의 활성화처럼 pointerdown 없이 click만 온다.
+  fireEvent.click(sendButton());
+  expect(onSend).toHaveBeenCalledTimes(1);
+
+  await user.click(sendButton());
+  expect(onSend).toHaveBeenCalledTimes(2);
+});
+
 it("찍힌 뒤 새로 누른 포인터 클릭은 한 번 전송한다", async () => {
   const user = setupUser();
   const onSend = renderHarness();
@@ -181,7 +243,8 @@ it("전송을 막아 두면 클릭해도 전송하지 않는다", async () => {
   expect(onSend).not.toHaveBeenCalled();
 });
 
-it("누르기 시작할 때 터치가 붙잡은 포인터를 놓아 버튼 밖으로 나가는 것을 알 수 있게 한다", async () => {
+// 실제 터치에서 밖으로 나갔을 때의 취소는 jsdom이 포인터 붙잡기를 흉내 내지 않으므로 실기기에서 확인한다.
+it("누르기 시작할 때 포인터 붙잡기를 푼다(releasePointerCapture 호출)", async () => {
   const user = setupUser();
   renderHarness();
   const button = stampButton();
