@@ -29,8 +29,8 @@
 - **F-33 정렬**: 주고받은 개수 내림차순(제안, 승인 대상). 동률은 `friendship` 생성 시각 내림차순(최근 추가한 친구 우선, friends F-52와 같은 보조 정렬 기준).
 - **F-35(배지 공유)**: Spec상 바텀시트 + 네이티브 공유/저장이라 BE 계약이 필요 없다(FE 전용, 이미 조회된 배지 데이터와 정적 이미지만 사용).
 - **비회원 발신 도장의 이름표(2026-12-23 확정)**: `senderType == GUEST`인 도장은 `home.md`와 동일하게 `senderNickname: null`을 반환한다(본인 조회라 F-42/F-43 마스킹과는 무관한 별개 규칙). Spec `my-board.md` F-34·AC에 반영함.
-- **프로필 이미지 필드 제거(2026-12-23 확정)**: C-1/C-2/C-4의 `senderProfileImageUrl`/`profileImageUrl` 필드를 전부 뺀다. `home.md`가 이미 "Figma가 프로필 이미지를 쓰지 않는다"(PR #193 리뷰 결론)는 근거로 같은 필드를 빼뒀는데, 이 Plan은 2026-12-09 초안 이후 그 결론이 반영되지 않은 채 남아 있었다.
-- **F-33 "주고 받은 토마토" 목록 노출 방식(2026-12-24 확정, Figma 재대조 반영)**: Figma 최신본(11/30 섹션)은 메인 화면에 상위 3명만 보이고 `전체보기` 버튼으로 별도 화면을 여는 구성이었다(배지 컬렉션과 같은 패턴). 그런데 이 Plan은 **메인 화면 안에서 전체 친구 목록을 스크롤로 다 보여주는 방식**으로 가기로 확정했다(Figma와 다르게 감, 사용자 결정) — 별도 "전체보기" 화면이나 상위 N명 제한을 두지 않는다. C-4는 이미 친구 전체 목록을 한 번에 반환하므로 API 계약 변경은 없다.
+- **프로필 이미지 필드 제거 범위 정정(2026-12-23 확정, 2026-12-28 PR #232 리뷰로 범위 축소)**: C-1·C-2(상자 목록, 도장 상세)의 `senderProfileImageUrl`만 뺀다. 이 결정의 원출처는 PR #149 리뷰 코멘트(https://github.com/meotto-side-project/meotto/pull/149#discussion_r4856768956)로, 상자 격자·도장 상세 카드가 Figma상 토마토 아이콘과 이름만 쓰고 프로필 사진을 쓰지 않는다는 내용이었다 — 프로필 이미지 자체를 안 쓰는 게 아니라 그 두 화면만 그렇다. **C-4(주고 받은 토마토 목록)는 Figma에 행마다 아바타가 있어 `profileImageUrl`을 그대로 유지한다**(2026-12-24에 C-1·C-2와 같이 빼버린 것은 범위를 잘못 넓힌 실수였다). `home.md`의 "Figma가 프로필 이미지를 쓰지 않는다"는 문구도 같은 PR #149 코멘트가 출처이며 home의 화면(상자·편지 카드)에 한정된 결론이다.
+- **F-33 "주고 받은 토마토" 목록 노출 방식(2026-12-24 확정, 2026-12-28 PR #232 리뷰로 근거 정정)**: 메인 화면 안에서 전체 친구 목록을 스크롤로 다 보여주며, 별도 "전체보기" 화면이나 상위 N명 제한을 두지 않는다. C-4는 이미 친구 전체 목록을 한 번에 반환하므로 API 계약 변경은 없다. (근거 정정: Figma에는 실제로 `전체보기` → 친구 선택 → 그 친구와의 토마토 기록(보낸/받은) → 상세 카드로 이어지는 화면이 있다. 이 Plan이 그 흐름 전체를 만들지 않는 이유는 "Figma와 다르게 가기로 해서"가 아니라, **그 흐름이 friends F-53("친구 칭찬판"의 주고받은 기록)과 같은 성격의 화면이고 F-53 쪽도 이미 MVP 이후로 미뤄둔 범위이기 때문**이다 — my-board만 먼저 그 깊이를 구현하면 균형이 안 맞는다. friends Plan이 F-53의 "주고받은 기록"을 구현할 때 이 Plan도 같이 맞출 수 있다.)
 
 ## 기술 설계
 
@@ -65,7 +65,7 @@
 | C-1 | GET | /api/boards/me/stamps?page&size | 필요 | 쿼리 `page`(기본 0), `size`(기본 15, 격자 15칸과 일치) | 200 `PageResponse<{ id, senderNickname, read, createdAt }>`(`read`는 `readAt != null`. `senderNickname`은 비회원 발신이면 `null`) | - | F-30 | 확정 |
 | C-2 | GET | /api/boards/me/stamps/{stampId} | 필요 | - | 200 `{ id, senderNickname, keywords, message, createdAt }`(`senderNickname`은 비회원 발신이면 `null`) | `STAMP_NOT_FOUND`(404): 존재하지 않거나 내가 받은 도장이 아님(구분 없이 통일) | F-34 | 확정 |
 | C-3 | GET | /api/boards/me/top-keywords?limit | 필요 | 쿼리 `limit`(기본 5) | 200 `[{ keyword, count }]` | - | F-32 | 확정 |
-| C-4 | GET | /api/boards/me/friends | 필요 | - | 200 `[{ friendId, nickname, exchangeCount }]`(보낸+받은 합산, 내림차순) | - | F-33 | 확정 |
+| C-4 | GET | /api/boards/me/friends | 필요 | - | 200 `[{ friendId, nickname, profileImageUrl, exchangeCount }]`(보낸+받은 합산, 내림차순. `profileImageUrl`은 Figma상 행마다 아바타가 있어 유지 — "결정 사항" 참고) | - | F-33 | 확정 |
 | C-5 | GET | /api/badges/me | 필요 | - | 200 `[{ badgeType, acquired }]`(`badgeType`은 지표+임계값을 담은 enum 식별자, 이름·이미지는 FE 정적 자산) | - | F-31 | 확정 |
 | C-6 | POST | /api/attendance/check-in | 필요 | - | 204(오늘 이미 체크인했으면 그대로 204, 멱등) | - | F-31 | 확정 |
 
@@ -111,3 +111,4 @@ AC 연결: "상자 속 전체 토마토 수 = 받은 도장 전체 개수" → T
 ## 보류 질문
 
 - 상세 카드(F-34)를 닫는 방법(다른 도장 탭/같은 도장 재탭/바깥 영역 탭) — 차단 아님, FE가 합리적 기본값(예: 같은 도장 재탭 시 닫힘)으로 구현하고 디자인 확정 시 조정한다.
+- **[비차단, PR #232 리뷰 반영]** F-34 도장 상세 카드의 비회원 발신 표시 문구: PR #230에서 home의 F-13 편지 카드는 비회원 발신이면 이름 자리에 `From 익명의 토마토`(데이터는 그대로 `senderNickname: null`, FE 표시만 문구로 대체)를 보여주도록 바뀌는 중이다. F-34도 같은 From 카드라 이 문구에 맞출지, my-board는 이름표를 비워 두는 지금 방식(`null` → 빈칸)을 유지할지 아직 안 정했다. PR #230이 정리되면 그 결론을 따라 이 Plan과 Spec을 맞춘다(BE 응답은 어느 쪽이든 `null` 그대로라 API 계약 변경은 없다).
