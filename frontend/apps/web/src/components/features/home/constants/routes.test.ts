@@ -7,7 +7,7 @@ describe("HOME_ROUTES", () => {
     expect(HOME_ROUTES.home).toBe("/");
     expect(HOME_ROUTES.myBoard).toBe("/my");
     expect(HOME_ROUTES.friends).toBe("/friends");
-    expect(HOME_ROUTES.newLetters).toBe("/letters");
+    expect(HOME_ROUTES.newLetters).toBe("/new-letters");
   });
 
   it("friendBoard는 memberId로 경로를 만든다", () => {

@@ -75,14 +75,14 @@ it("새 편지가 있으면 stampCount가 있어도 봉투가 우선이다 (F-12
   expect(screen.queryByRole("list")).not.toBeInTheDocument();
 });
 
-it("봉투를 누르면 /letters로 이동한다 (F-12)", async () => {
+it("봉투를 누르면 /new-letters로 이동한다 (F-12)", async () => {
   const user = userEvent.setup();
   setHomeMockScenario("newLetter");
   renderScreen();
 
   await user.click(await screen.findByRole("button", { name: "새 편지 열기" }));
 
-  expect(push).toHaveBeenCalledWith("/letters");
+  expect(push).toHaveBeenCalledWith("/new-letters");
 });
 
 it("새 편지가 없고 이번 달 도장이 있으면 배지와 토마토 박스를 보여준다 (F-10)", async () => {
