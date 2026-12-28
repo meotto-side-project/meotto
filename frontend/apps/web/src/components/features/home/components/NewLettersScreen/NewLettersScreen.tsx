@@ -31,6 +31,7 @@ const NewLettersCarousel = ({ initialLetters }: NewLettersCarouselProps) => {
   const readLetters = useReadNewLettersMutation();
   const trackRef = useRef<HTMLUListElement>(null);
   const [index, setIndex] = useState(0);
+  const indexRef = useRef(0);
 
   const handleScroll = () => {
     const track = trackRef.current;
@@ -52,6 +53,7 @@ const NewLettersCarousel = ({ initialLetters }: NewLettersCarouselProps) => {
         nearestDistance = distance;
       }
     });
+    indexRef.current = nearest;
     setIndex(nearest);
     const viewed = letters[nearest];
     if (viewed) {
@@ -66,6 +68,7 @@ const NewLettersCarousel = ({ initialLetters }: NewLettersCarouselProps) => {
     if (!current) {
       return;
     }
+    const confirmedIndex = index;
     const nextIndex = index + 1;
     const ids = letters
       .map((letter) => letter.id)
@@ -79,6 +82,10 @@ const NewLettersCarousel = ({ initialLetters }: NewLettersCarouselProps) => {
           setReadIds((prev) => new Set([...prev, ...ids]));
           const next = trackRef.current?.children[nextIndex];
           if (next instanceof HTMLElement) {
+            // 요청 중에 다른 카드로 넘겼다면 위치를 그대로 둔다.
+            if (indexRef.current !== confirmedIndex) {
+              return;
+            }
             next.scrollIntoView({
               behavior: "smooth",
               block: "nearest",
@@ -156,8 +163,14 @@ const NewLettersScreen = ({
 }: Omit<ComponentProps<"main">, "children">) => {
   const router = useRouter();
   const letters = useNewLettersQuery();
+  // 이번 진입에서 새로 받은 목록으로 한 번만 고정한다. 캐시에 남은 오래된 목록으로 시작하지 않고,
+  // 읽음 처리 뒤 다시 조회된 결과(빈 목록 포함)로 진행 중인 캐러셀이 바뀌지도 않는다.
+  const [snapshot, setSnapshot] = useState<readonly NewLetter[] | null>(null);
+  if (snapshot === null && letters.isSuccess && letters.isFetchedAfterMount) {
+    setSnapshot(letters.data);
+  }
 
-  const isEmpty = letters.data?.length === 0;
+  const isEmpty = snapshot?.length === 0;
 
   useEffect(() => {
     if (isEmpty) {
@@ -168,7 +181,7 @@ const NewLettersScreen = ({
   const sessionEnded = letters.isError && isSessionEnded(letters.error);
 
   const renderBody = () => {
-    if (letters.data === undefined) {
+    if (snapshot === null) {
       if (!letters.isError) {
         return (
           <p
@@ -204,7 +217,7 @@ const NewLettersScreen = ({
         </p>
       );
     }
-    return <NewLettersCarousel initialLetters={letters.data} />;
+    return <NewLettersCarousel initialLetters={snapshot} />;
   };
 
   return (

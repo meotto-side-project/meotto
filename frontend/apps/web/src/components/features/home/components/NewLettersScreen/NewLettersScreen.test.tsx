@@ -8,6 +8,7 @@ import { apiUrl } from "@/mocks/apiUrl";
 import { resetHomeMockState } from "@/mocks/handlers/home";
 import { server } from "@/mocks/server";
 
+import { homeQueryKeys } from "../../constants/queryKeys";
 import { HOME_ENDPOINTS } from "../../constants/url";
 import { type NewLetter } from "../../schemas/home";
 import NewLettersScreen from "./NewLettersScreen";
@@ -54,16 +55,16 @@ const useLetters = (list: NewLetter[]) =>
     http.get(apiUrl(HOME_ENDPOINTS.newLetters), () => HttpResponse.json(list)),
   );
 
-const renderScreen = () => {
-  const client = new QueryClient({
+const renderScreen = (
+  client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
-  });
-  return render(
+  }),
+) =>
+  render(
     <QueryClientProvider client={client}>
       <NewLettersScreen />
     </QueryClientProvider>,
   );
-};
 
 beforeEach(() => {
   push.mockClear();
@@ -200,18 +201,88 @@ it("다음 편지가 있으면 확인이 보던 편지만 읽음 처리하고 �
   expect(replace).not.toHaveBeenCalled();
 });
 
-it("읽음 처리 뒤 목록이 다시 조회돼도 읽은 카드는 그대로 남는다", async () => {
+const respondAfterRead = (afterRead: NewLetter[]) => {
+  let read = false;
+  server.use(
+    http.get(apiUrl(HOME_ENDPOINTS.newLetters), () =>
+      HttpResponse.json(read ? afterRead : letters),
+    ),
+    http.post(apiUrl(HOME_ENDPOINTS.readNewLetters), () => {
+      read = true;
+      return new HttpResponse(null, { status: 204 });
+    }),
+  );
+};
+
+it("읽음 처리 뒤 목록이 줄어들어 다시 조회돼도 카드는 그대로 남는다", async () => {
   const user = userEvent.setup();
+  respondAfterRead([letters[2]!]);
   renderScreen();
   await screen.findByText("첫 번째 편지");
 
   await user.click(screen.getByRole("button", { name: "확인" }));
   await waitFor(() => expect(scrollIntoView).toHaveBeenCalled());
+  await new Promise((resolve) => setTimeout(resolve, 50));
 
   expect(screen.getByText("첫 번째 편지")).toBeInTheDocument();
+  expect(screen.getByText("비회원 편지")).toBeInTheDocument();
   expect(
     screen.getByRole("img", { name: "3장 중 1번째 편지" }),
   ).toBeInTheDocument();
+});
+
+it("읽음 처리 뒤 다시 조회한 목록이 비어도 캐러셀을 유지하고 다음 카드로 넘긴다", async () => {
+  const user = userEvent.setup();
+  respondAfterRead([]);
+  renderScreen();
+  await screen.findByText("첫 번째 편지");
+
+  await user.click(screen.getByRole("button", { name: "확인" }));
+  await waitFor(() => expect(scrollIntoView).toHaveBeenCalled());
+  await new Promise((resolve) => setTimeout(resolve, 50));
+
+  expect(screen.getByText("첫 번째 편지")).toBeInTheDocument();
+  expect(replace).not.toHaveBeenCalled();
+});
+
+it("처음부터 새 편지가 없으면 홈으로 이동한다", async () => {
+  useLetters([]);
+  renderScreen();
+
+  await waitFor(() => expect(replace).toHaveBeenCalledWith("/"));
+});
+
+it("확인 요청 중에 다른 카드로 넘기면 스크롤 위치를 바꾸지 않는다", async () => {
+  const user = userEvent.setup();
+  server.use(
+    http.post(apiUrl(HOME_ENDPOINTS.readNewLetters), async () => {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      return new HttpResponse(null, { status: 204 });
+    }),
+  );
+  renderScreen();
+  await screen.findByText("첫 번째 편지");
+
+  await user.click(screen.getByRole("button", { name: "확인" }));
+  swipeTo(2);
+  await screen.findByRole("img", { name: "3장 중 3번째 편지" });
+  await new Promise((resolve) => setTimeout(resolve, 200));
+
+  expect(scrollIntoView).not.toHaveBeenCalled();
+  expect(replace).not.toHaveBeenCalled();
+});
+
+it("캐시에 남은 목록 대신 이번에 새로 받은 목록으로 시작한다", async () => {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  client.setQueryData(homeQueryKeys.newLetters(), [letters[0]!]);
+  renderScreen(client);
+
+  expect(
+    await screen.findByRole("img", { name: "3장 중 1번째 편지" }),
+  ).toBeInTheDocument();
+  expect(screen.getByText("세 번째 편지")).toBeInTheDocument();
 });
 
 it("스와이프로 본 편지도 확인할 때 함께 읽음 처리한다", async () => {
