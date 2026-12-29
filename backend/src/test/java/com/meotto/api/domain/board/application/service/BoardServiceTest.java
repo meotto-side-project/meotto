@@ -26,8 +26,12 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 import com.meotto.api.domain.board.domain.model.BoardStampDetail;
 import com.meotto.api.domain.board.domain.model.BoardStampItem;
+import com.meotto.api.domain.board.domain.model.FriendExchangeItem;
 import com.meotto.api.domain.board.domain.model.TopKeywordItem;
 import com.meotto.api.domain.board.exception.BoardErrorCode;
+import com.meotto.api.domain.friend.domain.entity.FriendshipEntity;
+import com.meotto.api.domain.friend.domain.model.Friend;
+import com.meotto.api.domain.friend.domain.repository.FriendshipRepository;
 import com.meotto.api.domain.member.domain.entity.MemberEntity;
 import com.meotto.api.domain.member.domain.model.Member;
 import com.meotto.api.domain.member.domain.model.enums.OAuthProvider;
@@ -57,6 +61,9 @@ class BoardServiceTest {
 	@Mock
 	private MemberRepository memberRepository;
 
+	@Mock
+	private FriendshipRepository friendshipRepository;
+
 	private StampEntity stampEntity(
 		Long id, Long senderId, SenderType senderType, Long receiverId, LocalDateTime readAt,
 		LocalDateTime createdAt) {
@@ -67,9 +74,20 @@ class BoardServiceTest {
 	}
 
 	private MemberEntity memberEntity(Long id, String nickname) {
+		return memberEntity(id, nickname, null);
+	}
+
+	private MemberEntity memberEntity(Long id, String nickname, String profileImageUrl) {
 		MemberEntity entity = MemberEntity
-			.from(Member.create(nickname, null, OAuthProvider.KAKAO, "provider-id-" + id));
+			.from(Member.create(nickname, profileImageUrl, OAuthProvider.KAKAO, "provider-id-" + id));
 		ReflectionTestUtils.setField(entity, "id", id);
+		return entity;
+	}
+
+	private FriendshipEntity friendshipEntity(Long id, Long memberId, Long friendId, LocalDateTime createdAt) {
+		FriendshipEntity entity = FriendshipEntity.from(Friend.create(memberId, friendId));
+		ReflectionTestUtils.setField(entity, "id", id);
+		ReflectionTestUtils.setField(entity, "createdAt", createdAt);
 		return entity;
 	}
 
@@ -383,6 +401,138 @@ class BoardServiceTest {
 			BoardStampDetail result = boardService.getStampDetail(1L);
 
 			assertThat(result.message()).isNull();
+		}
+	}
+
+	@Test
+	void getMyFriendExchanges_친구가_없으면_빈_리스트를_반환한다() {
+		when(friendshipRepository.findAllByMemberIdAndDeletedAtIsNullOrderByCreatedAtDesc(anyLong()))
+			.thenReturn(List.of());
+
+		try (MockedStatic<SecurityUtil> mocked = mockStatic(SecurityUtil.class)) {
+			mocked.when(SecurityUtil::getCurrentUserId).thenReturn(1L);
+
+			List<FriendExchangeItem> result = boardService.getMyFriendExchanges();
+
+			assertThat(result).isEmpty();
+		}
+	}
+
+	@Test
+	void getMyFriendExchanges_보낸것과_받은것을_합산한다() {
+		LocalDateTime createdAt = LocalDateTime.now();
+		FriendshipEntity friendship = friendshipEntity(1L, 1L, 2L, createdAt);
+		StampEntity sent = stampEntity(1L, 1L, SenderType.MEMBER, 2L, null, createdAt);
+		StampEntity received = stampEntity(2L, 2L, SenderType.MEMBER, 1L, null, createdAt);
+		MemberEntity friend = memberEntity(2L, "친구");
+
+		when(friendshipRepository.findAllByMemberIdAndDeletedAtIsNullOrderByCreatedAtDesc(anyLong()))
+			.thenReturn(List.of(friendship));
+		when(stampRepository.findAllExchangedWithFriends(anyLong(), any())).thenReturn(List.of(sent, received));
+		when(memberRepository.findAllByIdInAndDeletedAtIsNull(any())).thenReturn(List.of(friend));
+
+		try (MockedStatic<SecurityUtil> mocked = mockStatic(SecurityUtil.class)) {
+			mocked.when(SecurityUtil::getCurrentUserId).thenReturn(1L);
+
+			List<FriendExchangeItem> result = boardService.getMyFriendExchanges();
+
+			assertThat(result).hasSize(1);
+			assertThat(result.get(0).exchangeCount()).isEqualTo(2L);
+		}
+	}
+
+	@Test
+	void getMyFriendExchanges_exchangeCount_내림차순으로_정렬한다() {
+		LocalDateTime createdAt = LocalDateTime.now();
+		FriendshipEntity friendshipA = friendshipEntity(1L, 1L, 2L, createdAt);
+		FriendshipEntity friendshipB = friendshipEntity(2L, 1L, 3L, createdAt.minusDays(1));
+		StampEntity stampWithA = stampEntity(1L, 1L, SenderType.MEMBER, 2L, null, createdAt);
+		StampEntity stampWithB1 = stampEntity(2L, 1L, SenderType.MEMBER, 3L, null, createdAt);
+		StampEntity stampWithB2 = stampEntity(3L, 3L, SenderType.MEMBER, 1L, null, createdAt);
+		MemberEntity friendA = memberEntity(2L, "친구A");
+		MemberEntity friendB = memberEntity(3L, "친구B");
+
+		when(friendshipRepository.findAllByMemberIdAndDeletedAtIsNullOrderByCreatedAtDesc(anyLong()))
+			.thenReturn(List.of(friendshipA, friendshipB));
+		when(stampRepository.findAllExchangedWithFriends(anyLong(), any()))
+			.thenReturn(List.of(stampWithA, stampWithB1, stampWithB2));
+		when(memberRepository.findAllByIdInAndDeletedAtIsNull(any())).thenReturn(List.of(friendA, friendB));
+
+		try (MockedStatic<SecurityUtil> mocked = mockStatic(SecurityUtil.class)) {
+			mocked.when(SecurityUtil::getCurrentUserId).thenReturn(1L);
+
+			List<FriendExchangeItem> result = boardService.getMyFriendExchanges();
+
+			assertThat(result).hasSize(2);
+			assertThat(result.get(0).friendId()).isEqualTo(3L);
+			assertThat(result.get(0).exchangeCount()).isEqualTo(2L);
+			assertThat(result.get(1).friendId()).isEqualTo(2L);
+			assertThat(result.get(1).exchangeCount()).isEqualTo(1L);
+		}
+	}
+
+	@Test
+	void getMyFriendExchanges_동률이면_friendship_생성시각_내림차순이다() {
+		LocalDateTime older = LocalDateTime.now().minusDays(2);
+		LocalDateTime newer = LocalDateTime.now();
+		FriendshipEntity friendshipNewer = friendshipEntity(1L, 1L, 3L, newer);
+		FriendshipEntity friendshipOlder = friendshipEntity(2L, 1L, 2L, older);
+		MemberEntity friendOlder = memberEntity(2L, "오래된친구");
+		MemberEntity friendNewer = memberEntity(3L, "최근친구");
+
+		when(friendshipRepository.findAllByMemberIdAndDeletedAtIsNullOrderByCreatedAtDesc(anyLong()))
+			.thenReturn(List.of(friendshipNewer, friendshipOlder));
+		when(stampRepository.findAllExchangedWithFriends(anyLong(), any())).thenReturn(List.of());
+		when(memberRepository.findAllByIdInAndDeletedAtIsNull(any()))
+			.thenReturn(List.of(friendOlder, friendNewer));
+
+		try (MockedStatic<SecurityUtil> mocked = mockStatic(SecurityUtil.class)) {
+			mocked.when(SecurityUtil::getCurrentUserId).thenReturn(1L);
+
+			List<FriendExchangeItem> result = boardService.getMyFriendExchanges();
+
+			assertThat(result).hasSize(2);
+			assertThat(result.get(0).friendId()).isEqualTo(3L);
+			assertThat(result.get(1).friendId()).isEqualTo(2L);
+		}
+	}
+
+	@Test
+	void getMyFriendExchanges_탈퇴한_친구는_결과에서_제외된다() {
+		LocalDateTime createdAt = LocalDateTime.now();
+		FriendshipEntity friendship = friendshipEntity(1L, 1L, 2L, createdAt);
+
+		when(friendshipRepository.findAllByMemberIdAndDeletedAtIsNullOrderByCreatedAtDesc(anyLong()))
+			.thenReturn(List.of(friendship));
+		when(stampRepository.findAllExchangedWithFriends(anyLong(), any())).thenReturn(List.of());
+		when(memberRepository.findAllByIdInAndDeletedAtIsNull(any())).thenReturn(List.of());
+
+		try (MockedStatic<SecurityUtil> mocked = mockStatic(SecurityUtil.class)) {
+			mocked.when(SecurityUtil::getCurrentUserId).thenReturn(1L);
+
+			List<FriendExchangeItem> result = boardService.getMyFriendExchanges();
+
+			assertThat(result).isEmpty();
+		}
+	}
+
+	@Test
+	void getMyFriendExchanges_profileImageUrl이_포함된다() {
+		LocalDateTime createdAt = LocalDateTime.now();
+		FriendshipEntity friendship = friendshipEntity(1L, 1L, 2L, createdAt);
+		MemberEntity friend = memberEntity(2L, "친구", "https://example.com/profile.png");
+
+		when(friendshipRepository.findAllByMemberIdAndDeletedAtIsNullOrderByCreatedAtDesc(anyLong()))
+			.thenReturn(List.of(friendship));
+		when(stampRepository.findAllExchangedWithFriends(anyLong(), any())).thenReturn(List.of());
+		when(memberRepository.findAllByIdInAndDeletedAtIsNull(any())).thenReturn(List.of(friend));
+
+		try (MockedStatic<SecurityUtil> mocked = mockStatic(SecurityUtil.class)) {
+			mocked.when(SecurityUtil::getCurrentUserId).thenReturn(1L);
+
+			List<FriendExchangeItem> result = boardService.getMyFriendExchanges();
+
+			assertThat(result.get(0).profileImageUrl()).isEqualTo("https://example.com/profile.png");
 		}
 	}
 }

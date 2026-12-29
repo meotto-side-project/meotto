@@ -39,4 +39,13 @@ public interface StampRepository extends JpaRepository<StampEntity, Long> {
 		LocalDateTime start,
 		@Param("end")
 		LocalDateTime end);
+
+	@Query("SELECT s FROM StampEntity s WHERE s.deletedAt IS NULL "
+		+ "AND ((s.senderId = :memberId AND s.receiverId IN :friendIds) "
+		+ "OR (s.receiverId = :memberId AND s.senderId IN :friendIds))")
+	List<StampEntity> findAllExchangedWithFriends(
+		@Param("memberId")
+		Long memberId,
+		@Param("friendIds")
+		Collection<Long> friendIds);
 }

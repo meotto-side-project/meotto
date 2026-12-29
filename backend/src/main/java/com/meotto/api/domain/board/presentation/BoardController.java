@@ -14,6 +14,7 @@ import com.meotto.api.domain.board.domain.model.BoardStampDetail;
 import com.meotto.api.domain.board.domain.model.BoardStampItem;
 import com.meotto.api.domain.board.presentation.response.BoardStampDetailResponse;
 import com.meotto.api.domain.board.presentation.response.BoardStampResponse;
+import com.meotto.api.domain.board.presentation.response.FriendExchangeResponse;
 import com.meotto.api.domain.board.presentation.response.TopKeywordResponse;
 import com.meotto.api.global.common.response.PageResponse;
 
@@ -58,5 +59,11 @@ public class BoardController {
 		Long stampId) {
 		BoardStampDetail result = boardService.getStampDetail(stampId);
 		return BoardStampDetailResponse.from(result);
+	}
+
+	@Operation(summary = "친구별 주고받은 토마토 개수 조회")
+	@GetMapping("/friends")
+	public List<FriendExchangeResponse> getMyFriendExchanges() {
+		return boardService.getMyFriendExchanges().stream().map(FriendExchangeResponse::from).toList();
 	}
 }
