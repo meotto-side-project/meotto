@@ -38,11 +38,9 @@ public class SecurityConfig {
 	private List<String> allowedOrigins;
 
 	@Bean
-	public WebSecurityCustomizer webSecurityCustomizer() { // security를 적용하지 않을 리소스
+	public WebSecurityCustomizer webSecurityCustomizer() {
 		return web -> web.ignoring()
-			// error endpoint를 열어줘야 함, favicon.ico 추가!
 			.requestMatchers("/error", "/favicon.ico")
-			// Swagger UI
 			.requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**");
 	}
 
@@ -60,7 +58,6 @@ public class SecurityConfig {
 			.authorizeHttpRequests(auth -> auth
 				.requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
 
-				// Auth
 				.requestMatchers("/api/auth/logout").authenticated()
 				.requestMatchers("/api/auth/**").permitAll()
 				.requestMatchers("/api/members/handle-suggestion").permitAll()
@@ -79,12 +76,12 @@ public class SecurityConfig {
 				.requestMatchers(HttpMethod.GET, "/api/home/new-letters").authenticated()
 				.requestMatchers(HttpMethod.POST, "/api/home/new-letters/read").authenticated()
 				.requestMatchers(HttpMethod.GET, "/api/boards/me/stamps").authenticated()
+				.requestMatchers(HttpMethod.GET, "/api/boards/me/friends").authenticated()
 				.requestMatchers(HttpMethod.GET, "/api/friends/search").authenticated()
 				.requestMatchers(HttpMethod.GET, "/api/friends/*").authenticated()
 				.requestMatchers(HttpMethod.GET, "/api/friends").authenticated()
 				.requestMatchers(HttpMethod.POST, "/api/friends").authenticated()
 
-				// Admin
 				.requestMatchers("/admin/**").hasRole("ADMIN")
 
 				.anyRequest().permitAll())

@@ -15,8 +15,11 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.meotto.api.domain.board.domain.model.BoardStampDetail;
 import com.meotto.api.domain.board.domain.model.BoardStampItem;
+import com.meotto.api.domain.board.domain.model.FriendExchangeItem;
 import com.meotto.api.domain.board.domain.model.TopKeywordItem;
 import com.meotto.api.domain.board.exception.BoardErrorCode;
+import com.meotto.api.domain.friend.domain.entity.FriendshipEntity;
+import com.meotto.api.domain.friend.domain.repository.FriendshipRepository;
 import com.meotto.api.domain.member.domain.entity.MemberEntity;
 import com.meotto.api.domain.member.domain.repository.MemberRepository;
 import com.meotto.api.domain.stamp.domain.entity.StampEntity;
@@ -40,6 +43,7 @@ public class BoardService {
 	private final StampRepository stampRepository;
 	private final StampKeywordRepository stampKeywordRepository;
 	private final MemberRepository memberRepository;
+	private final FriendshipRepository friendshipRepository;
 
 	@Transactional(readOnly = true)
 	public PageResponse<BoardStampItem> getMyStamps(int page, int size) {
@@ -118,5 +122,48 @@ public class BoardService {
 
 		MemberEntity member = memberById.get(stamp.getSenderId());
 		return member == null ? null : member.getNickname();
+	}
+
+	@Transactional(readOnly = true)
+	public List<FriendExchangeItem> getMyFriendExchanges() {
+		Long memberId = SecurityUtil.getCurrentUserId();
+
+		List<FriendshipEntity> friendships = friendshipRepository
+			.findAllByMemberIdAndDeletedAtIsNullOrderByCreatedAtDesc(memberId);
+
+		if (friendships.isEmpty()) {
+			return List.of();
+		}
+
+		List<Long> friendIds = friendships.stream().map(FriendshipEntity::getFriendId).toList();
+
+		Map<Long, Long> exchangeCountByFriendId = countExchangesByFriendId(memberId, friendIds);
+
+		Map<Long, MemberEntity> memberById = memberRepository.findAllByIdInAndDeletedAtIsNull(friendIds)
+			.stream()
+			.collect(Collectors.toMap(MemberEntity::getId, Function.identity()));
+
+		return friendships.stream()
+			.filter(friendship -> memberById.containsKey(friendship.getFriendId()))
+			.map(friendship -> {
+				MemberEntity friend = memberById.get(friendship.getFriendId());
+				long exchangeCount = exchangeCountByFriendId.getOrDefault(friendship.getFriendId(), 0L);
+				return new FriendExchangeItem(
+					friendship.getFriendId(), friend.getNickname(), friend.getProfileImageUrl(), exchangeCount);
+			})
+			.sorted(Comparator.comparingLong(FriendExchangeItem::exchangeCount).reversed())
+			.toList();
+	}
+
+	private Map<Long, Long> countExchangesByFriendId(Long memberId, List<Long> friendIds) {
+		List<StampEntity> stamps = stampRepository.findAllExchangedWithFriends(memberId, friendIds);
+
+		return stamps.stream()
+			.collect(Collectors.groupingBy(
+				stamp -> resolveOtherPartyId(stamp, memberId), Collectors.counting()));
+	}
+
+	private Long resolveOtherPartyId(StampEntity stamp, Long memberId) {
+		return Objects.equals(stamp.getSenderId(), memberId) ? stamp.getReceiverId() : stamp.getSenderId();
 	}
 }
