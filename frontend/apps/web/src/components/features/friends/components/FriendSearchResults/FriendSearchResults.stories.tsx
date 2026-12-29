@@ -9,7 +9,7 @@ import { useEffect } from "react";
 import { friendQueryKeys } from "@/lib/friends/constants/queryKeys";
 import type { FriendSearchResponse } from "@/lib/friends/schemas/friends";
 
-import FriendSearchScreen from "./FriendSearchScreen";
+import FriendSearchResults from "./FriendSearchResults";
 
 const results: FriendSearchResponse = [
   {
@@ -37,9 +37,9 @@ const createClient = () => {
 };
 
 const meta = {
-  title: "features/friends/FriendSearchScreen",
-  component: FriendSearchScreen,
-  parameters: { layout: "fullscreen" },
+  title: "features/friends/FriendSearchResults",
+  component: FriendSearchResults,
+  parameters: { layout: "padded" },
   decorators: [
     (Story) => (
       <QueryClientProvider client={createClient()}>
@@ -47,11 +47,8 @@ const meta = {
       </QueryClientProvider>
     ),
   ],
-  args: {
-    onCancel: () => {},
-    onTabSelect: () => {},
-  },
-} satisfies Meta<typeof FriendSearchScreen>;
+  args: { query: "" },
+} satisfies Meta<typeof FriendSearchResults>;
 
 export default meta;
 
@@ -61,7 +58,7 @@ export const Empty: Story = {};
 
 export const WithResults: Story = {
   args: {
-    initialQuery: "지",
+    query: "지",
     renderAction: (item) =>
       item.isFriend ? (
         <span className="rounded-sm bg-logo-red p-2.5 text-label font-medium text-white">
@@ -83,7 +80,7 @@ const createStateClient = () =>
   });
 
 export const Loading: Story = {
-  args: { initialQuery: "지" },
+  args: { query: "지" },
   decorators: [
     (Story) => {
       useEffect(() => {
@@ -101,7 +98,7 @@ export const Loading: Story = {
 };
 
 export const NoResults: Story = {
-  args: { initialQuery: "없는사람" },
+  args: { query: "없는사람" },
   decorators: [
     (Story) => {
       const client = createStateClient();
@@ -117,7 +114,7 @@ export const NoResults: Story = {
 };
 
 export const Failed: Story = {
-  args: { initialQuery: "지" },
+  args: { query: "지" },
   decorators: [
     (Story) => {
       const client = createStateClient();

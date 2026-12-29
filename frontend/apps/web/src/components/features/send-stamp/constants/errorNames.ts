@@ -1,7 +1,10 @@
-// 전송 API(C-1) 에러 이름. SHARE_LINK_*는 share-link/constants/errorNames를 쓴다.
+// 전송 API(C-1) 에러 이름. SHARE_LINK_*는 BE ShareLinkErrorCode를 재사용한 값이다.
+// feature끼리 import하지 않도록 share-link/constants/errorNames와 같은 값을 여기에도 둔다.
 export const STAMP_ERROR_NAMES = {
   invalidSenderContext: "INVALID_SENDER_CONTEXT",
   friendNotFound: "FRIEND_NOT_FOUND",
   emptyContent: "EMPTY_CONTENT",
   invalidKeyword: "INVALID_KEYWORD",
+  shareLinkNotFound: "SHARE_LINK_NOT_FOUND",
+  shareLinkInvalid: "SHARE_LINK_INVALID",
 } as const;

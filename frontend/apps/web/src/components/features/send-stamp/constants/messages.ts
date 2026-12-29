@@ -20,6 +20,7 @@ export const SEND_STAMP_MESSAGES = {
   stamped: "토마토가 찍혔어요. 편지 보내기를 눌러 주세요.",
   sendButton: "편지 보내기",
   sendFailed: "잠시 후 다시 시도해 주세요.",
+  linkExpired: "링크가 만료되었어요.",
   selectedAnnouncement: (nickname: string) =>
     `${nickname} 선택됨, 메시지 작성 버튼을 사용할 수 있어요.`,
 } as const;

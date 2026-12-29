@@ -22,7 +22,7 @@ test("유효한 토큰이면 토마토 보내기 화면으로 클라이언트 �
   const element = await render(SHARE_LINK_MOCK_TOKENS.valid);
 
   expect(element.props).toEqual({
-    to: `/send/${SHARE_LINK_MOCK_TOKENS.valid}`,
+    to: `/send-stamp/guest/${SHARE_LINK_MOCK_TOKENS.valid}`,
   });
 });
 
