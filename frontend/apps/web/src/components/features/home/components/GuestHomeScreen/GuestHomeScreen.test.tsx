@@ -152,6 +152,23 @@ it("회원이 내 칭찬판 만들기를 누르면 내 칭찬판으로 이동한
   expect(navigateTo).not.toHaveBeenCalled();
 });
 
+it("내 정보 조회가 실패하면 이동하지 않고 버튼을 다시 누를 수 있다", async () => {
+  server.use(
+    http.get(apiUrl(MEMBER_ENDPOINTS.me), () =>
+      HttpResponse.json({ name: "INTERNAL", message: "x" }, { status: 500 }),
+    ),
+  );
+  const user = userEvent.setup();
+  render(<GuestHomeScreen home={home(8)} />);
+
+  const button = screen.getByRole("button", { name: "내 칭찬판 만들기" });
+  await user.click(button);
+
+  await waitFor(() => expect(button).toBeEnabled());
+  expect(push).not.toHaveBeenCalled();
+  expect(navigateTo).not.toHaveBeenCalled();
+});
+
 it("내 정보 조회 중에는 버튼이 비활성이라 중복 클릭을 막는다", async () => {
   asMember();
   const user = userEvent.setup();

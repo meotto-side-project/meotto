@@ -18,7 +18,13 @@ const GuestHomeCreateBoardButton = () => {
 
   const handleClick = async () => {
     setChecking(true);
-    const member = await isMemberSession();
+    let member: boolean;
+    try {
+      member = await isMemberSession();
+    } catch {
+      setChecking(false);
+      return;
+    }
     if (member) {
       router.push(HOME_ROUTES.myBoard);
       return;

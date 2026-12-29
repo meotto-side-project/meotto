@@ -45,16 +45,28 @@ it("401이고 재발급도 실패하면 비회원이다", async () => {
   await expect(isMemberSession()).resolves.toBe(false);
 });
 
-it("서버 오류나 응답 형식 오류는 비회원으로 본다", async () => {
+it("서버 오류는 비회원으로 단정하지 않고 던진다", async () => {
   server.use(
     http.get(apiUrl(MEMBER_ENDPOINTS.me), () =>
       HttpResponse.json({ name: "INTERNAL", message: "x" }, { status: 500 }),
     ),
   );
-  await expect(isMemberSession()).resolves.toBe(false);
 
+  await expect(isMemberSession()).rejects.toMatchObject({ status: 500 });
+});
+
+it("응답 형식이 어긋나도 비회원으로 단정하지 않고 던진다", async () => {
   server.use(
     http.get(apiUrl(MEMBER_ENDPOINTS.me), () => HttpResponse.json({ id: 1 })),
   );
-  await expect(isMemberSession()).resolves.toBe(false);
+
+  await expect(isMemberSession()).rejects.toThrow();
+});
+
+it("네트워크 오류도 던진다", async () => {
+  server.use(http.get(apiUrl(MEMBER_ENDPOINTS.me), () => HttpResponse.error()));
+
+  await expect(isMemberSession()).rejects.toMatchObject({
+    code: "NETWORK_ERROR",
+  });
 });
