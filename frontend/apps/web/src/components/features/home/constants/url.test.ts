@@ -7,6 +7,7 @@ describe("HOME_ENDPOINTS", () => {
     expect(HOME_ENDPOINTS.status).toBe("/api/home");
     expect(HOME_ENDPOINTS.newLetters).toBe("/api/home/new-letters");
     expect(HOME_ENDPOINTS.readNewLetters).toBe("/api/home/new-letters/read");
+    expect(HOME_ENDPOINTS.guestPath).toBe("/api/home/guest");
   });
 
   it("guest 토큰의 예약 문자를 인코딩한다", () => {
