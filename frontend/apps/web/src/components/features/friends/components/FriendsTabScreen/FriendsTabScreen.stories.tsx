@@ -8,7 +8,11 @@ const meta = {
   component: FriendsTabScreen,
   parameters: { layout: "fullscreen" },
   args: {
-    onSearchClick: () => {},
+    searching: false,
+    query: "",
+    onQueryChange: () => {},
+    onSearchStart: () => {},
+    onSearchCancel: () => {},
     onAddFriendClick: () => {},
     onTabSelect: () => {},
   },
@@ -41,4 +45,8 @@ export const WithListSlot: Story = {
       />
     ),
   },
+};
+
+export const Searching: Story = {
+  args: { searching: true, query: "지" },
 };
