@@ -2,12 +2,15 @@ package com.meotto.api.domain.board.presentation;
 
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.meotto.api.domain.board.application.service.BoardService;
+import com.meotto.api.domain.board.domain.model.BoardStampDetail;
 import com.meotto.api.domain.board.domain.model.BoardStampItem;
+import com.meotto.api.domain.board.presentation.response.BoardStampDetailResponse;
 import com.meotto.api.domain.board.presentation.response.BoardStampResponse;
 import com.meotto.api.global.common.response.PageResponse;
 
@@ -35,5 +38,14 @@ public class BoardController {
 			result.getTotalCount(),
 			result.getPage(),
 			result.getSize());
+	}
+
+	@Operation(summary = "도장 상세 조회")
+	@GetMapping("/stamps/{stampId}")
+	public BoardStampDetailResponse getStampDetail(
+		@PathVariable
+		Long stampId) {
+		BoardStampDetail result = boardService.getStampDetail(stampId);
+		return BoardStampDetailResponse.from(result);
 	}
 }

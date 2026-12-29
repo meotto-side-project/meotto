@@ -17,6 +17,8 @@ public interface StampRepository extends JpaRepository<StampEntity, Long> {
 
 	Optional<StampEntity> findByIdAndDeletedAtIsNull(Long id);
 
+	Optional<StampEntity> findByIdAndReceiverIdAndDeletedAtIsNull(Long id, Long receiverId);
+
 	List<StampEntity> findAllByReceiverIdAndDeletedAtIsNullOrderByCreatedAtDesc(Long receiverId);
 
 	Page<StampEntity> findAllByReceiverIdAndDeletedAtIsNull(Long receiverId, Pageable pageable);
