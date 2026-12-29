@@ -1,4 +1,2 @@
-export const BOARD_GRID_COLUMNS = 5;
-export const BOARD_GRID_ROWS = 3;
-export const BOARD_PAGE_SIZE = BOARD_GRID_COLUMNS * BOARD_GRID_ROWS;
+export const BOARD_PAGE_SIZE = 15;
 export const BOARD_TOP_KEYWORDS_LIMIT = 5;

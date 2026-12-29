@@ -24,11 +24,7 @@ const EmptyStampGrid = () => (
     className="grid grid-cols-5 gap-2.5 rounded-sm bg-beige/60 p-4"
   >
     {Array.from({ length: BOARD_PAGE_SIZE }, (_, index) => (
-      <li
-        key={index}
-        aria-label={BOARD_MESSAGES.cellLabel(index + 1)}
-        className="aspect-square rounded-full bg-white/60"
-      />
+      <li key={index} className="aspect-square rounded-full bg-white/60" />
     ))}
   </ul>
 );
