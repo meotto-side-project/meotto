@@ -220,18 +220,18 @@ it("이력이 있으면 뒤로가기 시 이전 화면으로 돌아간다", asyn
   const user = userEvent.setup();
   renderScreen();
 
-  await user.click(screen.getByRole("button", { name: "뒤로가기" }));
+  await user.click(await screen.findByRole("button", { name: "뒤로가기" }));
 
   expect(back).toHaveBeenCalledTimes(1);
 });
 
-it("이력이 없으면 뒤로가기를 눌러도 로그인이 필요한 홈으로 보내지 않는다", async () => {
+// 카톡 등에서 바로 들어오면 돌아갈 곳이 없다. 로그인이 필요한 홈으로 보내지 않고 버튼을 숨긴다.
+it("이력이 없으면 뒤로가기 버튼을 숨긴다", () => {
   vi.spyOn(window.history, "length", "get").mockReturnValue(1);
-  const user = userEvent.setup();
   renderScreen();
 
-  await user.click(screen.getByRole("button", { name: "뒤로가기" }));
-
-  expect(back).not.toHaveBeenCalled();
+  expect(
+    screen.queryByRole("button", { name: "뒤로가기" }),
+  ).not.toBeInTheDocument();
   expect(replace).not.toHaveBeenCalled();
 });

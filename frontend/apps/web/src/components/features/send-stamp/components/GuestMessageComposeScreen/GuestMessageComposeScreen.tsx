@@ -24,7 +24,8 @@ const getErrorMessage = (error: Error) =>
     ? SEND_STAMP_MESSAGES.linkExpired
     : SEND_STAMP_MESSAGES.sendFailed;
 
-// 비회원은 돌아갈 이력이 없을 때 보낼 화면이 없다(홈은 로그인 경로). 그래서 backFallbackPath를 두지 않는다.
+// 비회원은 돌아갈 이력이 없을 때 보낼 화면이 없다(홈은 로그인 경로, /s/{token}은 이 화면으로 다시 온다).
+// 그래서 backFallbackPath를 두지 않고, 이력이 없으면 StampComposeScreen이 뒤로가기 버튼을 숨긴다.
 const GuestMessageComposeScreen = ({
   token,
   receiverNickname,

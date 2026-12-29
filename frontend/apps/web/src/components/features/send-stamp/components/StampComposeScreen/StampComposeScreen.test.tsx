@@ -88,9 +88,11 @@ afterEach(() => {
 });
 
 it("받는 사람이 없으면 헤더 이름, 작성 영역, 버튼 대신 fallback을 보여준다", () => {
+  // fallback(로딩, 실패)은 회원 화면에서 쓰고, 회원은 backFallbackPath로 홈을 넘긴다.
   renderScreen({
     receiver: undefined,
     fallback: <p>대체 내용</p>,
+    backFallbackPath: "/",
   });
 
   expect(screen.getByText("대체 내용")).toBeInTheDocument();
@@ -188,15 +190,46 @@ it("이력이 없고 backFallbackPath가 있으면 그 경로로 replace한다",
   expect(back).not.toHaveBeenCalled();
 });
 
-it("이력이 없고 backFallbackPath가 없으면 뒤로가기를 눌러도 이동하지 않는다", async () => {
+it("이력이 없고 backFallbackPath가 없으면 뒤로가기 버튼을 숨긴다", () => {
   vi.spyOn(window.history, "length", "get").mockReturnValue(1);
+  renderScreen();
+
+  expect(
+    screen.queryByRole("button", { name: "뒤로가기" }),
+  ).not.toBeInTheDocument();
+});
+
+it("이력이 없어도 도장을 찍으면 뒤로가기가 보이고 누르면 도장만 취소한다", async () => {
+  vi.spyOn(window.history, "length", "get").mockReturnValue(1);
+  const user = userEvent.setup({ delay: null });
+  renderScreen();
+
+  await user.click(screen.getByRole("button", { name: "다정해요" }));
+  stamp();
+  await user.click(screen.getByRole("button", { name: "뒤로가기" }));
+
+  expect(
+    screen.queryByRole("img", { name: "토마토 도장" }),
+  ).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "다정해요" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  expect(
+    screen.queryByRole("button", { name: "뒤로가기" }),
+  ).not.toBeInTheDocument();
+  expect(back).not.toHaveBeenCalled();
+  expect(replace).not.toHaveBeenCalled();
+});
+
+it("이력이 있으면 backFallbackPath가 없어도 뒤로가기를 보여 주고 이전 화면으로 간다", async () => {
+  vi.spyOn(window.history, "length", "get").mockReturnValue(2);
   const user = userEvent.setup();
   renderScreen();
 
-  await user.click(screen.getByRole("button", { name: "뒤로가기" }));
+  await user.click(await screen.findByRole("button", { name: "뒤로가기" }));
 
-  expect(replace).not.toHaveBeenCalled();
-  expect(back).not.toHaveBeenCalled();
+  expect(back).toHaveBeenCalledTimes(1);
 });
 
 it("전송에 성공한 뒤에는 뒤로가기가 도장을 취소하지 않고 이전 화면으로 간다", async () => {

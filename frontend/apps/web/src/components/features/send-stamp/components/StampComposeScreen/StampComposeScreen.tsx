@@ -3,7 +3,7 @@
 import { domAnimation, LazyMotion } from "motion/react";
 import * as m from "motion/react-m";
 import { useRouter } from "next/navigation";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useState, useSyncExternalStore } from "react";
 
 import ChevronLeftIcon from "@/components/ui/Icon/ChevronLeftIcon";
 import IconButton from "@/components/ui/IconButton/IconButton";
@@ -45,6 +45,11 @@ interface StampComposeScreenProps {
   backFallbackPath?: string;
 }
 
+// 이력 길이는 화면에 머무는 동안 바뀌지 않으므로 구독할 이벤트가 없다.
+const subscribeNothing = () => () => {};
+const readHasHistory = () => window.history.length > 1;
+const readNoHistory = () => false;
+
 const StampComposeScreen = ({
   receiver,
   fallback = null,
@@ -59,10 +64,22 @@ const StampComposeScreen = ({
   const [isStamped, setIsStamped] = useState(false);
   const { message: toastMessage, showToast } = useToast();
   const sendStamp = useSendStampMutation();
+  // window.history는 브라우저에서만 읽을 수 있다. 서버 렌더에서는 이력이 없는 것으로 보고 하이드레이션 뒤에 다시 읽는다.
+  const hasHistory = useSyncExternalStore(
+    subscribeNothing,
+    readHasHistory,
+    readNoHistory,
+  );
 
-  // 직접 주소로 들어와 돌아갈 이력이 없으면 backFallbackPath로 보내고, 없으면 화면에 머문다.
+  const canCancelStamp = isStamped && !sendStamp.isSuccess;
+  // backFallbackPath가 없으면 이력 없이 들어왔을 때 갈 곳이 없다(비회원). 눌러도 반응 없는 버튼은 숨긴다.
+  // 도장을 찍은 뒤의 `<`는 도장 취소라 이력과 관계없이 보여 준다.
+  const showBack =
+    backFallbackPath !== undefined || hasHistory || canCancelStamp;
+
+  // 직접 주소로 들어와 돌아갈 이력이 없으면 backFallbackPath로 보낸다.
   const handleBack = () => {
-    if (isStamped && !sendStamp.isSuccess) {
+    if (canCancelStamp) {
       setIsStamped(false);
       return;
     }
@@ -111,13 +128,18 @@ const StampComposeScreen = ({
         className="flex min-h-dvh flex-col bg-white px-6.75 pt-[max(env(safe-area-inset-top),1rem)] pb-[max(env(safe-area-inset-bottom),2rem)]"
       >
         <header className="flex items-center justify-between">
-          <IconButton
-            label={SEND_STAMP_MESSAGES.back}
-            disabled={sendStamp.isPending}
-            onClick={handleBack}
-          >
-            <ChevronLeftIcon />
-          </IconButton>
+          {showBack ? (
+            <IconButton
+              label={SEND_STAMP_MESSAGES.back}
+              disabled={sendStamp.isPending}
+              onClick={handleBack}
+            >
+              <ChevronLeftIcon />
+            </IconButton>
+          ) : (
+            // 버튼을 숨겨도 To 헤더가 오른쪽에 남도록 같은 크기 자리를 둔다.
+            <span aria-hidden="true" className="size-11.5 shrink-0" />
+          )}
           {receiver && (
             <h1 className="flex items-center gap-1">
               <TomatoSymbol aria-hidden="true" className="h-5 w-6" />
