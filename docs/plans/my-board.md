@@ -2,7 +2,7 @@
 
 - Spec: docs/specs/my-board.md
 - F-ID: F-30 ~ F-35
-- 상태: draft
+- 상태: approved (2026-12-29 팀원 승인, PR #232)
 - 선행 Plan: `mypage-settings`(F-40~F-45, 진입점) 소프트 / `friends`(F-50~F-54, friendship) 하드 / `send-stamp`(F-20~F-24, Stamp 생성) 하드(approved, 구현됨) / `home`(F-13, 읽음 처리) 하드(approved, 구현됨) / `notifications`(F-64, 알림 배너) 소프트(범위 축소로 회피)
 - Linear 상위 이슈: (미연동)
 
