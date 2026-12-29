@@ -25,6 +25,10 @@ public interface StampRepository extends JpaRepository<StampEntity, Long> {
 
 	long countByReceiverIdAndReadAtIsNullAndDeletedAtIsNull(Long receiverId);
 
+	long countBySenderIdAndDeletedAtIsNull(Long senderId);
+
+	long countByReceiverIdAndDeletedAtIsNull(Long receiverId);
+
 	List<StampEntity> findAllByReceiverIdAndReadAtIsNullAndDeletedAtIsNullOrderByCreatedAtAsc(Long receiverId);
 
 	List<StampEntity> findAllByIdInAndDeletedAtIsNull(Collection<Long> ids);
