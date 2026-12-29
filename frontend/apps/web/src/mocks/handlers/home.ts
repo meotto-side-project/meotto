@@ -115,7 +115,7 @@ export const homeHandlers = [
   http.get(apiUrl(HOME_ENDPOINTS.status), () =>
     HttpResponse.json(buildStatus(scenario)),
   ),
-  http.get(apiUrl("/api/home/guest"), ({ request }) => {
+  http.get(apiUrl(HOME_ENDPOINTS.guestPath), ({ request }) => {
     const token = new URL(request.url).searchParams.get("token");
     if (token === SHARE_LINK_MOCK_TOKENS.valid) {
       return HttpResponse.json(buildGuestHome());

@@ -113,7 +113,7 @@ describe("GET /api/home/guest 목", () => {
   });
 
   it("token 쿼리가 없으면 404", async () => {
-    const response = await fetch(apiUrl("/api/home/guest"));
+    const response = await fetch(apiUrl(HOME_ENDPOINTS.guestPath));
 
     expect(response.status).toBe(404);
   });

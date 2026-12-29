@@ -1,6 +1,7 @@
 import { http, HttpResponse } from "msw";
 import { expect, test, vi } from "vitest";
 
+import { HOME_ENDPOINTS } from "@/components/features/home/constants/url";
 import { apiUrl } from "@/mocks/apiUrl";
 import { SHARE_LINK_MOCK_TOKENS } from "@/mocks/handlers/shareLink";
 import { server } from "@/mocks/server";
@@ -40,7 +41,7 @@ test("탈퇴한 회원의 토큰(410)이면 notFound 처리한다", async () => 
 
 test("서버 오류(500)는 404로 숨기지 않고 에러로 던진다", async () => {
   server.use(
-    http.get(apiUrl("/api/home/guest"), () =>
+    http.get(apiUrl(HOME_ENDPOINTS.guestPath), () =>
       HttpResponse.json({ name: "INTERNAL", message: "오류" }, { status: 500 }),
     ),
   );

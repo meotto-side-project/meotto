@@ -16,7 +16,7 @@ const GuestHomeScreen = ({ home }: GuestHomeScreenProps) => {
   const { receiverNickname, month, stampCount, shelves } = home;
 
   return (
-    <main className="flex min-h-dvh flex-col bg-gray-50 px-6.75 pt-[calc(env(safe-area-inset-top)+3.5rem)] pb-[calc(env(safe-area-inset-bottom)+11rem)]">
+    <main className="flex min-h-dvh flex-col bg-gray-50 px-6.75 pt-[calc(env(safe-area-inset-top)+var(--spacing)*14)] pb-[calc(env(safe-area-inset-bottom)+var(--spacing)*44)]">
       <h1 className="sr-only">{HOME_MESSAGES.title}</h1>
       <header className="flex flex-col items-center gap-1.75">
         <p className="text-body-m text-black">{HOME_MESSAGES.tagline}</p>
@@ -46,7 +46,7 @@ const GuestHomeScreen = ({ home }: GuestHomeScreenProps) => {
           ))}
         </div>
       )}
-      <div className="fixed inset-x-0 bottom-0 bg-linear-to-b from-gray-50/0 to-gray-50 px-6.5 pt-10 pb-[max(env(safe-area-inset-bottom),2.5rem)]">
+      <div className="fixed inset-x-0 bottom-0 bg-linear-to-b from-gray-50/0 to-gray-50 px-6.5 pt-10 pb-[max(env(safe-area-inset-bottom),calc(var(--spacing)*10))]">
         <div className="mx-auto w-full max-w-87.25">
           <GuestHomeCreateBoardButton />
         </div>
