@@ -1,5 +1,6 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { Activity } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { SENT_STAMP_STORAGE_KEY } from "../../constants/storage";
@@ -108,4 +109,30 @@ it("화면을 떠나면 뒤로가기 처리를 해제한다", () => {
   window.dispatchEvent(new PopStateEvent("popstate"));
 
   expect(replace).not.toHaveBeenCalled();
+});
+
+it("확인 뒤 숨겨졌던 화면이 다시 보이면 남은 카드 대신 홈으로 replace한다", async () => {
+  seed();
+  const user = userEvent.setup();
+  const { rerender } = render(
+    <Activity mode="visible">
+      <SendCompleteScreen stampId="12" homePath={GUEST_HOME} />
+    </Activity>,
+  );
+
+  await user.click(screen.getByRole("button", { name: "확인" }));
+  expect(replace).toHaveBeenCalledTimes(1);
+  rerender(
+    <Activity mode="hidden">
+      <SendCompleteScreen stampId="12" homePath={GUEST_HOME} />
+    </Activity>,
+  );
+  rerender(
+    <Activity mode="visible">
+      <SendCompleteScreen stampId="12" homePath={GUEST_HOME} />
+    </Activity>,
+  );
+
+  await waitFor(() => expect(replace).toHaveBeenCalledTimes(2));
+  expect(replace).toHaveBeenLastCalledWith(GUEST_HOME);
 });

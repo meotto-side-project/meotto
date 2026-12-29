@@ -10,7 +10,7 @@ import cn from "@/lib/helpers/cn";
 import { SEND_STAMP_MESSAGES } from "../../constants/messages";
 import { useSentStamp } from "../../hooks/useSentStamp";
 import type { SentStamp } from "../../schemas/sentStamp";
-import { clearSentStamp } from "../../utils/sentStampStorage";
+import { clearSentStamp, readRawSentStamp } from "../../utils/sentStampStorage";
 
 interface SendCompleteScreenProps extends Omit<
   ComponentProps<"main">,
@@ -48,6 +48,12 @@ const SendCompleteScreen = ({
   // 뒤로가기로 그 항목이 빠지면(popstate) 홈으로 보낸다. 개발 모드 이중 실행에도 한 번만 쌓는다.
   useEffect(() => {
     if (!stamp) {
+      return;
+    }
+    // Next는 떠난 화면을 Activity로 숨겨 상태째 남겨 둔다. 확인 뒤 뒤로가기로 다시 보이면
+    // 지운 저장값 대신 남은 카드가 보이므로, 다시 보일 때(effect 재실행) 저장값을 다시 확인한다.
+    if (readRawSentStamp(stamp.id) === null) {
+      router.replace(homePath);
       return;
     }
     if (!historyPushedRef.current) {
