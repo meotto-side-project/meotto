@@ -1,5 +1,7 @@
 package com.meotto.api.domain.board.presentation;
 
+import java.util.List;
+
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -12,6 +14,7 @@ import com.meotto.api.domain.board.domain.model.BoardStampDetail;
 import com.meotto.api.domain.board.domain.model.BoardStampItem;
 import com.meotto.api.domain.board.presentation.response.BoardStampDetailResponse;
 import com.meotto.api.domain.board.presentation.response.BoardStampResponse;
+import com.meotto.api.domain.board.presentation.response.TopKeywordResponse;
 import com.meotto.api.global.common.response.PageResponse;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -38,6 +41,14 @@ public class BoardController {
 			result.getTotalCount(),
 			result.getPage(),
 			result.getSize());
+	}
+
+	@Operation(summary = "많이 받은 칭찬 키워드 목록 조회")
+	@GetMapping("/top-keywords")
+	public List<TopKeywordResponse> getTopKeywords(
+		@RequestParam(defaultValue = "5")
+		int limit) {
+		return boardService.getTopKeywords(limit).stream().map(TopKeywordResponse::from).toList();
 	}
 
 	@Operation(summary = "도장 상세 조회")

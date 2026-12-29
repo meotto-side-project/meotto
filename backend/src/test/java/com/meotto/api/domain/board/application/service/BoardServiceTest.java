@@ -26,6 +26,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 import com.meotto.api.domain.board.domain.model.BoardStampDetail;
 import com.meotto.api.domain.board.domain.model.BoardStampItem;
+import com.meotto.api.domain.board.domain.model.TopKeywordItem;
 import com.meotto.api.domain.board.exception.BoardErrorCode;
 import com.meotto.api.domain.member.domain.entity.MemberEntity;
 import com.meotto.api.domain.member.domain.model.Member;
@@ -34,6 +35,7 @@ import com.meotto.api.domain.member.domain.repository.MemberRepository;
 import com.meotto.api.domain.stamp.domain.entity.StampEntity;
 import com.meotto.api.domain.stamp.domain.entity.StampKeywordEntity;
 import com.meotto.api.domain.stamp.domain.model.enums.SenderType;
+import com.meotto.api.domain.stamp.domain.repository.KeywordCountProjection;
 import com.meotto.api.domain.stamp.domain.repository.StampKeywordRepository;
 import com.meotto.api.domain.stamp.domain.repository.StampRepository;
 import com.meotto.api.global.common.response.PageResponse;
@@ -178,6 +180,66 @@ class BoardServiceTest {
 			PageResponse<BoardStampItem> result = boardService.getMyStamps(0, 15);
 
 			assertThat(result.getContent().get(0).senderNickname()).isEqualTo("보낸사람");
+		}
+	}
+
+	private record TestKeywordCount(String keyword, Long count) implements KeywordCountProjection {
+
+		@Override
+		public String getKeyword() {
+			return keyword;
+		}
+
+		@Override
+		public Long getCount() {
+			return count;
+		}
+	}
+
+	@Test
+	void getTopKeywords_count_내림차순으로_정렬한다() {
+		when(stampKeywordRepository.countByReceiverIdGroupByKeyword(anyLong())).thenReturn(List.of(
+			new TestKeywordCount("재미있어요", 3L),
+			new TestKeywordCount("다정해요", 5L)));
+
+		try (MockedStatic<SecurityUtil> mocked = mockStatic(SecurityUtil.class)) {
+			mocked.when(SecurityUtil::getCurrentUserId).thenReturn(1L);
+
+			List<TopKeywordItem> result = boardService.getTopKeywords(5);
+
+			assertThat(result).extracting(TopKeywordItem::keyword).containsExactly("다정해요", "재미있어요");
+		}
+	}
+
+	@Test
+	void getTopKeywords_count가_같으면_키워드_정의_순서로_정렬한다() {
+		when(stampKeywordRepository.countByReceiverIdGroupByKeyword(anyLong())).thenReturn(List.of(
+			new TestKeywordCount("재미있어요", 2L),
+			new TestKeywordCount("다정해요", 2L)));
+
+		try (MockedStatic<SecurityUtil> mocked = mockStatic(SecurityUtil.class)) {
+			mocked.when(SecurityUtil::getCurrentUserId).thenReturn(1L);
+
+			List<TopKeywordItem> result = boardService.getTopKeywords(5);
+
+			assertThat(result).extracting(TopKeywordItem::keyword).containsExactly("다정해요", "재미있어요");
+		}
+	}
+
+	@Test
+	void getTopKeywords_limit만큼만_반환한다() {
+		when(stampKeywordRepository.countByReceiverIdGroupByKeyword(anyLong())).thenReturn(List.of(
+			new TestKeywordCount("다정해요", 5L),
+			new TestKeywordCount("재미있어요", 4L),
+			new TestKeywordCount("믿음직해요", 3L)));
+
+		try (MockedStatic<SecurityUtil> mocked = mockStatic(SecurityUtil.class)) {
+			mocked.when(SecurityUtil::getCurrentUserId).thenReturn(1L);
+
+			List<TopKeywordItem> result = boardService.getTopKeywords(2);
+
+			assertThat(result).hasSize(2);
+			assertThat(result).extracting(TopKeywordItem::keyword).containsExactly("다정해요", "재미있어요");
 		}
 	}
 

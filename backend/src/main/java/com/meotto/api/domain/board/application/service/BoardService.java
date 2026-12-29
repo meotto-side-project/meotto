@@ -1,5 +1,6 @@
 package com.meotto.api.domain.board.application.service;
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -14,12 +15,15 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.meotto.api.domain.board.domain.model.BoardStampDetail;
 import com.meotto.api.domain.board.domain.model.BoardStampItem;
+import com.meotto.api.domain.board.domain.model.TopKeywordItem;
 import com.meotto.api.domain.board.exception.BoardErrorCode;
 import com.meotto.api.domain.member.domain.entity.MemberEntity;
 import com.meotto.api.domain.member.domain.repository.MemberRepository;
 import com.meotto.api.domain.stamp.domain.entity.StampEntity;
 import com.meotto.api.domain.stamp.domain.entity.StampKeywordEntity;
 import com.meotto.api.domain.stamp.domain.model.enums.SenderType;
+import com.meotto.api.domain.stamp.domain.model.enums.StampKeyword;
+import com.meotto.api.domain.stamp.domain.repository.KeywordCountProjection;
 import com.meotto.api.domain.stamp.domain.repository.StampKeywordRepository;
 import com.meotto.api.domain.stamp.domain.repository.StampRepository;
 import com.meotto.api.global.common.response.PageResponse;
@@ -55,6 +59,21 @@ public class BoardService {
 			.toList();
 
 		return new PageResponse<>(items, stampPage.getTotalElements(), page, size);
+	}
+
+	@Transactional(readOnly = true)
+	public List<TopKeywordItem> getTopKeywords(int limit) {
+		Long receiverId = SecurityUtil.getCurrentUserId();
+
+		List<String> keywordOrder = StampKeyword.labels();
+
+		return stampKeywordRepository.countByReceiverIdGroupByKeyword(receiverId).stream()
+			.sorted(Comparator
+				.comparingLong(KeywordCountProjection::getCount).reversed()
+				.thenComparingInt(projection -> keywordOrder.indexOf(projection.getKeyword())))
+			.limit(limit)
+			.map(projection -> new TopKeywordItem(projection.getKeyword(), projection.getCount()))
+			.toList();
 	}
 
 	@Transactional(readOnly = true)
