@@ -132,7 +132,7 @@ it("전송에 성공하면 비회원 홈으로 replace한다", async () => {
 
   await waitFor(() =>
     expect(replace).toHaveBeenCalledWith(
-      `/guest-home/${SHARE_LINK_MOCK_TOKENS.valid}`,
+      `/send/${SHARE_LINK_MOCK_TOKENS.valid}/done`,
     ),
   );
 });
@@ -151,7 +151,7 @@ it("토큰에 URL 예약 문자가 있으면 비회원 홈 경로에서 인코�
   await user.click(sendButton());
 
   await waitFor(() =>
-    expect(replace).toHaveBeenCalledWith("/guest-home/a%2Fb%3Fc"),
+    expect(replace).toHaveBeenCalledWith("/send/a%2Fb%3Fc/done"),
   );
 });
 
