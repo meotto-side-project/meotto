@@ -37,8 +37,8 @@ const FriendSearchResults = ({
 
   return (
     <section aria-labelledby={headingId}>
-      <h2 id={headingId} className="text-title font-medium text-black">
-        {FRIEND_SEARCH_MESSAGES.recommended}
+      <h2 id={headingId} className="sr-only">
+        {FRIEND_SEARCH_MESSAGES.results}
       </h2>
       {showLoading && (
         <div
@@ -80,7 +80,7 @@ const FriendSearchResults = ({
         </div>
       )}
       {hasResults && (
-        <ul className="mt-6.25" aria-busy={isPlaceholderData}>
+        <ul aria-busy={isPlaceholderData}>
           {results.map((item) => (
             <FriendSearchRow
               key={item.id}

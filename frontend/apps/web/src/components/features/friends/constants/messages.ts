@@ -7,7 +7,7 @@ export const FRIEND_MESSAGES = {
 export const FRIEND_SEARCH_MESSAGES = {
   loading: "검색 중이에요.",
   empty: "검색 결과가 없습니다.",
-  recommended: "추천 친구",
+  results: "검색 결과",
   failed: "검색하지 못했어요.",
   retry: "다시 시도",
 } as const;

@@ -163,7 +163,7 @@ const FriendsTabScreen = ({
         )}
       >
         <div className="min-h-0 overflow-hidden">
-          <div className="pt-8.75">{searchResults}</div>
+          <div className="pt-5">{searchResults}</div>
         </div>
       </div>
       <div className="pointer-events-none fixed inset-x-0 bottom-0 h-[calc(env(safe-area-inset-bottom)+var(--spacing)*29.5)] bg-linear-to-b from-gray-50/0 to-gray-50" />

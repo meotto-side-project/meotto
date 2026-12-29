@@ -134,7 +134,7 @@ it("검색창에 포커스하면 같은 화면이 검색 모드로 바뀐다 (F-
     screen.getByRole("button", { name: "친구 추가하기" }).closest("[inert]"),
   ).not.toBeNull();
   expect(
-    screen.getByRole("heading", { name: "추천 친구" }).closest("[inert]"),
+    screen.getByRole("heading", { name: "검색 결과" }).closest("[inert]"),
   ).toBeNull();
 });
 
@@ -183,7 +183,7 @@ it("취소를 누르면 입력이 지워지고 친구 목록 모드로 돌아온
     screen.getByRole("button", { name: "친구 추가하기" }).closest("[inert]"),
   ).toBeNull();
   expect(
-    screen.getByRole("heading", { name: "추천 친구" }).closest("[inert]"),
+    screen.getByRole("heading", { name: "검색 결과" }).closest("[inert]"),
   ).not.toBeNull();
 });
 

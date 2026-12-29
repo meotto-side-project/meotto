@@ -46,11 +46,11 @@ beforeEach(() => {
   resetFriendsMockState();
 });
 
-it("입력 전에는 추천 친구 제목만 있고 결과와 안내가 없다", () => {
+it("입력 전에는 결과와 안내가 없다", () => {
   renderResults();
 
   expect(
-    screen.getByRole("heading", { name: "추천 친구" }),
+    screen.getByRole("heading", { name: "검색 결과" }),
   ).toBeInTheDocument();
   expect(screen.queryAllByRole("listitem")).toHaveLength(0);
   expect(screen.queryByRole("status")).not.toBeInTheDocument();
@@ -142,7 +142,7 @@ it("결과가 없으면 안내 문구를 보여준다", async () => {
   expect(await screen.findByText("검색 결과가 없습니다.")).toBeInTheDocument();
   expect(screen.getByText("“없는사람”")).toBeInTheDocument();
   expect(
-    screen.getByRole("heading", { name: "추천 친구" }),
+    screen.getByRole("heading", { name: "검색 결과" }),
   ).toBeInTheDocument();
   expect(screen.queryAllByRole("listitem")).toHaveLength(0);
 });
