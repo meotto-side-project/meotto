@@ -78,6 +78,7 @@ public class SecurityConfig {
 				.requestMatchers(HttpMethod.GET, "/api/home").authenticated()
 				.requestMatchers(HttpMethod.GET, "/api/home/new-letters").authenticated()
 				.requestMatchers(HttpMethod.POST, "/api/home/new-letters/read").authenticated()
+				.requestMatchers(HttpMethod.GET, "/api/boards/me/stamps").authenticated()
 				.requestMatchers(HttpMethod.GET, "/api/friends/search").authenticated()
 				.requestMatchers(HttpMethod.GET, "/api/friends/*").authenticated()
 				.requestMatchers(HttpMethod.GET, "/api/friends").authenticated()
