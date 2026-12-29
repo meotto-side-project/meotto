@@ -2,8 +2,8 @@
 
 - Spec: docs/specs/notifications.md
 - F-ID: F-60 ~ F-64 (F-61 찌르기는 Spec "범위 밖"이라 이 Plan에 Task 없음, 다음 MVP)
-- 상태: draft
-- 선행 Plan: `send-stamp`(F-22 발송 시점, F-24 비회원 발신) 하드, 구현됨 / `home`(F-10·F-13 탭 시 이동, `GET /api/home/new-letters`) 하드, 구현됨 / `mypage-settings`(`notificationEnabled` 필드) 하드, 구현됨 / `my-board`(F-30 배너 빈 슬롯) 하드(draft, 아직 미구현 — 아래 참고) / `auth-onboarding`(웹뷰 브리지 패턴) 소프트
+- 상태: approved (2026-12-29 팀원 승인, PR #233)
+- 선행 Plan: `send-stamp`(F-22 발송 시점, F-24 비회원 발신) 하드, 구현됨 / `home`(F-10·F-13 탭 시 이동, `GET /api/home/new-letters`) 하드, 구현됨 / `mypage-settings`(`notificationEnabled` 필드) 하드, 구현됨 / `my-board`(F-30 배너 빈 슬롯) 하드(approved, FE 구현은 아직 — 아래 참고) / `auth-onboarding`(웹뷰 브리지 패턴) 소프트
 - Linear 상위 이슈: (미연동)
 
 ## 선행 Plan과 가정
@@ -13,7 +13,7 @@
 | send-stamp (F-22, F-24) | 하드 | approved, 구현됨 | `StampService.send()`가 호출하는 `notifyReceiver(StampEntity)`가 지금 빈 스텁(`Objects.requireNonNull`만 있음, `StampService.java:113-115`)임을 확인했다. 이 Plan(T-F60-01)이 그 자리를 채워 `NotificationService.notifyNewStamp(...)`를 호출하게 한다. `senderType == GUEST`(F-24)면 알림 문구의 표시명을 고정 문구 `누군가`로 쓴다(Spec AC, home/my-board의 "이름표 null"과는 별개 규칙 — 이미 `send-stamp.md:25`에 명확히 구분돼 있다) |
 | home (F-10, F-13, `GET /api/home`, `GET /api/home/new-letters`) | 하드 | approved, 구현됨 | F-60·F-62·F-63 탭 시 이동 목적지. F-64 배너 노출·재노출 판정은 새 API를 만들지 않고 이미 구현된 `GET /api/home/new-letters`(안 읽은 편지 목록, `id` 포함)를 그대로 재사용한다(2026-12-27 정정 — 처음엔 `GET /api/home`의 `newLetterCount`만 쓰려 했으나 재노출 판정에 `id`가 필요해 바꿈. "결정 사항" 참고) |
 | mypage-settings (`notificationEnabled`) | 하드 | approved, 구현됨 | `Member.notificationEnabled`(`PATCH /api/members/me/settings`로 이미 읽기/쓰기 구현됨)가 `false`면 F-60~F-63 푸시를 보내지 않는다(F-64 인앱 배너는 무관, Spec AC). `notification_enabled` 서버 기본값이 `notifications` Plan의 보류였는데(`mypage-settings.md:45`), 이 Plan은 **컬럼 기본값을 바꾸지 않고 기존 FE 처리(서버 응답이 `null`이면 On으로 표시)를 그대로 쓰기로 확정**한다 — 새 마이그레이션 불필요 |
-| my-board (F-30 배너 빈 슬롯) | 하드 | draft, **아직 미구현** | `my-board.md`가 F-30 메인 화면에 알림 배너 자리를 빈 슬롯으로 비워뒀다(Spec 제목은 "내 칭찬판"이라 my-board 화면이 맞다, home.md가 아니다). 이 Plan의 F-64 Task(`T-F64-01`)는 **my-board의 F-30 화면이 실제로 구현된 뒤에만 시작**할 수 있다(코드가 없으면 채울 슬롯이 없음) — my-board `T-F30-02`를 하드 선행으로 둔다 |
+| my-board (F-30 배너 빈 슬롯) | 하드 | approved(PR #232 머지됨), **FE 구현은 아직** | `my-board.md`가 F-30 메인 화면에 알림 배너 자리를 빈 슬롯으로 비워뒀다(Spec 제목은 "내 칭찬판"이라 my-board 화면이 맞다, home.md가 아니다). Plan은 승인·머지됐지만 F-30 화면 자체(`T-F30-02`, Linear MEO-162)는 아직 구현 전이다. 이 Plan의 F-64 Task(`T-F64-01`)는 **my-board의 F-30 화면이 실제로 구현된 뒤에만 시작**할 수 있다(코드가 없으면 채울 슬롯이 없음) — my-board `T-F30-02`를 하드 선행으로 둔다 |
 | auth-onboarding (웹뷰 브리지 패턴) | 소프트 | approved, 구현됨 | `REQUEST_SOCIAL_TOKEN`/`SOCIAL_TOKEN_RESULT`, `AUTH_LOGOUT`과 같은 "네이티브가 값을 요청/전달하고 웹이 구독" 패턴을 그대로 따른다(`lib/bridge/`에 구독 함수 추가, Zod 검증, 계약 밖 메시지 무시). 새 코드 의존은 없고 패턴만 참고 |
 
 ## 결정 사항
@@ -102,7 +102,7 @@
 | T-F60-04 | 로그아웃·회원탈퇴 시 C-2(토큰 해제) 호출 연동 | FE-web | F-60 AC (비회원·세션종료 후 미발송) | frontend/apps/web/src/components/features/account/** (mypage-settings 기존 로그아웃·탈퇴 플로우 수정) | T-F60-00, T-F60-03 | cd frontend && pnpm lint && pnpm check-types && pnpm test | |
 | T-F60-02 | 네이티브 알림 권한 요청·FCM 토큰 발급, `PUSH_TOKEN_RESULT` 전송, `AppState` `active` 복귀 시 웹에 알려 C-1 재호출 유도, 알림 탭 시 `data` 기반 웹뷰 딥링크 이동 | FE-mobile | F-60, F-62, F-63 (탭 시 이동) | frontend/apps/mobile/src/**, frontend/apps/mobile/package.json, frontend/pnpm-lock.yaml | 브리지 `PUSH_TOKEN_RESULT` 승인, 의존성 추가 승인(알림 라이브러리). **선행 준비물**(PR #233 리뷰 반영): Firebase 프로젝트 설정 파일(Android `google-services.json`, iOS `GoogleService-Info.plist`), iOS 푸시용 APNs 키, EAS 빌드 설정 연결(`eas.json`, PR #219에서 추가됨). Expo Go는 원격 푸시를 받을 수 없어 dev build가 필요하다 | cd frontend && pnpm lint && pnpm check-types. 수동 확인: dev build 실기기 권한 허용·거부, 알림 탭 딥링크, 백그라운드→포그라운드 복귀 시 재호출(모바일 테스트 도구 미설치, MEO-58) | |
 | T-F60-03 | 웹 공통 준비: notification 쿼리 키·엔드포인트 상수, `PUSH_TOKEN_RESULT` 구독, 앱 부트스트랩 시 C-1 호출(토큰 유무 모두), `visibilitychange`로 `visible` 복귀 시 C-1 재호출 | FE-web | F-60, F-62, F-63 (공통) | frontend/apps/web/src/components/features/notification/**, frontend/apps/web/src/app/(protected)/layout.tsx | 계약 C-1 확정, 브리지 `PUSH_TOKEN_RESULT` 승인 | cd frontend && pnpm lint && pnpm check-types && pnpm test(부트스트랩·포그라운드 복귀 둘 다 호출되는지) | |
-| T-F64-01 | F-64 인앱 배너(my-board F-30 메인 빈 슬롯 채움): `GET /api/home/new-letters` 재사용, 닫은 시점 안 읽은 `id` 최댓값을 로컬에 저장해 더 큰 `id`가 생기기 전까지 재노출 안 함 | FE-web | F-64 AC | frontend/apps/web/src/components/features/board/** (my-board 구현 파일) | my-board `T-F30-02`(구현 완료 후) | cd frontend && pnpm lint && pnpm check-types && pnpm test | |
+| T-F64-01 | F-64 인앱 배너(my-board F-30 메인 빈 슬롯 채움): `GET /api/home/new-letters` 재사용, 닫은 시점 안 읽은 `id` 최댓값을 로컬에 저장해 더 큰 `id`가 생기기 전까지 재노출 안 함 | FE-web | F-64 AC | frontend/apps/web/src/components/features/board/** (my-board 구현 파일) | my-board `T-F30-02`(MEO-162, 구현 완료 후) | cd frontend && pnpm lint && pnpm check-types && pnpm test | |
 | T-F60-99 | 실서버 연동 확인 | FE-web | F-60~F-64 | - | T-F60-00, T-F60-01, T-F62-01, T-F63-01 | 수동 확인: 실제 기기 푸시 수신·딥링크, F-64 배너 노출/닫기(모바일 테스트 도구 미설치인 부분은 "미검증") | |
 
 AC 연결: "도장 수신 시 F-60 발송" → T-F60-00, T-F60-01. "F-60 표시명에 비회원은 누군가" → T-F60-01. "F-62 7일 경과·7일마다 재발송" → T-F62-01. "F-63 저녁 8시·오늘 발신자 제외" → T-F63-01. "알림 Off면 푸시 미발송(null/true는 발송), F-64는 무관" → T-F60-00·T-F62-01·T-F63-01(발송측 체크, null 처리 통일), T-F64-01(배너는 토글과 무관하게 동작). "푸시 탭 시 이동" → T-F60-02. "비회원에게 푸시 미발송" → 아키텍처상 자동 충족(비회원은 Member가 아니라 토큰 자체가 없음, 별도 Task 불필요). "F-64 노출 조건·닫기 후 미노출" → T-F64-01. 연결되지 않은 AC 없음. (T-F60-05는 Spec AC에 직접 연결되는 항목은 아니고, 리뷰에서 지적된 토큰 충돌 방지를 위한 방어 조치다.)

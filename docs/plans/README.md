@@ -10,7 +10,7 @@ Spec(`docs/specs/`)마다 하나의 Plan이 있다. 설계, API 계약, Tasks는
 | [my-board](my-board.md) F-30~F-35 | approved | friends(friendship), send-stamp(Stamp Entity), home(읽음 처리) / mypage-settings(진입점), notifications(범위 축소로 회피) | 미연동 |
 | [send-stamp](send-stamp.md) F-20~F-24 | approved | friends(F-50, F-52), auth-onboarding(F-04, ShareLink) / home(가정으로 진행), notifications(가정으로 진행), mypage-settings | FE MEO-118, BE MEO-119 |
 | [home](home.md) F-10~F-14, F-16 | approved | send-stamp(Stamp Entity), mypage-settings(F-42 필드), friends(F-53), auth-onboarding(F-03/F-04) / my-board(F-30, 소프트), auth-onboarding(T-F04-03, 가정으로 진행) | FE MEO-140, BE MEO-141 |
-| [notifications](notifications.md) F-60~F-64 (F-61 제외) | draft | send-stamp(F-22, F-24), home(F-10·F-13, `GET /api/home`), mypage-settings(`notificationEnabled`), my-board(F-30 배너 슬롯, Plan 승인됨·PR #232 머지됨, FE 구현 자체는 아직) / auth-onboarding(브리지 패턴) | 미연동 |
+| [notifications](notifications.md) F-60~F-64 (F-61 제외) | approved | send-stamp(F-22, F-24), home(F-10·F-13, `GET /api/home`), mypage-settings(`notificationEnabled`), my-board(F-30 배너 슬롯, Plan 승인됨·PR #232 머지됨, FE 구현 자체는 아직) / auth-onboarding(브리지 패턴) | 미연동 |
 
 `design-system`은 구현 대상이 아닌 참조 문서라 Plan이 없다.
 
