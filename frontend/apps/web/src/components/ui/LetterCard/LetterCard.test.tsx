@@ -23,13 +23,23 @@ test("날짜, 라벨, 이름, 키워드 칩, 메시지를 보여준다", () => {
   expect(screen.getByText("늘 먼저 하는 모습이 멋있어")).toBeInTheDocument();
 });
 
-test("키워드가 없으면 칩 목록을, 메시지가 없으면 메시지 영역을 그리지 않는다", () => {
+test("키워드가 없으면 칩 목록을 그리지 않고, 메시지가 없으면 빈 줄만 남긴다", () => {
   render(<LetterCard {...baseProps} keywords={[]} message={null} />);
 
   expect(screen.queryByRole("list")).not.toBeInTheDocument();
   expect(
     screen.queryByText("늘 먼저 하는 모습이 멋있어"),
   ).not.toBeInTheDocument();
+  expect(screen.getByTestId("letter-lines")).toHaveAttribute(
+    "aria-hidden",
+    "true",
+  );
+});
+
+test("메시지가 있으면 빈 줄 영역 대신 메시지에 줄을 그린다", () => {
+  render(<LetterCard {...baseProps} />);
+
+  expect(screen.queryByTestId("letter-lines")).not.toBeInTheDocument();
 });
 
 test("onNameClick이 없으면 이름은 버튼이 아니다", () => {
