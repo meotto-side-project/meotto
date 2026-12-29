@@ -12,13 +12,18 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.meotto.api.domain.board.domain.model.BoardStampDetail;
 import com.meotto.api.domain.board.domain.model.BoardStampItem;
+import com.meotto.api.domain.board.exception.BoardErrorCode;
 import com.meotto.api.domain.member.domain.entity.MemberEntity;
 import com.meotto.api.domain.member.domain.repository.MemberRepository;
 import com.meotto.api.domain.stamp.domain.entity.StampEntity;
+import com.meotto.api.domain.stamp.domain.entity.StampKeywordEntity;
 import com.meotto.api.domain.stamp.domain.model.enums.SenderType;
+import com.meotto.api.domain.stamp.domain.repository.StampKeywordRepository;
 import com.meotto.api.domain.stamp.domain.repository.StampRepository;
 import com.meotto.api.global.common.response.PageResponse;
+import com.meotto.api.global.exception.BusinessException;
 import com.meotto.api.global.security.context.SecurityUtil;
 
 import lombok.RequiredArgsConstructor;
@@ -29,6 +34,7 @@ import lombok.RequiredArgsConstructor;
 public class BoardService {
 
 	private final StampRepository stampRepository;
+	private final StampKeywordRepository stampKeywordRepository;
 	private final MemberRepository memberRepository;
 
 	@Transactional(readOnly = true)
@@ -49,6 +55,24 @@ public class BoardService {
 			.toList();
 
 		return new PageResponse<>(items, stampPage.getTotalElements(), page, size);
+	}
+
+	@Transactional(readOnly = true)
+	public BoardStampDetail getStampDetail(Long stampId) {
+		Long receiverId = SecurityUtil.getCurrentUserId();
+
+		StampEntity stamp = stampRepository.findByIdAndReceiverIdAndDeletedAtIsNull(stampId, receiverId)
+			.orElseThrow(() -> new BusinessException(BoardErrorCode.STAMP_NOT_FOUND));
+
+		Map<Long, MemberEntity> memberById = findSenderMembers(List.of(stamp));
+		List<String> keywords = stampKeywordRepository.findAllByStampIdAndDeletedAtIsNull(stampId)
+			.stream()
+			.map(StampKeywordEntity::getKeyword)
+			.toList();
+
+		return new BoardStampDetail(
+			stamp.getId(), resolveDisplayName(stamp, memberById), keywords, stamp.getMessage(),
+			stamp.getCreatedAt());
 	}
 
 	private Map<Long, MemberEntity> findSenderMembers(List<StampEntity> stamps) {
