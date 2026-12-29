@@ -2,12 +2,15 @@ import { http, HttpResponse } from "msw";
 
 import { HOME_ENDPOINTS } from "@/components/features/home/constants/url";
 import {
+  type HomeGuestResponse,
   type HomeStatusResponse,
   type NewLetter,
   readNewLettersRequestSchema,
 } from "@/components/features/home/schemas/home";
+import { SHARE_LINK_ERROR_NAMES } from "@/components/features/share-link/constants/errorNames";
 
 import { apiUrl } from "../apiUrl";
+import { SHARE_LINK_MOCK_TOKENS } from "./shareLink";
 
 export type HomeMockScenario = "newLetter" | "box" | "many" | "empty";
 
@@ -119,6 +122,27 @@ const buildStatus = (current: HomeMockScenario): HomeStatusResponse => {
   return { newLetterCount: 0, month, stampCount: shelves.length, shelves };
 };
 
+const GUEST_SHELF_NAMES = [
+  null,
+  null,
+  "Minjun",
+  "Minjun",
+  "Minjun",
+  "Minjun",
+  null,
+  "Minjun",
+] as const;
+
+const buildGuestHome = (): HomeGuestResponse => ({
+  receiverNickname: "Jimini",
+  month: 10,
+  stampCount: GUEST_SHELF_NAMES.length,
+  shelves: GUEST_SHELF_NAMES.map((name, index) => shelfItem(index + 1, name)),
+});
+
+const guestError = (name: string, message: string, status: number) =>
+  HttpResponse.json({ name, message }, { status });
+
 export const homeHandlers = [
   http.get(apiUrl(HOME_ENDPOINTS.status), () =>
     HttpResponse.json(buildStatus(scenario)),
@@ -139,5 +163,24 @@ export const homeHandlers = [
     }
     parsed.data.ids.forEach((id) => unreadIds.delete(id));
     return new HttpResponse(null, { status: 204 });
+  }),
+
+  http.get(apiUrl(HOME_ENDPOINTS.guestPath), ({ request }) => {
+    const token = new URL(request.url).searchParams.get("token");
+    if (token === SHARE_LINK_MOCK_TOKENS.valid) {
+      return HttpResponse.json(buildGuestHome());
+    }
+    if (token === SHARE_LINK_MOCK_TOKENS.withdrawn) {
+      return guestError(
+        SHARE_LINK_ERROR_NAMES.invalid,
+        "탈퇴한 회원의 링크입니다.",
+        410,
+      );
+    }
+    return guestError(
+      SHARE_LINK_ERROR_NAMES.notFound,
+      "존재하지 않는 링크입니다.",
+      404,
+    );
   }),
 ];
