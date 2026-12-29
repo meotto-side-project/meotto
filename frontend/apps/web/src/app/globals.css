@@ -52,6 +52,21 @@
   --tracking-tight: -0.01em;
 
   --shadow-modal: 0 0 17.5px rgb(0 0 0 / 0.2);
+
+  --animate-search-dot: search-dot 1.2s ease-in-out infinite;
+
+  @keyframes search-dot {
+    0%,
+    60%,
+    100% {
+      transform: scale(1);
+      background-color: var(--color-gray-200);
+    }
+    30% {
+      transform: scale(1.75);
+      background-color: var(--color-black);
+    }
+  }
 }
 
 @layer base {
