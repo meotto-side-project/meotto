@@ -88,6 +88,7 @@ F-20 바텀시트의 친구 0명 빈 상태 문구는 `friends.md` Plan이 이�
 - 회원과 비회원은 공용 작성 화면 `StampComposeScreen`을 같이 쓴다. 회원 래퍼(`MessageComposeScreen`)는 `receiverId`를 보내고, 비회원 래퍼(`GuestMessageComposeScreen`)는 `shareLinkToken`을 보낸다.
 - 비회원은 전송에 성공하면 비회원 홈 `/send/{token}/done`(MEO-148, home Plan과 같은 경로)으로 이동한다. 전달 완료 화면(T-F23-01)이 생기면 그 사이에 넣는다.
 - 전송 응답이 `SHARE_LINK_NOT_FOUND`나 `SHARE_LINK_INVALID`이면 "링크가 만료되었어요." 토스트를 보여 준다.
+- 비회원 래퍼는 `backFallbackPath`를 넘기지 않는다. 홈은 로그인 경로이고 `/s/{token}`은 이 화면으로 다시 오기 때문이다. `StampComposeScreen`은 `backFallbackPath`가 없고 이력도 없으면 `<`를 숨기고, 도장을 찍은 뒤(도장 취소)에는 보여 준다. 이력은 `useSyncExternalStore`로 하이드레이션 뒤에 읽는다.
 - 이 화면은 비회원 전용이라 로그인 여부를 확인하지 않고 항상 `shareLinkToken`으로 보낸다. 로그인한 회원이 열어도 서버는 GUEST로 저장한다. (2026-12-23 확정)
 
 ## API 계약
