@@ -2,7 +2,8 @@ import { type NextRequest, NextResponse } from "next/server";
 
 import { resolveShareLink } from "@/components/features/share-link/utils/resolveShareLink";
 
-const SHARE_LINK_PATH = /^\/s\/([^/]+)\/?$/;
+// 공유 링크 진입(/s/{token})과 그 뒤 비회원 토마토 보내기 화면(/send-stamp/guest/{token}) 모두 같은 토큰을 확인한다.
+const SHARE_LINK_PATH = /^\/(?:s|send-stamp\/guest)\/([^/]+)\/?$/;
 
 function decodeToken(encoded: string): string | null {
   try {
@@ -39,5 +40,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: "/s/:token",
+  matcher: ["/s/:token", "/send-stamp/guest/:token"],
 };

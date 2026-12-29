@@ -11,6 +11,35 @@ import { proxy } from "./proxy";
 const run = (token: string) =>
   proxy(new NextRequest(`http://localhost/s/${token}`));
 
+const runGuestSend = (token: string) =>
+  proxy(new NextRequest(`http://localhost/send-stamp/guest/${token}`));
+
+// 페이지는 스트리밍이라 notFound()로는 404 상태를 못 준다. 비회원 보내기 화면도 여기서 막아야 한다.
+test("비회원 보내기 화면의 유효한 토큰은 그대로 통과시킨다", async () => {
+  const response = await runGuestSend(SHARE_LINK_MOCK_TOKENS.valid);
+
+  expect(response.status).toBe(200);
+  expect(response.headers.get("x-middleware-next")).toBe("1");
+});
+
+test("비회원 보내기 화면의 존재하지 않는 토큰은 404로 응답한다", async () => {
+  expect((await runGuestSend("unknown")).status).toBe(404);
+});
+
+test("비회원 보내기 화면의 탈퇴한 회원 토큰은 404로 응답한다", async () => {
+  expect((await runGuestSend(SHARE_LINK_MOCK_TOKENS.withdrawn)).status).toBe(
+    404,
+  );
+});
+
+test("다른 경로는 토큰을 확인하지 않고 통과시킨다", async () => {
+  const response = await proxy(
+    new NextRequest("http://localhost/send-stamp/message"),
+  );
+
+  expect(response.headers.get("x-middleware-next")).toBe("1");
+});
+
 test("유효한 토큰은 그대로 통과시킨다", async () => {
   const response = await run(SHARE_LINK_MOCK_TOKENS.valid);
 
