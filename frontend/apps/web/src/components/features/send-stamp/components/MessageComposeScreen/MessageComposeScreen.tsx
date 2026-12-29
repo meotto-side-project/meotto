@@ -24,6 +24,7 @@ import { SEND_STAMP_ROUTES } from "../../constants/routes";
 import { useScreenShake } from "../../hooks/useScreenShake";
 import { useSendStampMutation } from "../../queries/useSendStampMutation";
 import type { SendStampResponse } from "../../schemas/stamp";
+import { saveSentStamp } from "../../utils/sentStampStorage";
 import KeywordPicker from "../KeywordPicker/KeywordPicker";
 import LongPressStampButton from "../LongPressStampButton/LongPressStampButton";
 import MessageTextarea from "../MessageTextarea/MessageTextarea";
@@ -96,7 +97,15 @@ const MessageComposeScreen = ({
         message: message.trim() === "" ? undefined : message,
       },
       {
-        onSuccess: (response) => onSent?.(response),
+        onSuccess: (response, request) => {
+          saveSentStamp({
+            ...response,
+            ...request,
+            receiverNickname: friend.nickname,
+          });
+          onSent?.(response);
+          router.replace(SEND_STAMP_ROUTES.complete(response.id));
+        },
         onError: () => showToast(SEND_STAMP_MESSAGES.sendFailed),
       },
     );

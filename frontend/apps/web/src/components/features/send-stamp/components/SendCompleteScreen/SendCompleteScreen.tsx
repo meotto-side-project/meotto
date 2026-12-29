@@ -1,0 +1,106 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { type ComponentProps, useEffect, useRef, useState } from "react";
+
+import Button from "@/components/ui/Button/Button";
+import LetterCard from "@/components/ui/LetterCard/LetterCard";
+import cn from "@/lib/helpers/cn";
+
+import { SEND_STAMP_MESSAGES } from "../../constants/messages";
+import { useSentStamp } from "../../hooks/useSentStamp";
+import type { SentStamp } from "../../schemas/sentStamp";
+import { clearSentStamp } from "../../utils/sentStampStorage";
+
+interface SendCompleteScreenProps extends Omit<
+  ComponentProps<"main">,
+  "children"
+> {
+  stampId: string;
+  homePath: string;
+}
+
+const parseStampId = (value: string) =>
+  /^[1-9]\d*$/.test(value) ? Number(value) : null;
+
+const SendCompleteScreen = ({
+  stampId,
+  homePath,
+  className,
+  ...props
+}: SendCompleteScreenProps) => {
+  const router = useRouter();
+  const stored = useSentStamp(parseStampId(stampId));
+  // 확인이나 뒤로가기로 저장값을 지운 뒤 다시 그려져도, 이동이 끝날 때까지 처음 읽은 카드를 유지한다.
+  const [stamp, setStamp] = useState<SentStamp | null | undefined>(undefined);
+  if (stamp === undefined && stored !== undefined) {
+    setStamp(stored);
+  }
+  const historyPushedRef = useRef(false);
+
+  useEffect(() => {
+    if (stamp === null) {
+      router.replace(homePath);
+    }
+  }, [stamp, homePath, router]);
+
+  // 브라우저와 안드로이드 웹뷰의 뒤로가기가 작성 화면으로 돌아가지 않도록 같은 주소를 한 번 더 쌓고,
+  // 뒤로가기로 그 항목이 빠지면(popstate) 홈으로 보낸다. 개발 모드 이중 실행에도 한 번만 쌓는다.
+  useEffect(() => {
+    if (!stamp) {
+      return;
+    }
+    if (!historyPushedRef.current) {
+      window.history.pushState(null, "", window.location.href);
+      historyPushedRef.current = true;
+    }
+    const handlePopState = () => {
+      clearSentStamp(stamp.id);
+      router.replace(homePath);
+    };
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, [stamp, homePath, router]);
+
+  const handleConfirm = () => {
+    if (stamp) {
+      clearSentStamp(stamp.id);
+    }
+    router.replace(homePath);
+  };
+
+  return (
+    <main
+      className={cn(
+        "flex min-h-dvh flex-col bg-linear-to-b from-sky to-white/0 pt-[max(env(safe-area-inset-top),1rem)] pb-[max(env(safe-area-inset-bottom),2rem)]",
+        className,
+      )}
+      {...props}
+    >
+      {stamp && (
+        <>
+          <h1 className="mt-16 text-center text-h2 font-medium text-gray-700">
+            {SEND_STAMP_MESSAGES.completeTitle}
+          </h1>
+          <div className="mt-12.5 px-6.75">
+            <LetterCard
+              className="mx-auto max-w-81.25"
+              createdAt={stamp.createdAt}
+              label={SEND_STAMP_MESSAGES.to}
+              name={stamp.receiverNickname}
+              keywords={stamp.keywords}
+              message={stamp.message}
+            />
+          </div>
+          <div className="mt-auto px-6.75 pt-6">
+            <Button size="l" onClick={handleConfirm}>
+              {SEND_STAMP_MESSAGES.confirm}
+            </Button>
+          </div>
+        </>
+      )}
+    </main>
+  );
+};
+
+export default SendCompleteScreen;
