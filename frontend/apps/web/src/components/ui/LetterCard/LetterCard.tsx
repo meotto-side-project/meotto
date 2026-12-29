@@ -12,9 +12,10 @@ interface LetterCardProps extends Omit<ComponentProps<"article">, "children"> {
   onNameClick?: () => void;
 }
 
-// 편지지처럼 메시지가 짧거나 없어도 줄 6개를 깔아 둔다(Figma 줄 간격 36px).
+// 편지지처럼 메시지가 짧거나 없어도 카드의 남은 높이를 줄로 채운다(Figma 줄 간격 36px, 칩 한 줄이면 6줄).
+// 고정 최소 높이를 두면 칩이 여러 줄일 때 카드 밖으로 밀려 잘리므로 남은 공간만 차지한다.
 const LETTER_LINES =
-  "w-full bg-[repeating-linear-gradient(to_bottom,transparent_0,transparent_calc(var(--letter-line)_-_1px),var(--color-gray-200)_calc(var(--letter-line)_-_1px),var(--color-gray-200)_var(--letter-line))] bg-local [--letter-line:2.25rem] min-h-[calc(var(--letter-line)*6)]";
+  "min-h-0 w-full flex-1 bg-[repeating-linear-gradient(to_bottom,transparent_0,transparent_calc(var(--letter-line)_-_1px),var(--color-gray-200)_calc(var(--letter-line)_-_1px),var(--color-gray-200)_var(--letter-line))] bg-local [--letter-line:2.25rem]";
 
 // createdAt은 오프셋 없는 LocalDateTime이라 날짜 부분만 잘라 시간대 변환을 피한다.
 const formatDate = (createdAt: string) =>
@@ -42,7 +43,7 @@ const LetterCard = ({
     <article
       className={cn(
         // 오른쪽 아래 모서리는 접힌 종이처럼 잘라 내고(Figma 75x40) 그 자리에 접힌 면을 얹는다.
-        "relative flex h-120.25 w-full flex-col items-center gap-7.5 rounded-sm bg-white px-7.75 pt-11 [clip-path:polygon(0_0,100%_0,100%_calc(100%_-_2.5rem),calc(100%_-_4.75rem)_100%,0_100%)]",
+        "relative flex h-120.25 w-full flex-col items-center gap-7.5 rounded-sm bg-white px-7.75 pt-11 pb-12 [clip-path:polygon(0_0,100%_0,100%_calc(100%_-_2.5rem),calc(100%_-_4.75rem)_100%,0_100%)]",
         className,
       )}
       {...props}
@@ -79,7 +80,7 @@ const LetterCard = ({
           tabIndex={0}
           className={cn(
             LETTER_LINES,
-            "max-h-57.75 overflow-y-auto text-body-s leading-(--letter-line) whitespace-pre-wrap text-gray-800",
+            "overflow-y-auto text-body-s leading-(--letter-line) whitespace-pre-wrap text-gray-800",
           )}
         >
           {message}
