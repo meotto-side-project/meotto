@@ -4,7 +4,7 @@
 - F-ID: F-30 ~ F-35
 - 상태: approved (2026-12-29 팀원 승인, PR #232)
 - 선행 Plan: `mypage-settings`(F-40~F-45, 진입점) 소프트 / `friends`(F-50~F-54, friendship) 하드 / `send-stamp`(F-20~F-24, Stamp 생성) 하드(approved, 구현됨) / `home`(F-13, 읽음 처리) 하드(approved, 구현됨) / `notifications`(F-64, 알림 배너) 소프트(범위 축소로 회피)
-- Linear 상위 이슈: (미연동)
+- Linear 상위 이슈: FE MEO-154, BE MEO-155
 
 ## 선행 Plan과 가정
 
@@ -93,20 +93,20 @@
 
 | ID | 제목 | 영역 | F-ID / AC | 수정 경로 | 선행 | 검증 방법 | Linear |
 |---|---|---|---|---|---|---|---|
-| T-F30-00 | 웹 공통 준비: board 쿼리 키·엔드포인트 상수, Zod 스키마, 칭찬판 메인 화면 틀 | FE-web | F-30~F-35 | frontend/apps/web/src/components/features/board/** | 계약 C-1 확정 | cd frontend && pnpm lint && pnpm check-types | |
-| T-F30-01 | 칭찬판 상자 목록 조회 API(C-1), 페이지네이션 Repository 메서드 추가 | BE | F-30 | backend/src/main/java/com/meotto/api/domain/board/**, backend/src/main/java/com/meotto/api/domain/stamp/domain/repository/StampRepository.java(조회 메서드 추가) | - | cd backend && ./gradlew spotlessCheck checkstyleMain test | |
-| T-F30-02 | 칭찬판 메인 화면(상자 격자, 읍음 색상, 알림배너 빈 슬롯, 가로 스와이프 판 전환) | FE-web | F-30 AC | frontend/apps/web/src/components/features/board/** | T-F30-00, 계약 C-1 확정 | cd frontend && pnpm lint && pnpm check-types && pnpm test. 수동 확인: 스와이프(MSW 목) | |
-| T-F31-01 | 배지 목록 API(C-5)와 출석 체크인 API(C-6) (스키마 승인 필요: `attendance` 테이블) | BE | F-31 | backend/src/main/java/com/meotto/api/domain/board/**, backend/src/main/java/com/meotto/api/domain/attendance/** | 데이터 모델 승인 | cd backend && ./gradlew spotlessCheck checkstyleMain test | |
-| T-F31-02 | 배지 컬렉션 화면(메인 6개 그리드, 전체보기 3열, 잠금 타일, 상세 모달) | FE-web | F-31 | frontend/apps/web/src/components/features/board/** | T-F30-00, 계약 C-5 확정 | cd frontend && pnpm lint && pnpm check-types. 수동 확인: MSW 목 | |
-| T-F31-03 | 앱 부트스트랩 시 출석 체크인 1회 호출 | FE-web | F-31 | frontend/apps/web/src/app/layout.tsx, frontend/apps/web/src/components/features/board/** | T-F30-00, 계약 C-6 확정 | cd frontend && pnpm lint && pnpm check-types && pnpm test | |
-| T-F32-01 | 많이 받은 칭찬 API(C-3), `StampKeywordEntity` 조인 집계 쿼리 추가 | BE | F-32 | backend/src/main/java/com/meotto/api/domain/board/** | - | cd backend && ./gradlew spotlessCheck checkstyleMain test | |
-| T-F32-02 | 많이 받은 칭찬 리스트 화면 | FE-web | F-32 | frontend/apps/web/src/components/features/board/** | T-F30-00, 계약 C-3 확정 | cd frontend && pnpm lint && pnpm check-types. 수동 확인: MSW 목 | |
-| T-F33-01 | 친구별 주고받은 토마토 API(C-4), 양방향 집계 Repository 메서드 추가 | BE | F-33 | backend/src/main/java/com/meotto/api/domain/board/** | friends `FriendshipRepository`(구현됨) | cd backend && ./gradlew spotlessCheck checkstyleMain test | |
-| T-F33-02 | 주고받은 토마토 리스트 화면(메인 화면 내 전체 친구 목록, 전체보기 화면·상위 N 제한 없이 스크롤로 전부 노출) | FE-web | F-33 | frontend/apps/web/src/components/features/board/** | T-F30-00, 계약 C-4 확정 | cd frontend && pnpm lint && pnpm check-types. 수동 확인: MSW 목(친구 다수일 때 스크롤) | |
-| T-F34-01 | 도장 상세 조회 API(C-2), 비회원·탈퇴 발신자 `senderNickname: null` 처리(배치 조회 미스로 자동 처리) | BE | F-34 | backend/src/main/java/com/meotto/api/domain/board/** | - | cd backend && ./gradlew spotlessCheck checkstyleMain test | |
-| T-F34-02 | 도장 상세 카드(강조/흐림, 격자 아래 펼치기, 키워드 0개·메시지 없음 시 해당 영역 숨김) | FE-web | F-34 AC | frontend/apps/web/src/components/features/board/** | T-F30-00, T-F30-02, 계약 C-2 확정 | cd frontend && pnpm lint && pnpm check-types && pnpm test(빈 키워드·빈 메시지 각각 렌더링). 수동 확인: MSW 목 | |
-| T-F35-01 | 배지 공유 바텀시트(카카오톡/네이버/저장하기/더보기) | FE-web | F-35 | frontend/apps/web/src/components/features/board/** | T-F31-02 | cd frontend && pnpm lint && pnpm check-types. 수동 확인: 네이티브 공유는 실기기(모바일 테스트 도구 미설치, MEO-58) | |
-| T-F30-99 | 실서버 연동 확인 | FE-web | F-30~F-35 | - | T-F30-01, T-F31-01, T-F32-01, T-F33-01, T-F34-01 | 수동 확인: `NEXT_PUBLIC_API_MOCKING` 끄고 상자·배지·많이받은칭찬·주고받은토마토·상세 흐름. 목으로만 본 AC는 "실서버 연동 미검증" | |
+| T-F30-00 | 웹 공통 준비: board 쿼리 키·엔드포인트 상수, Zod 스키마, 칭찬판 메인 화면 틀 | FE-web | F-30~F-35 | frontend/apps/web/src/components/features/board/** | 계약 C-1 확정 | cd frontend && pnpm lint && pnpm check-types | MEO-156 |
+| T-F30-01 | 칭찬판 상자 목록 조회 API(C-1), 페이지네이션 Repository 메서드 추가 | BE | F-30 | backend/src/main/java/com/meotto/api/domain/board/**, backend/src/main/java/com/meotto/api/domain/stamp/domain/repository/StampRepository.java(조회 메서드 추가) | - | cd backend && ./gradlew spotlessCheck checkstyleMain test | MEO-157 |
+| T-F30-02 | 칭찬판 메인 화면(상자 격자, 읍음 색상, 알림배너 빈 슬롯, 가로 스와이프 판 전환) | FE-web | F-30 AC | frontend/apps/web/src/components/features/board/** | T-F30-00, 계약 C-1 확정 | cd frontend && pnpm lint && pnpm check-types && pnpm test. 수동 확인: 스와이프(MSW 목) | MEO-162 |
+| T-F31-01 | 배지 목록 API(C-5)와 출석 체크인 API(C-6) (스키마 승인 필요: `attendance` 테이블) | BE | F-31 | backend/src/main/java/com/meotto/api/domain/board/**, backend/src/main/java/com/meotto/api/domain/attendance/** | 데이터 모델 승인 | cd backend && ./gradlew spotlessCheck checkstyleMain test | MEO-158 |
+| T-F31-02 | 배지 컬렉션 화면(메인 6개 그리드, 전체보기 3열, 잠금 타일, 상세 모달) | FE-web | F-31 | frontend/apps/web/src/components/features/board/** | T-F30-00, 계약 C-5 확정 | cd frontend && pnpm lint && pnpm check-types. 수동 확인: MSW 목 | MEO-163 |
+| T-F31-03 | 앱 부트스트랩 시 출석 체크인 1회 호출 | FE-web | F-31 | frontend/apps/web/src/app/layout.tsx, frontend/apps/web/src/components/features/board/** | T-F30-00, 계약 C-6 확정 | cd frontend && pnpm lint && pnpm check-types && pnpm test | MEO-164 |
+| T-F32-01 | 많이 받은 칭찬 API(C-3), `StampKeywordEntity` 조인 집계 쿼리 추가 | BE | F-32 | backend/src/main/java/com/meotto/api/domain/board/** | - | cd backend && ./gradlew spotlessCheck checkstyleMain test | MEO-159 |
+| T-F32-02 | 많이 받은 칭찬 리스트 화면 | FE-web | F-32 | frontend/apps/web/src/components/features/board/** | T-F30-00, 계약 C-3 확정 | cd frontend && pnpm lint && pnpm check-types. 수동 확인: MSW 목 | MEO-165 |
+| T-F33-01 | 친구별 주고받은 토마토 API(C-4), 양방향 집계 Repository 메서드 추가 | BE | F-33 | backend/src/main/java/com/meotto/api/domain/board/** | friends `FriendshipRepository`(구현됨) | cd backend && ./gradlew spotlessCheck checkstyleMain test | MEO-160 |
+| T-F33-02 | 주고받은 토마토 리스트 화면(메인 화면 내 전체 친구 목록, 전체보기 화면·상위 N 제한 없이 스크롤로 전부 노출) | FE-web | F-33 | frontend/apps/web/src/components/features/board/** | T-F30-00, 계약 C-4 확정 | cd frontend && pnpm lint && pnpm check-types. 수동 확인: MSW 목(친구 다수일 때 스크롤) | MEO-166 |
+| T-F34-01 | 도장 상세 조회 API(C-2), 비회원·탈퇴 발신자 `senderNickname: null` 처리(배치 조회 미스로 자동 처리) | BE | F-34 | backend/src/main/java/com/meotto/api/domain/board/** | - | cd backend && ./gradlew spotlessCheck checkstyleMain test | MEO-161 |
+| T-F34-02 | 도장 상세 카드(강조/흐림, 격자 아래 펼치기, 키워드 0개·메시지 없음 시 해당 영역 숨김) | FE-web | F-34 AC | frontend/apps/web/src/components/features/board/** | T-F30-00, T-F30-02, 계약 C-2 확정 | cd frontend && pnpm lint && pnpm check-types && pnpm test(빈 키워드·빈 메시지 각각 렌더링). 수동 확인: MSW 목 | MEO-167 |
+| T-F35-01 | 배지 공유 바텀시트(카카오톡/네이버/저장하기/더보기) | FE-web | F-35 | frontend/apps/web/src/components/features/board/** | T-F31-02 | cd frontend && pnpm lint && pnpm check-types. 수동 확인: 네이티브 공유는 실기기(모바일 테스트 도구 미설치, MEO-58) | MEO-168 |
+| T-F30-99 | 실서버 연동 확인 | FE-web | F-30~F-35 | - | T-F30-01, T-F31-01, T-F32-01, T-F33-01, T-F34-01 | 수동 확인: `NEXT_PUBLIC_API_MOCKING` 끄고 상자·배지·많이받은칭찬·주고받은토마토·상세 흐름. 목으로만 본 AC는 "실서버 연동 미검증" | MEO-169 |
 
 AC 연결: "상자 속 전체 토마토 수 = 받은 도장 전체 개수" → T-F30-01, T-F30-02. "읍음 파란/읍 빨간" → T-F30-01, T-F30-02. "F-13 확인 시 파란→빨간 전환" → T-F30-01(`Stamp.readAt`을 그대로 조회), home의 `T-F13-01`(MEO-146, 구현됨)이 실제 갱신을 담당. "격자 15칸·다음판·가로스와이프" → T-F30-02. "도장 탭 시 강조·상세카드" → T-F34-01, T-F34-02. "배지 획득 조건 5지표" → T-F31-01, T-F31-02. "내 칭찬판에는 받은 도장만 노출" → T-F30-01, T-F34-01. "비회원 발신이면 From 이름표 없음"(탈퇴 회원 포함) → T-F34-01. "키워드 0개·메시지 없음 시 해당 영역 숨김" → T-F34-01(계약), T-F34-02(렌더링). 연결되지 않은 AC 없음.
 
