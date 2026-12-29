@@ -84,9 +84,9 @@ F-20 바텀시트의 친구 0명 빈 상태 문구는 `friends.md` Plan이 이�
 
 ### 비회원 진입 경로 (F-24)
 
-- `/s/{token}`(공유 링크, auth-onboarding)은 토큰을 확인한 뒤 `/send-stamp/guest/{token}`(`app/(public)/send-stamp/guest/[token]`)으로 보낸다. 이 페이지는 서버에서 `GET /api/share-links/{token}`으로 받는 사람 닉네임을 얻고, 실패하면 `notFound()`로 처리한다.
+- `/s/{token}`(공유 링크, auth-onboarding)은 토큰을 확인한 뒤 `/send-stamp/guest/{token}`(`app/(public)/send-stamp/guest/[token]`)으로 보낸다. 이 페이지는 서버에서 `GET /api/share-links/{token}`으로 받는 사람 닉네임을 얻는다. 스트리밍 페이지는 `notFound()`로 404 상태를 줄 수 없어서, 무효 토큰은 `/s/{token}`과 같이 `proxy.ts`가 렌더링 전에 404로 응답한다.
 - 회원과 비회원은 공용 작성 화면 `StampComposeScreen`을 같이 쓴다. 회원 래퍼(`MessageComposeScreen`)는 `receiverId`를 보내고, 비회원 래퍼(`GuestMessageComposeScreen`)는 `shareLinkToken`을 보낸다.
-- 비회원은 전송에 성공하면 `/guest-home/{token}`으로 이동한다. 비회원 홈(MEO-148)은 아직 없어서 경로만 정해 둔 상태다. 전달 완료 화면(T-F23-01)이 생기면 그 사이에 넣는다.
+- 비회원은 전송에 성공하면 비회원 홈 `/send/{token}/done`(MEO-148, home Plan과 같은 경로)으로 이동한다. 전달 완료 화면(T-F23-01)이 생기면 그 사이에 넣는다.
 - 전송 응답이 `SHARE_LINK_NOT_FOUND`나 `SHARE_LINK_INVALID`이면 "링크가 만료되었어요." 토스트를 보여 준다.
 - 이 화면은 비회원 전용이라 로그인 여부를 확인하지 않고 항상 `shareLinkToken`으로 보낸다. 로그인한 회원이 열어도 서버는 GUEST로 저장한다. (2026-12-23 확정)
 
