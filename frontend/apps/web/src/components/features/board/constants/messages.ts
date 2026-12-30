@@ -8,7 +8,6 @@ export const BOARD_MESSAGES = {
   slideLabel: (page: number, pageCount: number) => `${page}/${pageCount}판`,
   stampUnread: "읽지 않은 도장",
   stampRead: "읽은 도장",
-  stampEmpty: "빈 칸",
   loading: "칭찬판을 불러오고 있어요.",
   loadFailed: "칭찬판을 불러오지 못했어요.",
   retry: "다시 시도",

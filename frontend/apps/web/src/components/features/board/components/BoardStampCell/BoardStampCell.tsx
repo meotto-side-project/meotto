@@ -19,7 +19,7 @@ const STAMP_VIEWS = {
   },
   empty: {
     src: "/images/board/stamp-empty.svg",
-    label: BOARD_MESSAGES.stampEmpty,
+    label: null,
   },
 } as const;
 
@@ -34,7 +34,7 @@ const BoardStampCell = ({ stamp, ...props }: BoardStampCellProps) => {
   const view = getStampView(stamp);
 
   return (
-    <li {...props}>
+    <li aria-hidden={view.label === null ? true : undefined} {...props}>
       <Image
         src={view.src}
         width={58}
@@ -43,7 +43,7 @@ const BoardStampCell = ({ stamp, ...props }: BoardStampCellProps) => {
         aria-hidden="true"
         className="size-full object-contain"
       />
-      <span className="sr-only">{view.label}</span>
+      {view.label !== null && <span className="sr-only">{view.label}</span>}
     </li>
   );
 };

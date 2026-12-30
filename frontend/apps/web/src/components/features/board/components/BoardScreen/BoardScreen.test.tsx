@@ -47,8 +47,10 @@ it("도장이 없으면 20칸이 모두 빈 도장이고 알림 배너 빈 슬�
 
   await screen.findByText("0개");
   const grid = screen.getByRole("list", { name: "토마토 상자 1번째 판" });
-  expect(within(grid).getAllByRole("listitem")).toHaveLength(20);
-  expect(within(grid).getAllByText("빈 칸")).toHaveLength(20);
+  expect(within(grid).queryAllByRole("listitem")).toHaveLength(0);
+  expect(within(grid).getAllByRole("listitem", { hidden: true })).toHaveLength(
+    20,
+  );
   expect(screen.getByTestId("board-notice-slot")).toBeEmptyDOMElement();
 });
 
@@ -79,8 +81,12 @@ it("안 읽은 도장은 파랑, 읽은 도장은 빨강, 남은 칸은 빈 도�
   const grid = screen.getByRole("list", { name: "토마토 상자 1번째 판" });
   expect(within(grid).getAllByText("읽지 않은 도장")).toHaveLength(3);
   expect(within(grid).getAllByText("읽은 도장")).toHaveLength(5);
-  expect(within(grid).getAllByText("빈 칸")).toHaveLength(12);
+  expect(countEmptyCells(grid)).toBe(12);
 });
+
+const countEmptyCells = (grid: HTMLElement) =>
+  within(grid).getAllByRole("listitem", { hidden: true }).length -
+  within(grid).queryAllByRole("listitem").length;
 
 const scrollToPage = (page: number) => {
   const carousel = screen.getByRole("region", { name: "토마토 상자 판 목록" });
@@ -118,14 +124,14 @@ describe("20칸을 넘으면 다음 판으로 넘어간다 (F-30)", () => {
     renderScreen();
     await screen.findByText("47개");
     const lastSlide = screen.getByRole("group", { name: "3/3판" });
-    expect(within(lastSlide).getAllByText("빈 칸")).toHaveLength(20);
+    expect(countEmptyCells(lastSlide)).toBe(20);
 
     scrollToPage(2);
 
     expect(
       await within(lastSlide).findAllByText("읽지 않은 도장"),
     ).toHaveLength(7);
-    expect(within(lastSlide).getAllByText("빈 칸")).toHaveLength(13);
+    expect(countEmptyCells(lastSlide)).toBe(13);
   });
 
   it("첫 판은 읽은 도장 20개이고 둘째 판에서 읽음과 안 읽음이 섞인다", async () => {

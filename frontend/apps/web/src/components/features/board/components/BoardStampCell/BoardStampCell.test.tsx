@@ -38,7 +38,11 @@ it("읽은 도장은 빨간 도장이다 (F-30)", () => {
 it("도장이 없으면 빈 도장이다 (F-30)", () => {
   const { container } = renderCell({});
 
-  expect(screen.getByText("빈 칸")).toBeInTheDocument();
+  expect(screen.getByRole("listitem", { hidden: true })).toHaveAttribute(
+    "aria-hidden",
+    "true",
+  );
+  expect(screen.queryByText("빈 칸")).not.toBeInTheDocument();
   expect(container.querySelector("img")?.getAttribute("src")).toContain(
     "stamp-empty",
   );
