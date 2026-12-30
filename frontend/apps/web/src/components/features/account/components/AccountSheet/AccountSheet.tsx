@@ -42,7 +42,7 @@ const AccountSheet = ({
       <div
         aria-hidden="true"
         data-testid="account-sheet-backdrop"
-        className="absolute inset-0 bg-black/30"
+        className="absolute inset-0 bg-black/30 motion-safe:animate-fade-in"
         onClick={onClose}
       />
       <section
@@ -52,7 +52,7 @@ const AccountSheet = ({
         aria-labelledby={titleId}
         tabIndex={-1}
         className={cn(
-          "relative mx-auto flex max-h-full min-h-0 w-full max-w-94.5 flex-col gap-2.5 rounded-lg bg-white p-5 outline-none",
+          "relative mx-auto flex max-h-full min-h-0 w-full max-w-94.5 flex-col gap-2.5 rounded-lg bg-white p-5 outline-none motion-safe:animate-sheet-up",
           className,
         )}
         {...props}
