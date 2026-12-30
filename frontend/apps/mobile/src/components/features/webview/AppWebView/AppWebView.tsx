@@ -1,5 +1,5 @@
-import { useRef } from "react";
-import { Linking, Platform, StyleSheet } from "react-native";
+import { useEffect, useEffectEvent, useRef } from "react";
+import { AppState, Linking, Platform, StyleSheet } from "react-native";
 import { WebView } from "react-native-webview";
 import type {
   ShouldStartLoadRequest,
@@ -9,16 +9,21 @@ import type {
 
 import { BRIDGE_MESSAGE_TYPE } from "@/components/features/webview/constants/messages";
 import {
+  type NotificationPath,
+  type StartPath,
   WEB_PATH,
-  type WebPath,
 } from "@/components/features/webview/constants/paths";
+import { useNotificationOpen } from "@/components/features/webview/hooks/useNotificationOpen";
 import {
   parseIncomingBridgeMessage,
   serializeOutgoingBridgeMessage,
   type SocialProvider,
 } from "@/components/features/webview/schemas/bridge";
+import { shouldResendOnAppStateChange } from "@/components/features/webview/utils/appStateChange";
+import { buildNavigationScript } from "@/components/features/webview/utils/notificationNavigation";
 import { openIntentUrl } from "@/components/features/webview/utils/openIntentUrl";
 import { pickProfileImage } from "@/components/features/webview/utils/pickProfileImage";
+import { requestPushToken } from "@/components/features/webview/utils/requestPushToken";
 import { requestSocialToken } from "@/components/features/webview/utils/requestSocialToken";
 import { isIntentUrl } from "@/components/features/webview/utils/resolveIntentUrl";
 import {
@@ -35,7 +40,7 @@ import {
 
 type AppWebViewProps = {
   origin: string;
-  startPath: WebPath;
+  startPath: StartPath;
   loggedIn: boolean;
   onboardingSeen: boolean;
   onFirstLoadEnd: () => void;
@@ -58,6 +63,10 @@ export default function AppWebView({
   const firstLoadEndedRef = useRef(false);
   const pickingImageRef = useRef(false);
   const requestingSocialTokenRef = useRef(false);
+  const pushTokenSentRef = useRef(false);
+  const requestingPushTokenRef = useRef(false);
+  const pushTokenQueuedRef = useRef(false);
+  const navigatingRef = useRef(false);
 
   // originWhitelist는 접두사 비교라 "http://a.com.evil"도 통과하므로 origin을 정확히 다시 비교한다.
   // 목록 밖 주소(iOS의 kakaolink:// 등)는 이 함수까지 오지 않고 라이브러리가 바로 시스템에 넘긴다.
@@ -123,6 +132,76 @@ export default function AppWebView({
     }
   };
 
+  // 권한 창이 떠 있는 동안 들어온 요청은 다시 묻지 않는다. prompt가 false면 권한 창 없이 현재 상태로만 응답한다.
+  // 새 문서가 로드된 경우(queueIfBusy)는 진행 중인 결과가 이전 문서로 갔을 수 있어, 끝난 뒤 한 번 더 보낸다.
+  const sendPushTokenResult = async (
+    prompt: boolean,
+    queueIfBusy = false,
+  ): Promise<void> => {
+    if (requestingPushTokenRef.current) {
+      if (queueIfBusy) {
+        pushTokenQueuedRef.current = true;
+      }
+      return;
+    }
+    requestingPushTokenRef.current = true;
+    try {
+      const payload = await requestPushToken({ prompt });
+      webViewRef.current?.postMessage(
+        serializeOutgoingBridgeMessage({
+          type: BRIDGE_MESSAGE_TYPE.pushTokenResult,
+          payload,
+        }),
+      );
+    } finally {
+      requestingPushTokenRef.current = false;
+      if (pushTokenQueuedRef.current) {
+        pushTokenQueuedRef.current = false;
+        void sendPushTokenResult(false);
+      }
+    }
+  };
+
+  // 웹뷰 기반이라 포그라운드로 돌아와도 페이지가 다시 로드되지 않는다. 웹이 접속 시각을 갱신(C-1)하도록 다시 알린다.
+  const resendPushTokenResult = useEffectEvent(() => {
+    void sendPushTokenResult(false);
+  });
+
+  useEffect(() => {
+    let previous = AppState.currentState;
+    const subscription = AppState.addEventListener("change", (next) => {
+      const resend =
+        pushTokenSentRef.current &&
+        shouldResendOnAppStateChange(previous, next);
+      previous = next;
+      if (resend) {
+        resendPushTokenResult();
+      }
+    });
+    return () => {
+      subscription.remove();
+    };
+  }, []);
+
+  // 로그인 전 화면에서는 이동할 곳이 로그인 뒤 화면뿐이라 무시한다.
+  const handleNotificationOpen = (path: NotificationPath) => {
+    if (!loggedInRef.current) {
+      return;
+    }
+    const script = buildNavigationScript(origin, path);
+    if (!script) {
+      return;
+    }
+    // location.assign은 새 문서를 열어 이전에 보낸 메시지가 사라진다. 다음 로드에서 다시 보내도록 기록을 되돌리고,
+    // 그 전에 오는 포그라운드 복귀 재전송은 이전 문서로 가므로 pushTokenSentRef가 false인 동안 건너뛴다.
+    navigatingRef.current = true;
+    authStateSentRef.current = false;
+    pushTokenSentRef.current = false;
+    webViewRef.current?.injectJavaScript(script);
+  };
+
+  useNotificationOpen(handleNotificationOpen, startPath);
+
   const handleMessage = (event: WebViewMessageEvent) => {
     if (!isSameOrigin(event.nativeEvent.url, origin)) {
       return;
@@ -161,12 +240,18 @@ export default function AppWebView({
         payload: { loggedIn: loggedInRef.current },
       }),
     );
+    pushTokenSentRef.current = true;
+    // 알림 탭 이동으로 열린 문서는 이미 권한을 물어본 뒤라 다시 묻지 않는다.
+    const prompt = !navigatingRef.current;
+    navigatingRef.current = false;
+    void sendPushTokenResult(prompt, true);
   };
 
-  // 안드로이드는 로드가 실패해도 onError보다 onLoad를 먼저 불러 AUTH_STATE가 실패 페이지로 나간다.
+  // 안드로이드는 로드가 실패해도 onError보다 onLoad를 먼저 불러 AUTH_STATE와 PUSH_TOKEN_RESULT가 실패 페이지로 나간다.
   // 다음 성공 로드에서 다시 한 번 보내도록 전송 기록을 되돌린다.
   const handleError = () => {
     authStateSentRef.current = false;
+    pushTokenSentRef.current = false;
   };
 
   // 실패해도 onLoadEnd가 불리므로 스플래시는 그대로 한 번 숨겨진다.

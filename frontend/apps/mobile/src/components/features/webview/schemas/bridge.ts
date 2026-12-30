@@ -33,6 +33,11 @@ export type SocialTokenResultPayload =
       status: "cancelled" | "unavailable" | "error";
     };
 
+export type PushTokenResultPayload =
+  | { status: "granted"; token: string }
+  | { status: "denied" }
+  | { status: "unavailable" };
+
 export type OutgoingBridgeMessage =
   | {
       type: typeof BRIDGE_MESSAGE_TYPE.authState;
@@ -45,6 +50,10 @@ export type OutgoingBridgeMessage =
   | {
       type: typeof BRIDGE_MESSAGE_TYPE.socialTokenResult;
       payload: SocialTokenResultPayload;
+    }
+  | {
+      type: typeof BRIDGE_MESSAGE_TYPE.pushTokenResult;
+      payload: PushTokenResultPayload;
     };
 
 export function parseIncomingBridgeMessage(
