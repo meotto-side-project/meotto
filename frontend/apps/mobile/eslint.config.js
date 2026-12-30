@@ -38,5 +38,14 @@ module.exports = defineConfig([
       },
     },
   },
+  {
+    // Config plugins and react-native.config.js run in Node (CommonJS).
+    files: ["plugins/**/*.js", "*.config.js"],
+    languageOptions: {
+      globals: {
+        __dirname: "readonly",
+      },
+    },
+  },
   globalIgnores(["dist/**", ".expo/**", "node_modules/**"]),
 ]);
