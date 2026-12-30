@@ -10,6 +10,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { type ReactNode, Suspense, useEffect, useState } from "react";
 
 import { AUTH_ROUTES } from "@/components/features/auth/constants/routes";
+import PushTokenResultListener from "@/components/features/notification/components/PushTokenResultListener/PushTokenResultListener";
 import { isSessionEnded } from "@/lib/api/ApiError";
 import { createSessionEndHandler } from "@/lib/auth/createSessionEndHandler";
 import { SessionEndContext } from "@/lib/auth/sessionEndContext";
@@ -60,6 +61,7 @@ const Providers = ({ children }: { children: ReactNode }) => {
 
   return (
     <QueryClientProvider client={queryClient}>
+      <PushTokenResultListener />
       <SessionEndContext value={sessionEnd.endSession}>
         {children}
       </SessionEndContext>
