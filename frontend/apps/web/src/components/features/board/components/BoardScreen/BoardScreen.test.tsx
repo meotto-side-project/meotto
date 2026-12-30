@@ -246,3 +246,25 @@ it("조회 실패 시 안내 후 다시 시도로 불러온다", async () => {
 
   expect(await screen.findByText("4개")).toBeInTheDocument();
 });
+
+it("처음 들어오면 첫 판을 한 번만 요청한다", async () => {
+  const requestedPages: string[] = [];
+  server.use(
+    http.get(apiUrl(BOARD_ENDPOINTS.stampsPath), ({ request }) => {
+      requestedPages.push(new URL(request.url).searchParams.get("page") ?? "");
+      return HttpResponse.json({
+        content: [],
+        totalCount: 45,
+        page: 0,
+        size: 20,
+      });
+    }),
+  );
+  renderScreen();
+
+  await screen.findByText("45개");
+  await screen.findAllByRole("group");
+  await new Promise((resolve) => setTimeout(resolve, 50));
+
+  expect(requestedPages.filter((page) => page === "0")).toHaveLength(1);
+});
