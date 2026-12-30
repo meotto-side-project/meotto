@@ -150,15 +150,54 @@ describe("앱 안", () => {
     await expectBodies([{ fcmToken: null }, { fcmToken: "late-token" }]);
   });
 
-  it("3초 뒤 denied가 늦게 오면 다시 부르지 않는다", async () => {
-    renderInProviders(<FcmTokenRegistrar />);
-    await act(() => vi.advanceTimersByTimeAsync(PUSH_TOKEN_WAIT_MS));
-    await expectBodies([{ fcmToken: null }]);
+  it.each([{ status: "denied" }, { status: "unavailable" }])(
+    "첫 호출 뒤 앱이 $status 결과를 다시 보내면 null로 다시 부른다",
+    async (payload) => {
+      renderInProviders(<FcmTokenRegistrar />);
+      dispatchPushTokenResult(payload);
+      await expectBodies([{ fcmToken: null }]);
+      await flush();
 
-    dispatchPushTokenResult({ status: "denied" });
+      dispatchPushTokenResult(payload);
+
+      await expectBodies([{ fcmToken: null }, { fcmToken: null }]);
+    },
+  );
+
+  it("첫 호출 뒤 앱이 같은 토큰을 다시 보내면 그 토큰으로 다시 부른다", async () => {
+    renderInProviders(<FcmTokenRegistrar />);
+    dispatchPushTokenResult({ status: "granted", token: "same-token" });
+    await expectBodies([{ fcmToken: "same-token" }]);
     await flush();
 
-    expect(bodies).toEqual([{ fcmToken: null }]);
+    dispatchPushTokenResult({ status: "granted", token: "same-token" });
+
+    await expectBodies([
+      { fcmToken: "same-token" },
+      { fcmToken: "same-token" },
+    ]);
+  });
+
+  it("복귀 때 visible과 앱의 재전송이 겹치면 한 번만 부른다", async () => {
+    setPushTokenResult({ status: "granted", token: "same-token" });
+    renderInProviders(<FcmTokenRegistrar />);
+    await expectBodies([{ fcmToken: "same-token" }]);
+    await flush();
+    const pending = deferred();
+    captureRegistrations(async () => {
+      await pending.promise;
+      return new HttpResponse(null, { status: 204 });
+    });
+
+    changeVisibility("visible");
+    dispatchPushTokenResult({ status: "granted", token: "same-token" });
+    pending.resolve();
+    await flush();
+
+    expect(bodies).toEqual([
+      { fcmToken: "same-token" },
+      { fcmToken: "same-token" },
+    ]);
   });
 
   it("앞 요청이 진행 중일 때 늦게 온 granted는 끝난 뒤 보낸다", async () => {

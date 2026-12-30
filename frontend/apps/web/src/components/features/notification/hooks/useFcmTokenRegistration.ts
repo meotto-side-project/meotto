@@ -21,6 +21,7 @@ export const useFcmTokenRegistration = () => {
   useEffect(() => {
     let disposed = false;
     let inFlight = false;
+    let inFlightToken: string | null = null;
     let queuedToken: string | undefined;
     let initialSent = false;
     let waitTimer: ReturnType<typeof setTimeout> | undefined;
@@ -29,6 +30,7 @@ export const useFcmTokenRegistration = () => {
     const register = (fcmToken: string | null) => {
       if (inFlight) return;
       inFlight = true;
+      inFlightToken = fcmToken;
       mutateAsync({ fcmToken })
         .catch(() => undefined)
         .finally(() => {
@@ -40,13 +42,14 @@ export const useFcmTokenRegistration = () => {
         });
     };
 
-    // 늦게 온 토큰은 진행 중인 요청 때문에 건너뛰면 다시 받을 기회가 없어 끝난 뒤 보낸다.
-    const registerLateToken = (token: string) => {
-      if (inFlight) {
-        queuedToken = token;
-        return;
+    // 앱은 포그라운드로 돌아올 때도 결과를 다시 보낸다. Android 웹뷰는 visibilitychange가 확실하지 않아
+    // 토큰이 없는 결과에도 C-1을 부른다. 진행 중이면 아직 안 보낸 토큰만 남겨 뒀다가 끝난 뒤 보낸다.
+    const registerFromMessage = (fcmToken: string | null) => {
+      if (!inFlight) {
+        register(fcmToken);
+      } else if (fcmToken !== null && fcmToken !== inFlightToken) {
+        queuedToken = fcmToken;
       }
-      register(token);
     };
 
     const sendInitial = (result: PushTokenResultPayload | null) => {
@@ -60,8 +63,8 @@ export const useFcmTokenRegistration = () => {
       if (!result) return;
       if (!initialSent) {
         sendInitial(result);
-      } else if (result.status === "granted") {
-        registerLateToken(result.token);
+      } else {
+        registerFromMessage(toFcmToken(result));
       }
     });
 
