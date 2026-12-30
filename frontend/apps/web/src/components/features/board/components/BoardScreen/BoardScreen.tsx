@@ -5,10 +5,12 @@ import { type ComponentProps, type ReactNode } from "react";
 import Button from "@/components/ui/Button/Button";
 import TomatoSymbol from "@/components/ui/TomatoSymbol/TomatoSymbol";
 
-import { BOARD_PAGE_SIZE } from "../../constants/board";
 import { BOARD_MESSAGES } from "../../constants/messages";
 import { useBoardStampsQuery } from "../../queries/useBoardStampsQuery";
+import { getBoardPageCount } from "../../utils/boardPage";
 import BoardShell from "../BoardShell/BoardShell";
+import BoardStampCarousel from "../BoardStampCarousel/BoardStampCarousel";
+import BoardStampGrid from "../BoardStampGrid/BoardStampGrid";
 
 interface BoardScreenProps {
   notice?: ReactNode;
@@ -17,17 +19,6 @@ interface BoardScreenProps {
   onMenuClick: () => void;
   onTabSelect: ComponentProps<typeof BoardShell>["onTabSelect"];
 }
-
-const EmptyStampGrid = () => (
-  <ul
-    aria-label={BOARD_MESSAGES.boxLabel}
-    className="grid grid-cols-5 gap-2.5 rounded-sm bg-beige/60 p-4"
-  >
-    {Array.from({ length: BOARD_PAGE_SIZE }, (_, index) => (
-      <li key={index} className="aspect-square rounded-full bg-white/60" />
-    ))}
-  </ul>
-);
 
 const BoardScreen = ({
   notice,
@@ -75,6 +66,18 @@ const BoardScreen = ({
     );
   };
 
+  const renderStampGrid = () => {
+    if (stamps.isSuccess) {
+      return (
+        <BoardStampCarousel
+          pageCount={getBoardPageCount(stamps.data.totalCount)}
+        />
+      );
+    }
+
+    return <BoardStampGrid stamps={[]} label={BOARD_MESSAGES.boxLabel(1)} />;
+  };
+
   return (
     <BoardShell
       notice={notice}
@@ -91,7 +94,7 @@ const BoardScreen = ({
           className="pointer-events-none absolute right-2 -bottom-3 w-16"
         />
       </section>
-      <div className="mx-6.75 mt-4">{stampGrid ?? <EmptyStampGrid />}</div>
+      <div className="mx-6.75 mt-4">{stampGrid ?? renderStampGrid()}</div>
       {children}
     </BoardShell>
   );

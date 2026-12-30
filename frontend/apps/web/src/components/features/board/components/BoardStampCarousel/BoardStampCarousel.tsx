@@ -1,0 +1,105 @@
+"use client";
+
+import { type ComponentProps, type UIEvent, useState } from "react";
+
+import Button from "@/components/ui/Button/Button";
+import cn from "@/lib/helpers/cn";
+
+import { BOARD_PRELOAD_RANGE } from "../../constants/board";
+import { BOARD_MESSAGES } from "../../constants/messages";
+import { useBoardStampsQuery } from "../../queries/useBoardStampsQuery";
+import BoardStampGrid from "../BoardStampGrid/BoardStampGrid";
+
+interface BoardStampCarouselProps extends ComponentProps<"div"> {
+  pageCount: number;
+}
+
+interface BoardStampPaneProps {
+  page: number;
+}
+
+const BoardStampPane = ({ page }: BoardStampPaneProps) => {
+  const stamps = useBoardStampsQuery(page);
+
+  return (
+    <>
+      <BoardStampGrid
+        stamps={stamps.data?.content ?? []}
+        label={BOARD_MESSAGES.boxLabel(page + 1)}
+      />
+      {stamps.isPending && (
+        <p role="status" className="mt-2 text-body-s text-gray-500">
+          {BOARD_MESSAGES.loading}
+        </p>
+      )}
+      {stamps.isError && (
+        <div className="mt-2 flex flex-col items-start gap-3">
+          <p role="alert" className="text-body-s text-gray-500">
+            {BOARD_MESSAGES.loadFailed}
+          </p>
+          <Button
+            size="m"
+            variant="secondary"
+            disabled={stamps.isFetching}
+            onClick={() => void stamps.refetch()}
+          >
+            {BOARD_MESSAGES.retry}
+          </Button>
+        </div>
+      )}
+    </>
+  );
+};
+
+const BoardStampCarousel = ({
+  pageCount,
+  className,
+  ...props
+}: BoardStampCarouselProps) => {
+  const [currentPage, setCurrentPage] = useState(0);
+
+  const handleScroll = (event: UIEvent<HTMLDivElement>) => {
+    const { scrollLeft, clientWidth } = event.currentTarget;
+    if (clientWidth === 0) {
+      return;
+    }
+    const page = Math.round(scrollLeft / clientWidth);
+    setCurrentPage(Math.min(pageCount - 1, Math.max(0, page)));
+  };
+
+  return (
+    <div
+      role="region"
+      aria-roledescription="carousel"
+      aria-label={BOARD_MESSAGES.carouselLabel}
+      tabIndex={0}
+      onScroll={handleScroll}
+      className={cn(
+        "flex snap-x snap-mandatory overflow-x-auto rounded-sm [scrollbar-width:none] focus-visible:outline-2 focus-visible:outline-gray-800 [&::-webkit-scrollbar]:hidden",
+        className,
+      )}
+      {...props}
+    >
+      {Array.from({ length: pageCount }, (_, page) => (
+        <div
+          key={page}
+          role="group"
+          aria-roledescription="slide"
+          aria-label={BOARD_MESSAGES.slideLabel(page + 1, pageCount)}
+          className="w-full shrink-0 snap-center"
+        >
+          {Math.abs(page - currentPage) <= BOARD_PRELOAD_RANGE ? (
+            <BoardStampPane page={page} />
+          ) : (
+            <BoardStampGrid
+              stamps={[]}
+              label={BOARD_MESSAGES.boxLabel(page + 1)}
+            />
+          )}
+        </div>
+      ))}
+    </div>
+  );
+};
+
+export default BoardStampCarousel;
