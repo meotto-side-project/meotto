@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { type ComponentProps, useEffect, useRef, useState } from "react";
+import { type ComponentProps, useEffect, useState } from "react";
 
 import Button from "@/components/ui/Button/Button";
 import LetterCard from "@/components/ui/LetterCard/LetterCard";
@@ -23,6 +23,14 @@ interface SendCompleteScreenProps extends Omit<
 const parseStampId = (value: string) =>
   /^[1-9]\d*$/.test(value) ? Number(value) : null;
 
+// 뒤로가기를 막으려고 한 번 더 쌓은 history 항목에 붙이는 표시.
+const HISTORY_GUARD_KEY = "meottoSendCompleteGuard";
+
+const isOnHistoryGuard = () =>
+  (window.history.state as Record<string, unknown> | null)?.[
+    HISTORY_GUARD_KEY
+  ] === true;
+
 const SendCompleteScreen = ({
   stampId,
   homePath,
@@ -36,7 +44,6 @@ const SendCompleteScreen = ({
   if (stamp === undefined && stored !== undefined) {
     setStamp(stored);
   }
-  const historyPushedRef = useRef(false);
 
   useEffect(() => {
     if (stamp === null) {
@@ -44,8 +51,9 @@ const SendCompleteScreen = ({
     }
   }, [stamp, homePath, router]);
 
-  // 브라우저와 안드로이드 웹뷰의 뒤로가기가 작성 화면으로 돌아가지 않도록 같은 주소를 한 번 더 쌓고,
-  // 뒤로가기로 그 항목이 빠지면(popstate) 홈으로 보낸다. 개발 모드 이중 실행에도 한 번만 쌓는다.
+  // 브라우저와 안드로이드 웹뷰의 뒤로가기가 작성 화면으로 돌아가지 않도록 같은 주소를 표시와 함께
+  // 한 번 더 쌓고, 뒤로가기로 표시 없는 항목에 도착하면(popstate) 홈으로 보낸다.
+  // 이미 표시 항목 위에 있으면(개발 모드 이중 실행, 새로고침) 다시 쌓지 않는다.
   useEffect(() => {
     if (!stamp) {
       return;
@@ -56,11 +64,18 @@ const SendCompleteScreen = ({
       router.replace(homePath);
       return;
     }
-    if (!historyPushedRef.current) {
-      window.history.pushState(null, "", window.location.href);
-      historyPushedRef.current = true;
+    if (!isOnHistoryGuard()) {
+      window.history.pushState(
+        { [HISTORY_GUARD_KEY]: true },
+        "",
+        window.location.href,
+      );
     }
     const handlePopState = () => {
+      // 앞으로 가기로 표시 항목에 다시 온 경우는 그대로 둔다.
+      if (isOnHistoryGuard()) {
+        return;
+      }
       clearSentStamp(stamp.id);
       router.replace(homePath);
     };
@@ -68,7 +83,14 @@ const SendCompleteScreen = ({
     return () => window.removeEventListener("popstate", handlePopState);
   }, [stamp, homePath, router]);
 
+  // 표시 항목 위에서 바로 홈으로 replace하면 [완료, 홈]이 남아 홈의 첫 뒤로가기가 완료 화면을 거쳐
+  // 다시 홈으로 와서 아무 일 없는 것처럼 보인다. 뒤로가기와 같은 길(표시 항목을 빼고 popstate에서
+  // 완료 항목을 홈으로 replace)로 보내 완료 화면이 history에 남지 않게 한다.
   const handleConfirm = () => {
+    if (stamp && isOnHistoryGuard()) {
+      window.history.back();
+      return;
+    }
     if (stamp) {
       clearSentStamp(stamp.id);
     }
