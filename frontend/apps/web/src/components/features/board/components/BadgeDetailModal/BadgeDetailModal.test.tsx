@@ -1,0 +1,178 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { expect, it, vi } from "vitest";
+
+import { type BadgeItem, toBadgeItems } from "../../constants/badges";
+import BadgeDetailModal from "./BadgeDetailModal";
+
+const badges: BadgeItem[] = toBadgeItems([
+  { badgeType: "KETCHUP", acquired: true },
+  { badgeType: "PASTA", acquired: false },
+  { badgeType: "HAMBURGER", acquired: true },
+]);
+
+const renderModal = (
+  initialBadgeType: BadgeItem["badgeType"] = "KETCHUP",
+  handlers: { onClose?: () => void; onShare?: (type: string) => void } = {},
+) =>
+  render(
+    <BadgeDetailModal
+      badges={badges}
+      initialBadgeType={initialBadgeType}
+      onClose={handlers.onClose ?? vi.fn()}
+      onShare={handlers.onShare ?? vi.fn()}
+    />,
+  );
+
+it("제목으로 이름 붙은 모달 dialog를 보여준다", () => {
+  renderModal("HAMBURGER");
+
+  const dialog = screen.getByRole("dialog", { name: "햄버거 배지" });
+  expect(dialog).toHaveAttribute("aria-modal", "true");
+});
+
+it("획득한 배지는 획득 사유 문구와 활성 공유 버튼을 보여준다", () => {
+  renderModal("KETCHUP");
+
+  expect(screen.getByText("케찹 배지를 획득했어요")).toBeInTheDocument();
+  expect(
+    screen.getByRole("button", { name: "내 배지 공유하기" }),
+  ).toBeEnabled();
+});
+
+it("잠금 배지는 잠금 문구를 보여주고 공유 버튼이 비활성이다", () => {
+  renderModal("PASTA");
+
+  expect(
+    screen.getByRole("dialog", { name: "파스타 배지" }),
+  ).toBeInTheDocument();
+  expect(screen.getByText("아직 획득하지 못한 배지예요")).toBeInTheDocument();
+  expect(
+    screen.getByRole("button", { name: "내 배지 공유하기" }),
+  ).toBeDisabled();
+});
+
+it("배지 개수만큼 도트가 있고 현재 배지가 표시된다", () => {
+  renderModal("JUICE");
+
+  const dots = screen.getAllByRole("button", { name: /배지 보기$/ });
+  expect(dots).toHaveLength(6);
+  expect(
+    screen.getByRole("button", { name: "토마토주스 배지 보기" }),
+  ).toHaveAttribute("aria-current", "true");
+});
+
+it("도트를 누르면 해당 배지로 이동한다", async () => {
+  const user = userEvent.setup();
+  renderModal("KETCHUP");
+
+  await user.click(screen.getByRole("button", { name: "햄버거 배지 보기" }));
+
+  expect(
+    screen.getByRole("dialog", { name: "햄버거 배지" }),
+  ).toBeInTheDocument();
+  expect(screen.getByText("햄버거 배지를 획득했어요")).toBeInTheDocument();
+});
+
+it("좌우 방향키로 이전·다음 배지로 이동하고 양 끝에서 멈춘다", async () => {
+  const user = userEvent.setup();
+  renderModal("KETCHUP");
+
+  await user.keyboard("{ArrowLeft}");
+  expect(screen.getByRole("dialog", { name: "케찹 배지" })).toBeInTheDocument();
+
+  await user.keyboard("{ArrowRight}");
+  expect(
+    screen.getByRole("dialog", { name: "파스타 배지" }),
+  ).toBeInTheDocument();
+
+  await user.keyboard("{ArrowLeft}");
+  expect(screen.getByRole("dialog", { name: "케찹 배지" })).toBeInTheDocument();
+});
+
+it("마지막 배지에서 오른쪽 방향키를 눌러도 넘어가지 않는다", async () => {
+  const user = userEvent.setup();
+  renderModal("HAMBURGER");
+
+  await user.keyboard("{ArrowRight}");
+
+  expect(
+    screen.getByRole("dialog", { name: "햄버거 배지" }),
+  ).toBeInTheDocument();
+});
+
+it("왼쪽으로 스와이프하면 다음 배지, 오른쪽이면 이전 배지로 이동한다", () => {
+  renderModal("PASTA");
+  const dialog = screen.getByRole("dialog");
+
+  fireEvent.touchStart(dialog, { touches: [{ clientX: 200 }] });
+  fireEvent.touchEnd(dialog, { changedTouches: [{ clientX: 100 }] });
+  expect(
+    screen.getByRole("dialog", { name: "토마토주스 배지" }),
+  ).toBeInTheDocument();
+
+  fireEvent.touchStart(dialog, { touches: [{ clientX: 100 }] });
+  fireEvent.touchEnd(dialog, { changedTouches: [{ clientX: 200 }] });
+  expect(
+    screen.getByRole("dialog", { name: "파스타 배지" }),
+  ).toBeInTheDocument();
+});
+
+it("짧은 터치 이동은 배지를 바꾸지 않는다", () => {
+  renderModal("PASTA");
+  const dialog = screen.getByRole("dialog");
+
+  fireEvent.touchStart(dialog, { touches: [{ clientX: 100 }] });
+  fireEvent.touchEnd(dialog, { changedTouches: [{ clientX: 110 }] });
+
+  expect(
+    screen.getByRole("dialog", { name: "파스타 배지" }),
+  ).toBeInTheDocument();
+});
+
+it("X 버튼을 누르면 onClose가 호출된다", async () => {
+  const user = userEvent.setup();
+  const onClose = vi.fn();
+  renderModal("KETCHUP", { onClose });
+
+  await user.click(screen.getByRole("button", { name: "닫기" }));
+
+  expect(onClose).toHaveBeenCalledOnce();
+});
+
+it("Esc를 누르면 onClose가 호출된다", async () => {
+  const user = userEvent.setup();
+  const onClose = vi.fn();
+  renderModal("KETCHUP", { onClose });
+
+  await user.keyboard("{Escape}");
+
+  expect(onClose).toHaveBeenCalledOnce();
+});
+
+it("열리면 dialog로 포커스가 이동한다", () => {
+  renderModal("KETCHUP");
+
+  expect(screen.getByRole("dialog")).toHaveFocus();
+});
+
+it("공유 버튼을 누르면 현재 배지 타입으로 onShare가 호출된다", async () => {
+  const user = userEvent.setup();
+  const onShare = vi.fn();
+  renderModal("KETCHUP", { onShare });
+
+  await user.click(screen.getByRole("button", { name: "햄버거 배지 보기" }));
+  await user.click(screen.getByRole("button", { name: "내 배지 공유하기" }));
+
+  expect(onShare).toHaveBeenCalledExactlyOnceWith("HAMBURGER");
+});
+
+it("잠금 배지에서는 공유 버튼을 눌러도 onShare가 호출되지 않는다", async () => {
+  const user = userEvent.setup();
+  const onShare = vi.fn();
+  renderModal("PASTA", { onShare });
+
+  await user.click(screen.getByRole("button", { name: "내 배지 공유하기" }));
+
+  expect(onShare).not.toHaveBeenCalled();
+});

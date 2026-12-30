@@ -1,0 +1,177 @@
+"use client";
+
+import Image from "next/image";
+import {
+  type ComponentProps,
+  type KeyboardEvent,
+  type TouchEvent,
+  useId,
+  useRef,
+  useState,
+} from "react";
+
+import Button from "@/components/ui/Button/Button";
+import CloseIcon from "@/components/ui/Icon/CloseIcon";
+import IconButton from "@/components/ui/IconButton/IconButton";
+import cn from "@/lib/helpers/cn";
+import { useModalBehavior } from "@/lib/hooks/useModalBehavior";
+
+import { type BadgeItem, type BadgeType } from "../../constants/badges";
+import { BADGE_MESSAGES } from "../../constants/messages";
+import BadgeLockIcon from "../BadgeLockIcon/BadgeLockIcon";
+
+const SWIPE_THRESHOLD = 40;
+
+interface BadgeDetailModalProps extends Omit<
+  ComponentProps<"section">,
+  "children" | "onKeyDown"
+> {
+  badges: readonly BadgeItem[];
+  initialBadgeType: BadgeType;
+  onClose: () => void;
+  onShare: (badgeType: BadgeType) => void;
+}
+
+const BadgeDetailModal = ({
+  badges,
+  initialBadgeType,
+  onClose,
+  onShare,
+  className,
+  ...props
+}: BadgeDetailModalProps) => {
+  const titleId = useId();
+  const dialogRef = useRef<HTMLElement>(null);
+  const touchStartX = useRef<number | null>(null);
+  const [index, setIndex] = useState(() =>
+    Math.max(
+      0,
+      badges.findIndex((badge) => badge.badgeType === initialBadgeType),
+    ),
+  );
+
+  useModalBehavior(dialogRef, { onEscape: onClose });
+
+  const current = badges[index];
+  if (!current) return null;
+
+  const move = (delta: number) => {
+    setIndex((prev) => Math.min(badges.length - 1, Math.max(0, prev + delta)));
+  };
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    if (event.key === "ArrowLeft") move(-1);
+    if (event.key === "ArrowRight") move(1);
+  };
+
+  const handleTouchStart = (event: TouchEvent<HTMLElement>) => {
+    touchStartX.current = event.touches[0]?.clientX ?? null;
+  };
+
+  const handleTouchEnd = (event: TouchEvent<HTMLElement>) => {
+    const startX = touchStartX.current;
+    const endX = event.changedTouches[0]?.clientX;
+    touchStartX.current = null;
+    if (startX === null || endX === undefined) return;
+    const deltaX = endX - startX;
+    if (Math.abs(deltaX) < SWIPE_THRESHOLD) return;
+    move(deltaX < 0 ? 1 : -1);
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-6.25 px-6 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
+      <div
+        aria-hidden="true"
+        data-testid="badge-detail-backdrop"
+        className="absolute inset-0 bg-black/30"
+        onClick={onClose}
+      />
+      <section
+        {...props}
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+        onKeyDown={handleKeyDown}
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
+        className={cn(
+          "relative flex w-full max-w-88.5 flex-col items-center gap-2.5 rounded-md bg-white px-5 pt-2.5 pb-5 shadow-modal outline-none",
+          className,
+        )}
+      >
+        <h2
+          id={titleId}
+          aria-live="polite"
+          className="py-5 text-button-l font-semibold text-gray-700"
+        >
+          {BADGE_MESSAGES.badgeName(current.name)}
+        </h2>
+        <div className="flex w-full flex-col items-center gap-5">
+          <div className="flex w-full flex-col items-center gap-1.5">
+            <div
+              role="group"
+              aria-label={BADGE_MESSAGES.dotsLabel}
+              className="flex items-center justify-center"
+            >
+              {badges.map((badge, dotIndex) => (
+                <button
+                  key={badge.badgeType}
+                  type="button"
+                  aria-label={BADGE_MESSAGES.dotLabel(badge.name)}
+                  aria-current={dotIndex === index ? "true" : undefined}
+                  onClick={() => setIndex(dotIndex)}
+                  className="p-1.5"
+                >
+                  <span
+                    className={cn(
+                      "block size-2 rounded-full bg-black",
+                      dotIndex !== index && "opacity-20",
+                    )}
+                  />
+                </button>
+              ))}
+            </div>
+            <div className="flex aspect-square w-full items-center justify-center overflow-hidden rounded-md bg-gray-50">
+              {current.acquired ? (
+                <Image
+                  src={current.image}
+                  width={300}
+                  height={300}
+                  alt=""
+                  className="size-full"
+                />
+              ) : (
+                <BadgeLockIcon className="size-24 text-gray-200/70" />
+              )}
+            </div>
+            <p className="px-3 py-2.5 text-center text-body-m text-black">
+              {current.acquired
+                ? BADGE_MESSAGES.acquiredReason(current.name)
+                : BADGE_MESSAGES.lockedReason}
+            </p>
+          </div>
+          <Button
+            size="m"
+            disabled={!current.acquired}
+            className="h-13.75"
+            onClick={() => onShare(current.badgeType)}
+          >
+            {BADGE_MESSAGES.share}
+          </Button>
+        </div>
+      </section>
+      <IconButton
+        label={BADGE_MESSAGES.close}
+        variant="float"
+        className="relative"
+        onClick={onClose}
+      >
+        <CloseIcon />
+      </IconButton>
+    </div>
+  );
+};
+
+export default BadgeDetailModal;
