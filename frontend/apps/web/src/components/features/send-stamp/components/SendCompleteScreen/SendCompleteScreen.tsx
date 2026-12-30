@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { type ComponentProps, useEffect, useState } from "react";
+import { type ComponentProps, useEffect, useRef, useState } from "react";
 
 import Button from "@/components/ui/Button/Button";
 import LetterCard from "@/components/ui/LetterCard/LetterCard";
@@ -44,6 +44,8 @@ const SendCompleteScreen = ({
   if (stamp === undefined && stored !== undefined) {
     setStamp(stored);
   }
+  // 확인으로 시작한 뒤로 이동이 popstate로 끝나기 전에 다시 눌러 한 칸 더 뒤로 가지 않게 막는다.
+  const backPendingRef = useRef(false);
 
   useEffect(() => {
     if (stamp === null) {
@@ -72,6 +74,7 @@ const SendCompleteScreen = ({
       );
     }
     const handlePopState = () => {
+      backPendingRef.current = false;
       // 앞으로 가기로 표시 항목에 다시 온 경우는 그대로 둔다.
       if (isOnHistoryGuard()) {
         return;
@@ -87,7 +90,11 @@ const SendCompleteScreen = ({
   // 다시 홈으로 와서 아무 일 없는 것처럼 보인다. 뒤로가기와 같은 길(표시 항목을 빼고 popstate에서
   // 완료 항목을 홈으로 replace)로 보내 완료 화면이 history에 남지 않게 한다.
   const handleConfirm = () => {
+    if (backPendingRef.current) {
+      return;
+    }
     if (stamp && isOnHistoryGuard()) {
+      backPendingRef.current = true;
       window.history.back();
       return;
     }

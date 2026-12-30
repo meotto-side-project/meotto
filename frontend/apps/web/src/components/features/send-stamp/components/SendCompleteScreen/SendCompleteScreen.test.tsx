@@ -90,6 +90,22 @@ it("확인을 누르면 표시 항목을 빼고 저장값을 지운 뒤 homePath
   expect(window.sessionStorage.getItem(SENT_STAMP_STORAGE_KEY(12))).toBeNull();
 });
 
+it("뒤로 이동이 끝나기 전에 확인을 다시 눌러도 history.back은 한 번만 호출한다", async () => {
+  const user = userEvent.setup();
+  const back = vi.spyOn(window.history, "back").mockImplementation(() => {});
+  seed();
+  render(<SendCompleteScreen stampId="12" homePath={GUEST_HOME} />);
+
+  await user.click(screen.getByRole("button", { name: "확인" }));
+  await user.click(screen.getByRole("button", { name: "확인" }));
+
+  expect(back).toHaveBeenCalledTimes(1);
+  expect(replace).not.toHaveBeenCalled();
+  expect(
+    window.sessionStorage.getItem(SENT_STAMP_STORAGE_KEY(12)),
+  ).not.toBeNull();
+});
+
 it("표시 항목이 없을 때 확인을 누르면 바로 저장값을 지우고 homePath로 replace한다", async () => {
   const user = userEvent.setup();
   seed();
