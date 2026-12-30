@@ -65,11 +65,17 @@ test("친구를 검색해 추가하고 목록에서 칭찬판을 거쳐 토마�
   let friends: (typeof target)[] = [];
 
   await page.route("**/api/members/me", (route) => route.fulfill({ json: me }));
-  await page.route("**/api/friends/search?**", (route) =>
-    route.fulfill({
+  const searchQueries: string[] = [];
+  const addedFriendIds: number[] = [];
+
+  await page.route("**/api/friends/search?**", (route) => {
+    searchQueries.push(
+      new URL(route.request().url()).searchParams.get("query") ?? "",
+    );
+    return route.fulfill({
       json: [{ ...target, isFriend: friends.some((f) => f.id === target.id) }],
-    }),
-  );
+    });
+  });
   await page.route("**/api/friends/7", (route) =>
     route.fulfill({
       json: { ...target, isFriend: friends.some((f) => f.id === target.id) },
@@ -77,6 +83,8 @@ test("친구를 검색해 추가하고 목록에서 칭찬판을 거쳐 토마�
   );
   await page.route("**/api/friends", (route) => {
     if (route.request().method() === "POST") {
+      const body = route.request().postDataJSON() as { friendId: number };
+      addedFriendIds.push(body.friendId);
       friends = [target, ...friends];
       return route.fulfill({ status: 204 });
     }
@@ -90,8 +98,10 @@ test("친구를 검색해 추가하고 목록에서 칭찬판을 거쳐 토마�
   await expect(addButton).toBeVisible();
   await addButton.click();
   await expect(
-    page.getByRole("button", { name: "김단비 친구" }),
+    page.getByRole("button", { name: "김단비 친구", exact: true }),
   ).toBeDisabled();
+  expect(searchQueries).toContain("단비");
+  expect(addedFriendIds).toEqual([target.id]);
 
   await page.getByRole("button", { name: "취소" }).click();
   const list = page.getByRole("list", { name: "친구 목록" });
