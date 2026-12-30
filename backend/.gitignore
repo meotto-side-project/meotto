@@ -38,6 +38,7 @@ out/
 
 .env
 /src/main/resources/data.sql
+/secrets/
 
 ### Claude Code ###
 .claude/settings.local.json
