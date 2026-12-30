@@ -5,6 +5,7 @@ import { authHandlers } from "./handlers/auth";
 import { friendsHandlers } from "./handlers/friends";
 import { homeHandlers } from "./handlers/home";
 import { memberShareLinkHandlers } from "./handlers/memberShareLink";
+import { notificationHandlers } from "./handlers/notification";
 import { profileImageHandlers } from "./handlers/profileImage";
 import { shareLinkHandlers } from "./handlers/shareLink";
 import { stampHandlers } from "./handlers/stamp";
@@ -20,4 +21,5 @@ export const handlers: AnyHandler[] = [
   ...friendsHandlers,
   ...stampHandlers,
   ...homeHandlers,
+  ...notificationHandlers,
 ];
