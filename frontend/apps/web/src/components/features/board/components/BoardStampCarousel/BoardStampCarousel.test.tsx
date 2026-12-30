@@ -124,4 +124,20 @@ describe("BoardStampCarousel", () => {
 
     expect(requestedPages.toSorted()).toEqual([0, 1]);
   });
+
+  it("판이 둘 이상이면 현재 판을 알리는 점을 보여 준다", () => {
+    const carousel = renderCarousel(3);
+
+    expect(screen.getByRole("img", { name: "1/3판" })).toBeInTheDocument();
+
+    scrollTo(carousel, WIDTH);
+
+    expect(screen.getByRole("img", { name: "2/3판" })).toBeInTheDocument();
+  });
+
+  it("판이 하나면 점을 보여 주지 않는다", () => {
+    renderCarousel(1);
+
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
+  });
 });

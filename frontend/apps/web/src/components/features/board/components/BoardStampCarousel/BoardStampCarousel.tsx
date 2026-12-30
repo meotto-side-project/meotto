@@ -70,37 +70,58 @@ const BoardStampCarousel = ({
   };
 
   return (
-    <div
-      role="region"
-      aria-roledescription="carousel"
-      aria-label={BOARD_MESSAGES.carouselLabel}
-      tabIndex={0}
-      onScroll={handleScroll}
-      className={cn(
-        "flex snap-x snap-mandatory overflow-x-auto rounded-sm [scrollbar-width:none] focus-visible:outline-2 focus-visible:outline-gray-800 [&::-webkit-scrollbar]:hidden",
-        className,
-      )}
-      {...props}
-    >
-      {Array.from({ length: pageCount }, (_, page) => (
+    <>
+      {pageCount > 1 && (
         <div
-          key={page}
-          role="group"
-          aria-roledescription="slide"
-          aria-label={BOARD_MESSAGES.slideLabel(page + 1, pageCount)}
-          className="w-full shrink-0 snap-center"
+          role="img"
+          aria-label={BOARD_MESSAGES.slideLabel(activePage + 1, pageCount)}
+          className="mb-3 flex items-center justify-center gap-2"
         >
-          {Math.abs(page - activePage) <= BOARD_PRELOAD_RANGE ? (
-            <BoardStampPane page={page} />
-          ) : (
-            <BoardStampGrid
-              stamps={[]}
-              label={BOARD_MESSAGES.boxLabel(page + 1)}
+          {Array.from({ length: pageCount }, (_, page) => (
+            <span
+              key={page}
+              aria-hidden="true"
+              data-current={page === activePage}
+              className={cn(
+                "size-2 rounded-lg bg-black",
+                page === activePage ? "opacity-100" : "opacity-20",
+              )}
             />
-          )}
+          ))}
         </div>
-      ))}
-    </div>
+      )}
+      <div
+        role="region"
+        aria-roledescription="carousel"
+        aria-label={BOARD_MESSAGES.carouselLabel}
+        tabIndex={0}
+        onScroll={handleScroll}
+        className={cn(
+          "flex snap-x snap-mandatory overflow-x-auto rounded-sm [scrollbar-width:none] focus-visible:outline-2 focus-visible:outline-gray-800 [&::-webkit-scrollbar]:hidden",
+          className,
+        )}
+        {...props}
+      >
+        {Array.from({ length: pageCount }, (_, page) => (
+          <div
+            key={page}
+            role="group"
+            aria-roledescription="slide"
+            aria-label={BOARD_MESSAGES.slideLabel(page + 1, pageCount)}
+            className="w-full shrink-0 snap-center"
+          >
+            {Math.abs(page - activePage) <= BOARD_PRELOAD_RANGE ? (
+              <BoardStampPane page={page} />
+            ) : (
+              <BoardStampGrid
+                stamps={[]}
+                label={BOARD_MESSAGES.boxLabel(page + 1)}
+              />
+            )}
+          </div>
+        ))}
+      </div>
+    </>
   );
 };
 
