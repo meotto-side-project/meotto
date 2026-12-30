@@ -1,9 +1,9 @@
 "use client";
 
+import Image from "next/image";
 import { type ComponentProps, type ReactNode } from "react";
 
 import Button from "@/components/ui/Button/Button";
-import TomatoSymbol from "@/components/ui/TomatoSymbol/TomatoSymbol";
 
 import { BOARD_MESSAGES } from "../../constants/messages";
 import { useBoardStampsQuery } from "../../queries/useBoardStampsQuery";
@@ -92,12 +92,16 @@ const BoardScreen = ({
     >
       <section
         aria-label={BOARD_MESSAGES.totalLabel}
-        className="relative mx-6.75 mt-4 overflow-hidden rounded-sm bg-white px-5 py-5"
+        className="relative mx-6.75 mt-4 flex min-h-16.25 items-center overflow-hidden rounded-sm bg-white px-6 py-3"
       >
         {renderTotal()}
-        <TomatoSymbol
+        <Image
+          src="/images/board/tomato-lid.svg"
+          alt=""
+          width={119}
+          height={153}
           aria-hidden="true"
-          className="pointer-events-none absolute right-2 -bottom-3 w-16"
+          className="pointer-events-none absolute -top-10.5 left-[67.5%] h-auto w-[34.1%]"
         />
       </section>
       <div className="mx-6.75 mt-4">{stampGrid ?? renderStampGrid()}</div>

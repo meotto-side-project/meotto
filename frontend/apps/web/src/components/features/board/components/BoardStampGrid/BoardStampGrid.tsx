@@ -23,9 +23,10 @@ const BoardStampGrid = ({
   return (
     <div className={cn("relative w-full", className)} {...props}>
       <Image
-        src="/images/board/box.png"
-        width={348}
-        height={265}
+        src="/images/board/box.webp"
+        width={1044}
+        height={795}
+        sizes="348px"
         alt=""
         aria-hidden="true"
         className="h-auto w-full"
