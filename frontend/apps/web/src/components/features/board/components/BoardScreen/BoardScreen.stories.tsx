@@ -11,7 +11,7 @@ const withStamps = (totalCount: number) => {
     content: [],
     totalCount,
     page: 0,
-    size: 15,
+    size: 20,
   };
   client.setQueryData(boardQueryKeys.stamps(0), data);
   return client;

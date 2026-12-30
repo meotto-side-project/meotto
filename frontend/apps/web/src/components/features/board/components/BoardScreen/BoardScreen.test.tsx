@@ -29,7 +29,7 @@ const renderScreen = (children?: React.ReactNode) => {
 const mockStamps = (totalCount: number) =>
   server.use(
     http.get(apiUrl(BOARD_ENDPOINTS.stampsPath), () =>
-      HttpResponse.json({ content: [], totalCount, page: 0, size: 15 }),
+      HttpResponse.json({ content: [], totalCount, page: 0, size: 20 }),
     ),
   );
 
@@ -41,13 +41,13 @@ it("totalCount로 전체 토마토 N개를 보여준다 (F-30)", async () => {
   expect(screen.getByText(/내 상자 속 전체 토마토/)).toBeInTheDocument();
 });
 
-it("15칸 격자 틀과 알림 배너 빈 슬롯이 있다 (F-30)", async () => {
+it("20칸 격자 틀과 알림 배너 빈 슬롯이 있다 (F-30)", async () => {
   mockStamps(0);
   renderScreen();
 
   await screen.findByText("0개");
   const grid = screen.getByRole("list", { name: "토마토 상자" });
-  expect(within(grid).getAllByRole("listitem")).toHaveLength(15);
+  expect(within(grid).getAllByRole("listitem")).toHaveLength(20);
   expect(screen.getByTestId("board-notice-slot")).toBeEmptyDOMElement();
 });
 
@@ -98,7 +98,7 @@ it("조회 실패 시 안내 후 다시 시도로 불러온다", async () => {
             { name: "INTERNAL_SERVER_ERROR", message: "error" },
             { status: 500 },
           )
-        : HttpResponse.json({ content: [], totalCount: 4, page: 0, size: 15 });
+        : HttpResponse.json({ content: [], totalCount: 4, page: 0, size: 20 });
     }),
   );
   renderScreen();
