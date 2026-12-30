@@ -29,7 +29,7 @@ interface BadgeDetailModalProps extends Omit<
   badges: readonly BadgeItem[];
   initialBadgeType: BadgeType;
   onClose: () => void;
-  onShare: (badgeType: BadgeType) => void;
+  onShare?: (badgeType: BadgeType) => void;
 }
 
 const BadgeDetailModal = ({
@@ -154,9 +154,9 @@ const BadgeDetailModal = ({
           </div>
           <Button
             size="m"
-            disabled={!current.acquired}
+            disabled={!current.acquired || !onShare}
             className="h-13.75"
-            onClick={() => onShare(current.badgeType)}
+            onClick={() => onShare?.(current.badgeType)}
           >
             {BADGE_MESSAGES.share}
           </Button>

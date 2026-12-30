@@ -176,3 +176,17 @@ it("잠금 배지에서는 공유 버튼을 눌러도 onShare가 호출되지 �
 
   expect(onShare).not.toHaveBeenCalled();
 });
+
+it("onShare가 없으면 획득한 배지도 공유 버튼이 비활성이다", () => {
+  render(
+    <BadgeDetailModal
+      badges={badges}
+      initialBadgeType="KETCHUP"
+      onClose={vi.fn()}
+    />,
+  );
+
+  expect(
+    screen.getByRole("button", { name: "내 배지 공유하기" }),
+  ).toBeDisabled();
+});

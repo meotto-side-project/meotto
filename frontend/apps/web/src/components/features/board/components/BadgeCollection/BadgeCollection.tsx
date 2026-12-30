@@ -11,7 +11,7 @@ import BadgeDetailModal from "../BadgeDetailModal/BadgeDetailModal";
 import BadgeTile from "../BadgeTile/BadgeTile";
 
 interface BadgeCollectionProps {
-  onShare: (badgeType: BadgeType) => void;
+  onShare?: (badgeType: BadgeType) => void;
 }
 
 const BadgeCollection = ({ onShare }: BadgeCollectionProps) => {

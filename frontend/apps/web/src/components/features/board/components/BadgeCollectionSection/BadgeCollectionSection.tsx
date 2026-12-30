@@ -13,7 +13,7 @@ interface BadgeCollectionSectionProps extends Omit<
   "children"
 > {
   onViewAll: () => void;
-  onShare: (badgeType: BadgeType) => void;
+  onShare?: (badgeType: BadgeType) => void;
 }
 
 const BadgeCollectionSection = ({

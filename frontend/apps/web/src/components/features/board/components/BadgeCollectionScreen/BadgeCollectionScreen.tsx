@@ -15,7 +15,7 @@ interface BadgeCollectionScreenProps extends Omit<
   "children"
 > {
   onBack: () => void;
-  onShare: (badgeType: BadgeType) => void;
+  onShare?: (badgeType: BadgeType) => void;
 }
 
 const BadgeCollectionScreen = ({
