@@ -6,12 +6,31 @@ import { boardQueryKeys } from "../../constants/queryKeys";
 import { type TopKeywordsResponse } from "../../schemas/board";
 import TopKeywordsSection from "./TopKeywordsSection";
 
+const createClient = () =>
+  new QueryClient({
+    defaultOptions: { queries: { staleTime: Infinity, retry: false } },
+  });
+
 const withKeywords = (data: TopKeywordsResponse) => {
-  const client = new QueryClient();
+  const client = createClient();
   client.setQueryData(
     boardQueryKeys.topKeywords(BOARD_TOP_KEYWORDS_LIMIT),
     data,
   );
+  return client;
+};
+
+const queryFns = {
+  loading: () => new Promise<never>(() => {}),
+  error: () => Promise.reject(new Error("top keywords load failed")),
+};
+
+const withState = (state: keyof typeof queryFns) => {
+  const client = createClient();
+  void client.prefetchQuery({
+    queryKey: boardQueryKeys.topKeywords(BOARD_TOP_KEYWORDS_LIMIT),
+    queryFn: queryFns[state],
+  });
   return client;
 };
 
@@ -44,6 +63,26 @@ export const Empty: Story = {
   decorators: [
     (Story) => (
       <QueryClientProvider client={withKeywords([])}>
+        <Story />
+      </QueryClientProvider>
+    ),
+  ],
+};
+
+export const Loading: Story = {
+  decorators: [
+    (Story) => (
+      <QueryClientProvider client={withState("loading")}>
+        <Story />
+      </QueryClientProvider>
+    ),
+  ],
+};
+
+export const LoadFailed: Story = {
+  decorators: [
+    (Story) => (
+      <QueryClientProvider client={withState("error")}>
         <Story />
       </QueryClientProvider>
     ),
