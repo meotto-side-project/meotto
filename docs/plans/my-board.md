@@ -87,7 +87,7 @@
 - BE: `BoardService`(C-1~C-5)·`AttendanceService`(C-6) 단위 테스트 — 상자 조회(receiverId 필터, 페이지네이션, read 플래그), 도장 상세(소유자 아니면 404), 상위 키워드 집계, 친구별 교환 합산, 배지 5지표 집계·임계값 비교, 출석 체크인 멱등(하루 1회)
 - FE-web: 컴포넌트·훅(Vitest + RTL) — 상자 그리드 렌더(읍음 색상), 도장 상세 펼침/강조, 배지 그리드(잠금 타일), 배지 상세 모달, 상위 키워드·친구별 리스트. E2E(Playwright) — 메인→도장탭→상세, 메인→배지 전체보기→상세→공유
 - FE-mobile: 해당 없음(웹뷰 화면)
-- 사람이 확인할 AC: 가로 스와이프 판 전환(E2E 터치 시뮬레이션이 까다로워 수동 확인 권장), F-35 네이티브 공유 시트(모바일 테스트 도구 미설치, MEO-58)
+- 사람이 확인할 AC: 가로 스와이프 판 전환(E2E 터치 시뮬레이션이 까다로워 수동 확인 권장), F-35 네이티브 공유 시트(모바일 E2E 도구(Maestro) 미설치)
 
 ## Tasks
 
@@ -105,7 +105,7 @@
 | T-F33-02 | 주고받은 토마토 리스트 화면(메인 화면 내 전체 친구 목록, 전체보기 화면·상위 N 제한 없이 스크롤로 전부 노출) | FE-web | F-33 | frontend/apps/web/src/components/features/board/** | T-F30-00, 계약 C-4 확정 | cd frontend && pnpm lint && pnpm check-types. 수동 확인: MSW 목(친구 다수일 때 스크롤) | MEO-166 |
 | T-F34-01 | 도장 상세 조회 API(C-2), 비회원·탈퇴 발신자 `senderNickname: null` 처리(배치 조회 미스로 자동 처리) | BE | F-34 | backend/src/main/java/com/meotto/api/domain/board/** | - | cd backend && ./gradlew spotlessCheck checkstyleMain test | MEO-161 |
 | T-F34-02 | 도장 상세 카드(강조/흐림, 격자 아래 펼치기, 키워드 0개·메시지 없음 시 해당 영역 숨김) | FE-web | F-34 AC | frontend/apps/web/src/components/features/board/** | T-F30-00, T-F30-02, 계약 C-2 확정 | cd frontend && pnpm lint && pnpm check-types && pnpm test(빈 키워드·빈 메시지 각각 렌더링). 수동 확인: MSW 목 | MEO-167 |
-| T-F35-01 | 배지 공유 바텀시트(카카오톡/네이버/저장하기/더보기) | FE-web | F-35 | frontend/apps/web/src/components/features/board/** | T-F31-02 | cd frontend && pnpm lint && pnpm check-types. 수동 확인: 네이티브 공유는 실기기(모바일 테스트 도구 미설치, MEO-58) | MEO-168 |
+| T-F35-01 | 배지 공유 바텀시트(카카오톡/네이버/저장하기/더보기) | FE-web | F-35 | frontend/apps/web/src/components/features/board/** | T-F31-02 | cd frontend && pnpm lint && pnpm check-types. 수동 확인: 네이티브 공유는 실기기(모바일 E2E 도구(Maestro) 미설치) | MEO-168 |
 | T-F30-99 | 실서버 연동 확인 | FE-web | F-30~F-35 | - | T-F30-01, T-F31-01, T-F32-01, T-F33-01, T-F34-01 | 수동 확인: `NEXT_PUBLIC_API_MOCKING` 끄고 상자·배지·많이받은칭찬·주고받은토마토·상세 흐름. 목으로만 본 AC는 "실서버 연동 미검증" | MEO-169 |
 
 AC 연결: "상자 속 전체 토마토 수 = 받은 도장 전체 개수" → T-F30-01, T-F30-02. "읍음 파란/읍 빨간" → T-F30-01, T-F30-02. "F-13 확인 시 파란→빨간 전환" → T-F30-01(`Stamp.readAt`을 그대로 조회), home의 `T-F13-01`(MEO-146, 구현됨)이 실제 갱신을 담당. "격자 15칸·다음판·가로스와이프" → T-F30-02. "도장 탭 시 강조·상세카드" → T-F34-01, T-F34-02. "배지 획득 조건 5지표" → T-F31-01, T-F31-02. "내 칭찬판에는 받은 도장만 노출" → T-F30-01, T-F34-01. "비회원 발신이면 From 이름표 없음"(탈퇴 회원 포함) → T-F34-01. "키워드 0개·메시지 없음 시 해당 영역 숨김" → T-F34-01(계약), T-F34-02(렌더링). 연결되지 않은 AC 없음.
