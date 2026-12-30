@@ -7,6 +7,7 @@ import { ApiError } from "@/lib/api/ApiError";
 import { STAMP_ERROR_NAMES } from "../../constants/errorNames";
 import { SEND_STAMP_MESSAGES } from "../../constants/messages";
 import { SEND_STAMP_ROUTES } from "../../constants/routes";
+import { saveSentStamp } from "../../utils/sentStampStorage";
 import StampComposeScreen from "../StampComposeScreen/StampComposeScreen";
 
 interface GuestMessageComposeScreenProps {
@@ -38,7 +39,15 @@ const GuestMessageComposeScreen = ({
         nickname: receiverNickname,
         toRequest: (content) => ({ shareLinkToken: token, ...content }),
       }}
-      onSent={() => router.replace(SEND_STAMP_ROUTES.guestHome(token))}
+      onSent={(response, request) => {
+        if (!saveSentStamp({ ...response, ...request, receiverNickname })) {
+          return {
+            notice: SEND_STAMP_MESSAGES.completeTitle,
+            redirectTo: SEND_STAMP_ROUTES.guestHome(token),
+          };
+        }
+        router.replace(SEND_STAMP_ROUTES.guestComplete(token, response.id));
+      }}
       getErrorMessage={getErrorMessage}
     />
   );

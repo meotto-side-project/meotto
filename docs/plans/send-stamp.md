@@ -23,6 +23,7 @@
 - 비회원이 보낸 도장의 "보낸 사람" 표시: 이름 입력 없이 받는 사람 화면의 이름표를 비워 보여준다. 알림 제목·본문의 표시명 자리는 고정 문구 `누군가`로 대체한다. (2026-12-12 확정, `docs/specs/send-stamp.md`·`home.md`·`notifications.md`에 반영됨)
 - 비회원 발신 Stamp 구분 방식: `senderId`를 nullable로 바꾸는 것만으로 두지 않고, `senderType`(`MEMBER` / `GUEST`) enum을 별도로 둔다. 조회 코드에서 `senderId == null` 암묵 체크 대신 `senderType`으로 명시적으로 분기한다. (2026-12-12 확정)
 - 공백만 입력한 메시지는 "메시지 없음"으로 본다(trim 후 길이 0 기준). 키워드가 없는 상태에서는 공백만 입력해도 전송 버튼이 비활성 상태를 유지한다. (2026-12-12 확정, `docs/specs/send-stamp.md`에 반영됨)
+- 전달 완료 화면(T-F23-01)은 `/send-stamp/complete/{id}`(id는 C-1 응답)로 띄우고, 보낸 내용은 sessionStorage에 id별로 저장해 새로고침에도 유지한다. 내용이 없으면 홈으로, 뒤로가기는 막고 홈으로 보낸다. sessionStorage에 저장하지 못하면 완료 화면 대신 작성 화면에서 전달 토스트를 띄우고 1.5초 뒤 홈으로 replace한다(2026-12-30, #253 리뷰). 서버 단건 조회 API(`GET /api/stamps/{id}`, 비회원 조회 권한 포함)는 BE에 요청한 상태이고, 계약이 정해지면 API 계약 표에 행을 추가해 승인받은 뒤 같은 URL에서 서버 조회로 바꾼다. 비회원은 `/send-stamp/guest/{token}/complete/{id}`로 띄우고 `확인`과 뒤로가기는 비회원 홈(`/send/{token}/done`)으로 보낸다(T-F24-02 #229 머지 후 같은 PR에서 연결). (2026-12-29 확정)
 
 ## my-board 가정과의 차이
 
@@ -98,7 +99,7 @@ F-20 바텀시트의 친구 0명 빈 상태 문구는 `friends.md` Plan이 이�
 | C-1 | POST | /api/stamps | 선택(회원은 쿠키 인증, 비회원은 없음) | `{ receiverId?: number, shareLinkToken?: string, keywords: string[](0~10, 고정 10종), message?: string }` — `receiverId`·`shareLinkToken` 중 정확히 하나 | 201 `{ id, createdAt }` | `INVALID_SENDER_CONTEXT`(400, 둘 다 없거나 둘 다 있음), `FRIEND_NOT_FOUND`(404, receiverId가 친구 아님), `SHARE_LINK_NOT_FOUND`(404)/`SHARE_LINK_INVALID`(410, 기존 `ShareLinkErrorCode` 재사용), `EMPTY_CONTENT`(400, 키워드 0개+메시지 공백), `INVALID_KEYWORD`(400, 고정 10종 외 값, 구현 중 추가 결정) | F-22, F-24 | 확정 |
 
 - 공통: 응답 상태코드와 오류 형식은 `backend/CLAUDE.md`의 "API 응답 표준"을 따른다 (`{ name, message }`).
-- Swagger 선조회 결과: `/api/stamps` 경로 없음(미구현 확인됨, 2026-12-12). 이 표가 기준이다.
+- Swagger 선조회 결과: `/api/stamps` 경로 없음(미구현 확인됨, 2026-12-12). 2026-12-29 재조회: `POST /api/stamps`가 Swagger에 있고 응답 `{ id, createdAt }`이 이 표와 같다. 이제 Swagger가 기준이다.
 
 ## 구현 순서와 의존성
 
@@ -124,7 +125,7 @@ F-20 바텀시트의 친구 0명 빈 상태 문구는 `friends.md` Plan이 이�
 | T-F21-01 | 전송 API(C-1): 회원/비회원 통합 처리, 친구 관계 검증, 키워드/메시지 조건부 필수 검증, 알림 트리거 호출 지점 | BE | F-21, F-22 AC | backend/src/main/java/com/meotto/api/domain/stamp/** | T-F20-00, 계약 C-1 확정 | cd backend && ./gradlew spotlessCheck checkstyleMain test | MEO-124 |
 | T-F21-02 | 메시지 작성 화면: `To` 헤더, 키워드 칩 10개(신규 컴포넌트), 메시지 textarea+카운터, CTA 활성화 조건 | FE-web | F-21 AC | frontend/apps/web/src/components/features/send-stamp/**, frontend/apps/web/src/components/ui/KeywordChip/** | T-F20-01, 계약 C-1 확정 | cd frontend && pnpm lint && pnpm check-types. 수동 확인: MSW 목 | MEO-125 |
 | T-F22-01 | 롱프레스 토마토찍기: 완료 시 도장 찍힘 + 버튼 `편지 보내기`로 전환, `<`로 취소 시 입력 유지, 찍은 뒤 칩/메시지 수정 불가, 전송 중 재클릭 방지 | FE-web | F-22 AC | frontend/apps/web/src/components/features/send-stamp/** | T-F21-02, T-F20-02 | cd frontend && pnpm lint && pnpm check-types. 수동 확인: MSW 목 + 실기기(네이티브 제스처 충돌) | MEO-126 |
-| T-F23-01 | 전달 완료 화면: 날짜/To/키워드/메시지 렌더(로컬 상태), `확인` 시 홈/비회원 홈 이동 | FE-web | F-23 AC | frontend/apps/web/src/components/features/send-stamp/**, frontend/apps/web/src/app/send-stamp/** | T-F22-01, T-F20-02, 계약 C-1 확정 | cd frontend && pnpm lint && pnpm check-types. 수동 확인: MSW 목 | MEO-128 |
+| T-F23-01 | 전달 완료 화면: 날짜/To/키워드/메시지 렌더(로컬 상태, `/send-stamp/complete/{id}`, sessionStorage로 새로고침 유지), `확인`과 뒤로가기 시 홈/비회원 홈 이동 | FE-web | F-23 AC | frontend/apps/web/src/components/features/send-stamp/**, frontend/apps/web/src/app/(protected)/send-stamp/**, frontend/apps/web/src/app/(public)/send-stamp/guest/[token]/complete/**, frontend/apps/web/src/components/ui/LetterCard/**, frontend/apps/web/src/components/features/home/components/NewLettersScreen/**(LetterCard 이동에 따른 호출부 수정) | T-F22-01, T-F20-02, 계약 C-1 확정 | cd frontend && pnpm lint && pnpm check-types. 수동 확인: MSW 목 | MEO-128 |
 | T-F23-02 | 가정 재검증: `home` Plan 확정 후 F-10/F-11/F-12 이동 라우팅을 실제 계약과 대조 | FE-web | F-23 | frontend/apps/web/src/components/features/send-stamp/** | `home` Plan 확정 | 수동 확인: 라우팅 대조 | MEO-122 |
 | T-F23-03 | 가정 재검증: `notifications` Plan 확정 후 알림 트리거 호출부를 실제 계약으로 교체 | BE | F-22 | backend/src/main/java/com/meotto/api/domain/stamp/** | `notifications` Plan 확정 | cd backend && ./gradlew spotlessCheck checkstyleMain test | MEO-123 |
 | T-F24-01 | 비회원 전송 지원: `SecurityConfig` permitAll 설정, `shareLinkToken`→`receiverId` 서버측 해석, 비회원 플로우 저장(`senderId=null`, `senderType=GUEST`) | BE | F-24 AC | backend/src/main/java/com/meotto/api/domain/stamp/**, backend/src/main/java/com/meotto/api/global/config/** | T-F21-01 | cd backend && ./gradlew spotlessCheck checkstyleMain test | MEO-127 |

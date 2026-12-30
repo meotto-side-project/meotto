@@ -9,6 +9,7 @@ import { useFriendsQuery } from "@/lib/friends/queries/useFriendsQuery";
 import { SEND_STAMP_MESSAGES } from "../../constants/messages";
 import { SEND_STAMP_ROUTES } from "../../constants/routes";
 import type { SendStampResponse } from "../../schemas/stamp";
+import { saveSentStamp } from "../../utils/sentStampStorage";
 import StampComposeScreen, {
   type StampComposeReceiver,
 } from "../StampComposeScreen/StampComposeScreen";
@@ -68,7 +69,23 @@ const MessageComposeScreen = ({
     <StampComposeScreen
       receiver={receiver}
       fallback={fallback}
-      onSent={(response) => onSent?.(response)}
+      onSent={(response, request) => {
+        const saved =
+          friend !== undefined &&
+          saveSentStamp({
+            ...response,
+            ...request,
+            receiverNickname: friend.nickname,
+          });
+        onSent?.(response);
+        if (!saved) {
+          return {
+            notice: SEND_STAMP_MESSAGES.completeTitle,
+            redirectTo: HOME_PATH,
+          };
+        }
+        router.replace(SEND_STAMP_ROUTES.complete(response.id));
+      }}
       backFallbackPath={HOME_PATH}
     />
   );
