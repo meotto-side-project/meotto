@@ -34,7 +34,9 @@ it("제목으로 이름 붙은 모달 dialog를 보여준다", () => {
 it("획득한 배지는 획득 사유 문구와 활성 공유 버튼을 보여준다", () => {
   renderModal("KETCHUP");
 
-  expect(screen.getByText("케찹 배지를 획득했어요")).toBeInTheDocument();
+  expect(
+    screen.getByText("친구를 1명 추가해서 받은 케찹 배지"),
+  ).toBeInTheDocument();
   expect(
     screen.getByRole("button", { name: "내 배지 공유하기" }),
   ).toBeEnabled();
@@ -46,7 +48,9 @@ it("잠금 배지는 잠금 문구를 보여주고 공유 버튼이 비활성이
   expect(
     screen.getByRole("dialog", { name: "파스타 배지" }),
   ).toBeInTheDocument();
-  expect(screen.getByText("아직 획득하지 못한 배지예요")).toBeInTheDocument();
+  expect(
+    screen.getByText("토마토를 10개 전달하면 받을 수 있어요"),
+  ).toBeInTheDocument();
   expect(
     screen.getByRole("button", { name: "내 배지 공유하기" }),
   ).toBeDisabled();
@@ -71,7 +75,7 @@ it("도트를 누르면 해당 배지로 이동한다", async () => {
   expect(
     screen.getByRole("dialog", { name: "햄버거 배지" }),
   ).toBeInTheDocument();
-  expect(screen.getByText("햄버거 배지를 획득했어요")).toBeInTheDocument();
+  expect(screen.getByText("7번 출석해서 받은 햄버거 배지")).toBeInTheDocument();
 });
 
 it("좌우 방향키로 이전·다음 배지로 이동하고 양 끝에서 멈춘다", async () => {

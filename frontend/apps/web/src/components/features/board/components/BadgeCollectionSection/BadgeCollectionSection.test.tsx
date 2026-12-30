@@ -100,7 +100,9 @@ it("획득 배지를 누르면 상세 모달이 열리고 닫을 수 있다 (F-3
   expect(
     screen.getByRole("dialog", { name: "파스타 배지" }),
   ).toBeInTheDocument();
-  expect(screen.getByText("파스타 배지를 획득했어요")).toBeInTheDocument();
+  expect(
+    screen.getByText("토마토를 10개 전달해서 받은 파스타 배지"),
+  ).toBeInTheDocument();
 
   await user.click(screen.getByRole("button", { name: "닫기" }));
 
@@ -116,7 +118,9 @@ it("잠금 타일을 누르면 잠금 상태의 상세 모달이 열린다 (F-31
   );
 
   expect(screen.getByRole("dialog", { name: "피자 배지" })).toBeInTheDocument();
-  expect(screen.getByText("아직 획득하지 못한 배지예요")).toBeInTheDocument();
+  expect(
+    screen.getByText("토마토를 20번 주고받으면 받을 수 있어요"),
+  ).toBeInTheDocument();
   expect(
     screen.getByRole("button", { name: "내 배지 공유하기" }),
   ).toBeDisabled();

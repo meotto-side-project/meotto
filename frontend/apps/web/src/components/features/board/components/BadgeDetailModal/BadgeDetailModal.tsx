@@ -147,9 +147,7 @@ const BadgeDetailModal = ({
               )}
             </div>
             <p className="px-3 py-2.5 text-center text-body-m text-black">
-              {current.acquired
-                ? BADGE_MESSAGES.acquiredReason(current.name)
-                : BADGE_MESSAGES.lockedReason}
+              {current.acquired ? current.acquiredReason : current.lockedReason}
             </p>
           </div>
           <Button
