@@ -23,7 +23,7 @@
 - 비회원이 보낸 도장의 "보낸 사람" 표시: 이름 입력 없이 받는 사람 화면의 이름표를 비워 보여준다. 알림 제목·본문의 표시명 자리는 고정 문구 `누군가`로 대체한다. (2026-12-12 확정, `docs/specs/send-stamp.md`·`home.md`·`notifications.md`에 반영됨)
 - 비회원 발신 Stamp 구분 방식: `senderId`를 nullable로 바꾸는 것만으로 두지 않고, `senderType`(`MEMBER` / `GUEST`) enum을 별도로 둔다. 조회 코드에서 `senderId == null` 암묵 체크 대신 `senderType`으로 명시적으로 분기한다. (2026-12-12 확정)
 - 공백만 입력한 메시지는 "메시지 없음"으로 본다(trim 후 길이 0 기준). 키워드가 없는 상태에서는 공백만 입력해도 전송 버튼이 비활성 상태를 유지한다. (2026-12-12 확정, `docs/specs/send-stamp.md`에 반영됨)
-- 전달 완료 화면(T-F23-01)은 `/send-stamp/complete/{id}`(id는 C-1 응답)로 띄우고, 보낸 내용은 sessionStorage에 id별로 저장해 새로고침에도 유지한다. 내용이 없으면 홈으로, 뒤로가기는 막고 홈으로 보낸다. 서버 단건 조회 API(`GET /api/stamps/{id}`, 비회원 조회 권한 포함)는 BE에 요청한 상태이고, 계약이 정해지면 API 계약 표에 행을 추가해 승인받은 뒤 같은 URL에서 서버 조회로 바꾼다. 비회원은 `/send-stamp/guest/{token}/complete/{id}`로 띄우고 `확인`과 뒤로가기는 비회원 홈(`/send/{token}/done`)으로 보낸다(T-F24-02 #229 머지 후 같은 PR에서 연결). (2026-12-29 확정)
+- 전달 완료 화면(T-F23-01)은 `/send-stamp/complete/{id}`(id는 C-1 응답)로 띄우고, 보낸 내용은 sessionStorage에 id별로 저장해 새로고침에도 유지한다. 내용이 없으면 홈으로, 뒤로가기는 막고 홈으로 보낸다. sessionStorage에 저장하지 못하면 완료 화면 대신 작성 화면에서 전달 토스트를 띄우고 1.5초 뒤 홈으로 replace한다(2026-12-30, #253 리뷰). 서버 단건 조회 API(`GET /api/stamps/{id}`, 비회원 조회 권한 포함)는 BE에 요청한 상태이고, 계약이 정해지면 API 계약 표에 행을 추가해 승인받은 뒤 같은 URL에서 서버 조회로 바꾼다. 비회원은 `/send-stamp/guest/{token}/complete/{id}`로 띄우고 `확인`과 뒤로가기는 비회원 홈(`/send/{token}/done`)으로 보낸다(T-F24-02 #229 머지 후 같은 PR에서 연결). (2026-12-29 확정)
 
 ## my-board 가정과의 차이
 
