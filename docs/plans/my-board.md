@@ -39,7 +39,7 @@
 - 신규 도메인 `domain/board`(조회 전용: 상자 목록, 도장 상세, 많이 받은 칭찬, 친구별 교환 집계)와 `domain/attendance`(체크인, 신규 저장이 필요한 유일한 부분). 배지(`domain/badge` 또는 `board` 하위, 아래 결정)는 조회 전용이라 별도 테이블 없이 `domain/board`에 둔다.
 - `domain/board`는 `domain/stamp`의 `StampEntity`/`StampKeywordEntity`를 직접 조회한다(home의 `HomeService`가 `StampRepository`를 직접 주입해 쓰는 것과 같은 패턴, 새 테이블 없음). FK는 `Long senderId(nullable)`/`receiverId`로만 쓰고 JPA 연관관계를 쓰지 않는다(이 저장소의 기존 컨벤션).
 - **비회원 발신·탈퇴 발신자 처리**: `senderType == GUEST`인 Stamp는 `senderId`가 `null`이라 발신자를 조회할 수 없다. 발신자가 회원이었다가 탈퇴한 경우도 `MemberRepository`의 `deletedAt IS NULL` 조회 조건에 걸려 같은 결과(조회 실패 → `null`)가 된다 — 별도 분기 없이 기존 배치 조회 로직만으로 두 경우 모두 처리된다. C-1/C-2 응답의 `senderNickname`은 이 경우 항상 `null`이다(결정 사항 참고, 뷰어 마스킹과 무관한 별개 규칙).
-- 상자 조회(C-1)는 `receiverId = :me AND deletedAt IS NULL`로만 필터링해, 보낸 도장이 섞이지 않게 한다(결정 사항 참고). 페이지 크기는 격자 15칸(5×3)과 맞춰 15로 고정하고, 오래된 도장부터 채워지도록 생성시각 오름차순으로 정렬한다(제안).
+- 상자 조회(C-1)는 `receiverId = :me AND deletedAt IS NULL`로만 필터링해, 보낸 도장이 섞이지 않게 한다(결정 사항 참고). 페이지 크기는 격자 20칸(5×4)과 맞춰 20으로 고정하고, 오래된 도장부터 채워지도록 생성시각 오름차순으로 정렬한다(제안).
 - 배지(C-5)는 5개 지표를 각각 집계한다: 친구 수(`FriendshipRepository`의 `member_id` 건수), 보낸/받은 Stamp 수(`Stamp`의 `senderId`/`receiverId` 건수), 주고받기 합산(보낸+받은), 출석 횟수(`attendance` 건수). 집계는 매 요청마다 계산하며(회원당 건수가 크지 않을 것으로 예상), 느려지면 추후 캐시를 검토한다(지금은 과도한 최적화를 하지 않는다).
 - 친구별 교환 집계(C-4)는 `friendship`으로 친구 목록을 얻은 뒤, 그 친구들과의 `Stamp`를 `(senderId, receiverId)` 양방향으로 조회해 상대별로 합산한다. 친구 수가 많지 않을 것으로 예상되어 N+1을 피하는 수준(IN 조회)으로만 최적화한다.
 - 많이 받은 칭찬(C-3)은 키워드가 `Stamp`에 직접 없고 `StampKeywordEntity`(`stampId`, `keyword`)에 조인으로 있으므로, `receiverId = :me`인 Stamp의 `stampId` 집합으로 `StampKeywordEntity`를 조회해 키워드별 건수를 집계한다(2026-12-09 초안은 "Stamp.keywords" 직접 필드를 가정했으나 실제로는 조인 집계가 필요 — 이 Task(T-F32-01)에서 집계 쿼리를 새로 추가한다).
@@ -64,7 +64,7 @@
 
 | ID | Method | Path | 인증 | Request | Response | 에러(name) | F-ID | 상태 |
 |---|---|---|---|---|---|---|---|---|
-| C-1 | GET | /api/boards/me/stamps?page&size | 필요 | 쿼리 `page`(기본 0), `size`(기본 15, 격자 15칸과 일치) | 200 `PageResponse<{ id, senderNickname, read, createdAt }>`(`read`는 `readAt != null`. `senderNickname`은 비회원 발신이거나 발신자가 탈퇴했으면 `null`) | - | F-30 | 확정 |
+| C-1 | GET | /api/boards/me/stamps?page&size | 필요 | 쿼리 `page`(기본 0), `size`(기본 20, 격자 20칸과 일치) | 200 `PageResponse<{ id, senderNickname, read, createdAt }>`(`read`는 `readAt != null`. `senderNickname`은 비회원 발신이거나 발신자가 탈퇴했으면 `null`) | - | F-30 | 확정 |
 | C-2 | GET | /api/boards/me/stamps/{stampId} | 필요 | - | 200 `{ id, senderNickname, keywords, message, createdAt }`(`senderNickname`은 비회원 발신이거나 발신자가 탈퇴했으면 `null`. `keywords`는 빈 배열 `[]`, `message`는 `null`일 수 있음 — 단 둘 다 비는 경우는 없음) | `STAMP_NOT_FOUND`(404): 존재하지 않거나 내가 받은 도장이 아님(구분 없이 통일) | F-34 | 확정 |
 | C-3 | GET | /api/boards/me/top-keywords?limit | 필요 | 쿼리 `limit`(기본 5) | 200 `[{ keyword, count }]` | - | F-32 | 확정 |
 | C-4 | GET | /api/boards/me/friends | 필요 | - | 200 `[{ friendId, nickname, profileImageUrl, exchangeCount }]`(보낸+받은 합산, 내림차순. `profileImageUrl`은 Figma상 행마다 아바타가 있어 유지 — "결정 사항" 참고) | - | F-33 | 확정 |
@@ -108,7 +108,7 @@
 | T-F35-01 | 배지 공유 바텀시트(카카오톡/네이버/저장하기/더보기) | FE-web | F-35 | frontend/apps/web/src/components/features/board/** | T-F31-02 | cd frontend && pnpm lint && pnpm check-types. 수동 확인: 네이티브 공유는 실기기(모바일 테스트 도구 미설치, MEO-58) | MEO-168 |
 | T-F30-99 | 실서버 연동 확인 | FE-web | F-30~F-35 | - | T-F30-01, T-F31-01, T-F32-01, T-F33-01, T-F34-01 | 수동 확인: `NEXT_PUBLIC_API_MOCKING` 끄고 상자·배지·많이받은칭찬·주고받은토마토·상세 흐름. 목으로만 본 AC는 "실서버 연동 미검증" | MEO-169 |
 
-AC 연결: "상자 속 전체 토마토 수 = 받은 도장 전체 개수" → T-F30-01, T-F30-02. "읍음 파란/읍 빨간" → T-F30-01, T-F30-02. "F-13 확인 시 파란→빨간 전환" → T-F30-01(`Stamp.readAt`을 그대로 조회), home의 `T-F13-01`(MEO-146, 구현됨)이 실제 갱신을 담당. "격자 15칸·다음판·가로스와이프" → T-F30-02. "도장 탭 시 강조·상세카드" → T-F34-01, T-F34-02. "배지 획득 조건 5지표" → T-F31-01, T-F31-02. "내 칭찬판에는 받은 도장만 노출" → T-F30-01, T-F34-01. "비회원 발신이면 From 이름표 없음"(탈퇴 회원 포함) → T-F34-01. "키워드 0개·메시지 없음 시 해당 영역 숨김" → T-F34-01(계약), T-F34-02(렌더링). 연결되지 않은 AC 없음.
+AC 연결: "상자 속 전체 토마토 수 = 받은 도장 전체 개수" → T-F30-01, T-F30-02. "읍음 파란/읍 빨간" → T-F30-01, T-F30-02. "F-13 확인 시 파란→빨간 전환" → T-F30-01(`Stamp.readAt`을 그대로 조회), home의 `T-F13-01`(MEO-146, 구현됨)이 실제 갱신을 담당. "격자 20칸·다음판·가로스와이프" → T-F30-02. "도장 탭 시 강조·상세카드" → T-F34-01, T-F34-02. "배지 획득 조건 5지표" → T-F31-01, T-F31-02. "내 칭찬판에는 받은 도장만 노출" → T-F30-01, T-F34-01. "비회원 발신이면 From 이름표 없음"(탈퇴 회원 포함) → T-F34-01. "키워드 0개·메시지 없음 시 해당 영역 숨김" → T-F34-01(계약), T-F34-02(렌더링). 연결되지 않은 AC 없음.
 
 ## 보류 질문
 
