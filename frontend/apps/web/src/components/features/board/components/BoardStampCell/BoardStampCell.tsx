@@ -1,6 +1,8 @@
 import Image from "next/image";
 import { type ComponentProps } from "react";
 
+import cn from "@/lib/helpers/cn";
+
 import { BOARD_MESSAGES } from "../../constants/messages";
 import { type BoardStamp } from "../../schemas/board";
 
@@ -30,18 +32,26 @@ const getStampView = (stamp?: BoardStamp) => {
   return stamp.read ? STAMP_VIEWS.read : STAMP_VIEWS.unread;
 };
 
-const BoardStampCell = ({ stamp, ...props }: BoardStampCellProps) => {
+const BoardStampCell = ({
+  stamp,
+  className,
+  ...props
+}: BoardStampCellProps) => {
   const view = getStampView(stamp);
 
   return (
-    <li aria-hidden={view.label === null ? true : undefined} {...props}>
+    <li
+      aria-hidden={view.label === null ? true : undefined}
+      className={cn("relative", className)}
+      {...props}
+    >
       <Image
         src={view.src}
-        width={58}
-        height={49}
         alt=""
         aria-hidden="true"
-        className="size-full object-contain"
+        fill
+        sizes="58px"
+        className="object-contain"
       />
       {view.label !== null && <span className="sr-only">{view.label}</span>}
     </li>
