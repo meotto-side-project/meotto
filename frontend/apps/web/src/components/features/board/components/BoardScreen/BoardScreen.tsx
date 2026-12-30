@@ -75,7 +75,13 @@ const BoardScreen = ({
       );
     }
 
-    return <BoardStampGrid stamps={[]} label={BOARD_MESSAGES.boxLabel(1)} />;
+    return (
+      <BoardStampGrid
+        stamps={[]}
+        label={BOARD_MESSAGES.boxLabel(1)}
+        aria-busy={stamps.isPending}
+      />
+    );
   };
 
   return (

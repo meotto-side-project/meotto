@@ -58,6 +58,8 @@ const BoardStampCarousel = ({
 }: BoardStampCarouselProps) => {
   const [currentPage, setCurrentPage] = useState(0);
 
+  const activePage = Math.min(currentPage, pageCount - 1);
+
   const handleScroll = (event: UIEvent<HTMLDivElement>) => {
     const { scrollLeft, clientWidth } = event.currentTarget;
     if (clientWidth === 0) {
@@ -88,7 +90,7 @@ const BoardStampCarousel = ({
           aria-label={BOARD_MESSAGES.slideLabel(page + 1, pageCount)}
           className="w-full shrink-0 snap-center"
         >
-          {Math.abs(page - currentPage) <= BOARD_PRELOAD_RANGE ? (
+          {Math.abs(page - activePage) <= BOARD_PRELOAD_RANGE ? (
             <BoardStampPane page={page} />
           ) : (
             <BoardStampGrid
