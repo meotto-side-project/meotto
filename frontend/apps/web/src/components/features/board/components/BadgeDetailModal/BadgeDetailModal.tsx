@@ -43,6 +43,7 @@ const BadgeDetailModal = ({
   const titleId = useId();
   const dialogRef = useRef<HTMLElement>(null);
   const touchStartX = useRef<number | null>(null);
+  const [dragX, setDragX] = useState<number | null>(null);
   const [index, setIndex] = useState(() =>
     Math.max(
       0,
@@ -68,14 +69,29 @@ const BadgeDetailModal = ({
     touchStartX.current = event.touches[0]?.clientX ?? null;
   };
 
+  const handleTouchMove = (event: TouchEvent<HTMLElement>) => {
+    const startX = touchStartX.current;
+    const currentX = event.touches[0]?.clientX;
+    if (startX === null || currentX === undefined) return;
+    const atStart = index === 0 && currentX > startX;
+    const atEnd = index === badges.length - 1 && currentX < startX;
+    setDragX(atStart || atEnd ? 0 : currentX - startX);
+  };
+
   const handleTouchEnd = (event: TouchEvent<HTMLElement>) => {
     const startX = touchStartX.current;
     const endX = event.changedTouches[0]?.clientX;
     touchStartX.current = null;
+    setDragX(null);
     if (startX === null || endX === undefined) return;
     const deltaX = endX - startX;
     if (Math.abs(deltaX) < SWIPE_THRESHOLD) return;
     move(deltaX < 0 ? 1 : -1);
+  };
+
+  const handleTouchCancel = () => {
+    touchStartX.current = null;
+    setDragX(null);
   };
 
   return (
@@ -95,7 +111,9 @@ const BadgeDetailModal = ({
         tabIndex={-1}
         onKeyDown={handleKeyDown}
         onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
+        onTouchCancel={handleTouchCancel}
         className={cn(
           "relative flex w-full max-w-88.5 flex-col items-center gap-2.5 rounded-md bg-white px-5 pt-2.5 pb-5 shadow-modal outline-none",
           className,
@@ -133,22 +151,46 @@ const BadgeDetailModal = ({
                 </button>
               ))}
             </div>
-            <div className="flex aspect-square w-full items-center justify-center overflow-hidden rounded-md bg-gray-50">
-              {current.acquired ? (
-                <Image
-                  src={current.image}
-                  width={300}
-                  height={300}
-                  alt=""
-                  className="size-full"
-                />
-              ) : (
-                <BadgeLockIcon className="size-24 text-gray-200/70" />
-              )}
+            <div className="w-full overflow-hidden">
+              <div
+                data-testid="badge-detail-track"
+                className={cn(
+                  "flex w-full",
+                  dragX === null &&
+                    "transition-transform duration-300 ease-out motion-reduce:transition-none",
+                )}
+                style={{
+                  transform: `translateX(calc(${-index * 100}% + ${dragX ?? 0}px))`,
+                }}
+              >
+                {badges.map((badge, slideIndex) => (
+                  <div
+                    key={badge.badgeType}
+                    aria-hidden={slideIndex === index ? undefined : true}
+                    className="flex w-full shrink-0 flex-col items-center gap-1.5"
+                  >
+                    <div className="flex aspect-square w-full items-center justify-center overflow-hidden rounded-md bg-gray-50">
+                      {badge.acquired ? (
+                        <Image
+                          src={badge.image}
+                          width={300}
+                          height={300}
+                          alt=""
+                          className="size-full"
+                        />
+                      ) : (
+                        <BadgeLockIcon className="size-24 text-gray-200/70" />
+                      )}
+                    </div>
+                    <p className="px-3 py-2.5 text-center text-body-m text-black">
+                      {badge.acquired
+                        ? badge.acquiredReason
+                        : badge.lockedReason}
+                    </p>
+                  </div>
+                ))}
+              </div>
             </div>
-            <p className="px-3 py-2.5 text-center text-body-m text-black">
-              {current.acquired ? current.acquiredReason : current.lockedReason}
-            </p>
           </div>
           <Button
             size="m"

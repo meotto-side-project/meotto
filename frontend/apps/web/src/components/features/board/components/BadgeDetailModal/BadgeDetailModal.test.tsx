@@ -194,3 +194,49 @@ it("onShare가 없으면 획득한 배지도 공유 버튼이 비활성이다", 
     screen.getByRole("button", { name: "내 배지 공유하기" }),
   ).toBeDisabled();
 });
+
+it("배지 슬라이드가 한 줄로 이어지고 현재 배지 위치로 이동한다", () => {
+  renderModal("PASTA");
+
+  expect(screen.getByTestId("badge-detail-track").style.transform).toBe(
+    "translateX(calc(-100% + 0px))",
+  );
+});
+
+it("현재 배지가 아닌 슬라이드는 보조 기술에서 숨긴다", () => {
+  renderModal("PASTA");
+
+  const current = screen
+    .getByText("토마토를 10개 전달하면 받을 수 있어요")
+    .closest("[aria-hidden]");
+  const other = screen
+    .getByText("친구를 1명 추가해서 받은 케찹 배지")
+    .closest("[aria-hidden]");
+
+  expect(current).toBeNull();
+  expect(other).toHaveAttribute("aria-hidden", "true");
+});
+
+it("스와이프하는 동안 손가락을 따라 이동하고 끝나면 제자리로 정리된다", () => {
+  renderModal("PASTA");
+  const dialog = screen.getByRole("dialog");
+  const track = screen.getByTestId("badge-detail-track");
+
+  fireEvent.touchStart(dialog, { touches: [{ clientX: 200 }] });
+  fireEvent.touchMove(dialog, { touches: [{ clientX: 150 }] });
+  expect(track.style.transform).toBe("translateX(calc(-100% - 50px))");
+
+  fireEvent.touchEnd(dialog, { changedTouches: [{ clientX: 150 }] });
+  expect(track.style.transform).toBe("translateX(calc(-200% + 0px))");
+});
+
+it("첫 배지에서 오른쪽, 마지막 배지에서 왼쪽으로 끌어도 밀리지 않는다", () => {
+  renderModal("KETCHUP");
+  const dialog = screen.getByRole("dialog");
+  const track = screen.getByTestId("badge-detail-track");
+
+  fireEvent.touchStart(dialog, { touches: [{ clientX: 100 }] });
+  fireEvent.touchMove(dialog, { touches: [{ clientX: 180 }] });
+
+  expect(track.style.transform).toBe("translateX(calc(0% + 0px))");
+});
