@@ -538,6 +538,22 @@ it("편지 보내기가 성공하면 보낸 내용을 저장하고 전달 완료
   });
 });
 
+it("보낸 내용을 저장하지 못하면 전달 토스트를 띄운 뒤 홈으로 replace한다", async () => {
+  vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+    throw new Error("SecurityError");
+  });
+  const user = await prepareAndStamp();
+
+  await user.click(sendButton());
+
+  expect(await screen.findByText("토마토를 전달했어요!")).toBeInTheDocument();
+  expect(sendButton()).toBeDisabled();
+  await waitFor(() => expect(replace).toHaveBeenCalledWith("/"), {
+    timeout: 3000,
+  });
+  expect(replace).not.toHaveBeenCalledWith("/send-stamp/complete/1");
+});
+
 it("전송 중에는 버튼이 비활성이고 재클릭해도 요청은 한 번만 간다", async () => {
   let release: () => void = () => undefined;
   const gate = new Promise<void>((resolve) => {

@@ -40,7 +40,12 @@ const GuestMessageComposeScreen = ({
         toRequest: (content) => ({ shareLinkToken: token, ...content }),
       }}
       onSent={(response, request) => {
-        saveSentStamp({ ...response, ...request, receiverNickname });
+        if (!saveSentStamp({ ...response, ...request, receiverNickname })) {
+          return {
+            notice: SEND_STAMP_MESSAGES.completeTitle,
+            redirectTo: SEND_STAMP_ROUTES.guestHome(token),
+          };
+        }
         router.replace(SEND_STAMP_ROUTES.guestComplete(token, response.id));
       }}
       getErrorMessage={getErrorMessage}

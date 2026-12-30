@@ -9,13 +9,14 @@ interface SaveSentStampInput extends SendStampResponse {
 }
 
 // sessionStorage는 사파리 사생활 보호 모드나 웹뷰 설정에 따라 접근만으로 예외가 날 수 있어 모두 감싼다.
+// 저장했으면 true를 돌려준다. false면 완료 화면이 값을 찾지 못하므로 호출한 쪽이 다른 안내를 띄운다.
 export const saveSentStamp = ({
   id,
   createdAt,
   receiverNickname,
   keywords,
   message,
-}: SaveSentStampInput) => {
+}: SaveSentStampInput): boolean => {
   const stamp: SentStamp = {
     id,
     receiverNickname,
@@ -28,8 +29,9 @@ export const saveSentStamp = ({
       SENT_STAMP_STORAGE_KEY(id),
       JSON.stringify(stamp),
     );
+    return true;
   } catch {
-    // 저장하지 못하면 완료 화면이 값을 찾지 못해 홈으로 보낸다.
+    return false;
   }
 };
 

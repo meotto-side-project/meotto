@@ -154,6 +154,25 @@ it("전송에 성공하면 보낸 내용을 저장하고 비회원 전달 완료
   });
 });
 
+it("보낸 내용을 저장하지 못하면 전달 토스트를 띄운 뒤 비회원 홈으로 replace한다", async () => {
+  vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+    throw new Error("SecurityError");
+  });
+  const user = await prepareAndStamp();
+
+  await user.click(sendButton());
+
+  expect(await screen.findByText("토마토를 전달했어요!")).toBeInTheDocument();
+  await waitFor(
+    () =>
+      expect(replace).toHaveBeenCalledWith(
+        `/send/${SHARE_LINK_MOCK_TOKENS.valid}/done`,
+      ),
+    { timeout: 3000 },
+  );
+  expect(replace).toHaveBeenCalledTimes(1);
+});
+
 it("토큰에 URL 예약 문자가 있으면 전달 완료 경로에서 인코딩한다", async () => {
   server.use(
     http.post(apiUrl(STAMP_ENDPOINTS.send), () =>

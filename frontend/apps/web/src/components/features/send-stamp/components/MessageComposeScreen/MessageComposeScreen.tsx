@@ -70,14 +70,20 @@ const MessageComposeScreen = ({
       receiver={receiver}
       fallback={fallback}
       onSent={(response, request) => {
-        if (friend) {
+        const saved =
+          friend !== undefined &&
           saveSentStamp({
             ...response,
             ...request,
             receiverNickname: friend.nickname,
           });
-        }
         onSent?.(response);
+        if (!saved) {
+          return {
+            notice: SEND_STAMP_MESSAGES.completeTitle,
+            redirectTo: HOME_PATH,
+          };
+        }
         router.replace(SEND_STAMP_ROUTES.complete(response.id));
       }}
       backFallbackPath={HOME_PATH}

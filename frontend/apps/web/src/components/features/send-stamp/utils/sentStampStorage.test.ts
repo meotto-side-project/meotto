@@ -23,7 +23,7 @@ afterEach(() => {
 
 describe("saveSentStamp", () => {
   it("저장한 값을 id로 다시 읽는다", () => {
-    saveSentStamp({
+    const saved = saveSentStamp({
       id: 7,
       createdAt: "2026-09-20T10:00:00",
       receiverNickname: "이토마",
@@ -31,6 +31,7 @@ describe("saveSentStamp", () => {
       message: "고마워",
     });
 
+    expect(saved).toBe(true);
     expect(read(7)).toEqual({
       id: 7,
       createdAt: "2026-09-20T10:00:00",
@@ -59,19 +60,19 @@ describe("saveSentStamp", () => {
     expect(read(2)?.message).toBeNull();
   });
 
-  it("sessionStorage에 쓸 수 없어도 예외를 던지지 않는다", () => {
+  it("sessionStorage에 쓸 수 없으면 예외 없이 false를 돌려준다", () => {
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
       throw new Error("QuotaExceededError");
     });
 
-    expect(() =>
+    expect(
       saveSentStamp({
         id: 1,
         createdAt: "2026-09-20T10:00:00",
         receiverNickname: "이토마",
         keywords: ["다정해요"],
       }),
-    ).not.toThrow();
+    ).toBe(false);
   });
 });
 
