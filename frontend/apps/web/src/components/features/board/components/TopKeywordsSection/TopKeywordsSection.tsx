@@ -29,6 +29,7 @@ const TopKeywordsSection = () => {
           <Button
             size="m"
             variant="secondary"
+            className="w-auto bg-white px-5"
             disabled={topKeywords.isFetching}
             onClick={() => void topKeywords.refetch()}
           >
