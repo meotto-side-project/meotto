@@ -1,6 +1,8 @@
 import { login } from "@react-native-seoul/kakao-login";
 import NaverLogin from "@react-native-seoul/naver-login";
+import * as AppleAuthentication from "expo-apple-authentication";
 import Constants from "expo-constants";
+import { Platform } from "react-native";
 
 import type {
   SocialProvider,
@@ -25,7 +27,7 @@ const appUrlScheme = Array.isArray(rawScheme) ? rawScheme[0] : rawScheme;
 export async function requestSocialToken(
   provider: SocialProvider,
 ): Promise<SocialTokenResultPayload> {
-  if (!isProviderAvailable(provider)) {
+  if (!isProviderAvailable(provider, Platform.OS)) {
     return { provider, status: "unavailable" };
   }
 
@@ -34,6 +36,8 @@ export async function requestSocialToken(
       return requestKakaoToken();
     case "naver":
       return requestNaverToken();
+    case "apple":
+      return requestAppleToken();
     default:
       return { provider, status: "unavailable" };
   }
@@ -50,6 +54,19 @@ async function requestKakaoToken(): Promise<SocialTokenResultPayload> {
     return toTokenResult("kakao", token.accessToken);
   } catch (error) {
     return toErrorResult("kakao", error);
+  }
+}
+
+async function requestAppleToken(): Promise<SocialTokenResultPayload> {
+  try {
+    // 시뮬레이터 등 Apple 로그인을 쓸 수 없는 기기는 시스템 창을 띄우지 않고 unavailable로 답한다.
+    if (!(await AppleAuthentication.isAvailableAsync())) {
+      return { provider: "apple", status: "unavailable" };
+    }
+    const credential = await AppleAuthentication.signInAsync();
+    return toTokenResult("apple", credential.identityToken ?? undefined);
+  } catch (error) {
+    return toErrorResult("apple", error);
   }
 }
 

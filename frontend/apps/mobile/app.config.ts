@@ -51,6 +51,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       },
     ],
     "expo-secure-store",
+    "expo-apple-authentication",
     [
       "expo-image-picker",
       {

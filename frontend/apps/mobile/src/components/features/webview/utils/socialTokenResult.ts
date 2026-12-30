@@ -3,10 +3,20 @@ import type {
   SocialTokenResultPayload,
 } from "@/components/features/webview/schemas/bridge";
 
-// SDK가 있는 provider만 둔다. Apple은 SDK가 들어올 때 여기에 추가한다.
-const SDK_READY_PROVIDERS: readonly SocialProvider[] = ["kakao", "naver"];
+const SDK_READY_PROVIDERS: readonly SocialProvider[] = [
+  "kakao",
+  "naver",
+  "apple",
+];
 
-export function isProviderAvailable(provider: SocialProvider): boolean {
+// Apple 로그인은 iOS 네이티브만 지원한다. Android 요청은 unavailable로 막는다.
+export function isProviderAvailable(
+  provider: SocialProvider,
+  os: string,
+): boolean {
+  if (provider === "apple" && os !== "ios") {
+    return false;
+  }
   return SDK_READY_PROVIDERS.includes(provider);
 }
 
@@ -14,7 +24,18 @@ export function isProviderAvailable(provider: SocialProvider): boolean {
 // Android에서 카카오톡 없이 브라우저 동의 화면을 취소하면 "User denied access"(access_denied)로 온다.
 const CANCELLED_MESSAGE = /cancel|access_denied|user denied access/i;
 
+// expo-apple-authentication은 사용자가 취소하면 이 code로 reject한다.
+const CANCELLED_CODE = "ERR_REQUEST_CANCELED";
+
 export function isCancelledError(error: unknown): boolean {
+  if (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    error.code === CANCELLED_CODE
+  ) {
+    return true;
+  }
   const message =
     error instanceof Error
       ? error.message
