@@ -90,7 +90,7 @@ const BoardFriendsSection = () => {
   return (
     <section
       aria-labelledby={titleId}
-      className="mt-6 -mb-[calc(env(safe-area-inset-bottom)+var(--spacing)*30)] flex flex-1 flex-col gap-6.25 bg-white px-6.75 pt-8 pb-[calc(env(safe-area-inset-bottom)+var(--spacing)*30)]"
+      className="-mb-[calc(env(safe-area-inset-bottom)+var(--spacing)*30)] flex flex-1 flex-col gap-6.25 bg-white px-6.75 pt-8 pb-[calc(env(safe-area-inset-bottom)+var(--spacing)*30)]"
     >
       <h2 id={titleId} className="text-title font-medium text-black">
         {BOARD_MESSAGES.friendsTitle}

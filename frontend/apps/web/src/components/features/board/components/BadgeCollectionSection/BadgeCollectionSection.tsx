@@ -27,10 +27,10 @@ const BadgeCollectionSection = ({
   return (
     <section
       aria-labelledby={titleId}
-      className={cn("bg-white px-6.75 py-6", className)}
+      className={cn("bg-white px-6.75 pt-8.5 pb-10", className)}
       {...props}
     >
-      <div className="mb-3.75 flex items-center justify-between">
+      <div className="mb-3.75 flex h-7.5 items-center justify-between">
         <h2
           id={titleId}
           className="text-body-m leading-7.5 font-medium text-black"
@@ -40,7 +40,7 @@ const BadgeCollectionSection = ({
         <button
           type="button"
           onClick={onViewAll}
-          className="rounded-md bg-gray-700 p-2.5 text-label leading-7.5 font-medium text-white"
+          className="flex h-7.5 items-center rounded-full bg-gray-700 px-2.5 text-label leading-none font-medium text-white"
         >
           {BADGE_MESSAGES.viewAll}
         </button>

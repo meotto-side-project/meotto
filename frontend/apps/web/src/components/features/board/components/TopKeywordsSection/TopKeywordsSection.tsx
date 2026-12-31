@@ -64,7 +64,7 @@ const TopKeywordsSection = () => {
   return (
     <section
       aria-labelledby={titleId}
-      className="mx-6.75 mt-4 flex flex-col gap-4 rounded-sm bg-gray-50 p-5"
+      className="flex flex-col gap-5 bg-gray-50 px-6.75 pt-5 pb-8"
     >
       <h2 id={titleId} className="text-title font-medium text-black">
         {BOARD_MESSAGES.topKeywordsTitle}

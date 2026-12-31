@@ -49,6 +49,24 @@ test("내 칭찬판 페이지가 주고 받은 토마토 친구 목록을 전부
   expect(within(list).getAllByRole("listitem")).toHaveLength(30);
 });
 
+test("내 칭찬판 페이지가 많이 받은 칭찬 키워드를 보여준다", async () => {
+  renderPage();
+
+  const section = await screen.findByRole("region", {
+    name: "많이 받은 칭찬",
+  });
+  expect(await within(section).findAllByRole("listitem")).not.toHaveLength(0);
+});
+
+test("배지 전체보기를 누르면 배지 컬렉션 화면으로 이동한다", async () => {
+  const user = userEvent.setup();
+  renderPage();
+
+  await user.click(await screen.findByRole("button", { name: "전체보기" }));
+
+  expect(push).toHaveBeenCalledWith("/my/badges");
+});
+
 test("탭바에서 홈과 친구를 누르면 각 화면으로 이동한다", async () => {
   const user = userEvent.setup();
   renderPage();
