@@ -20,6 +20,8 @@ vi.mock("next/navigation", () => ({
 }));
 
 const LOGOUT_MESSAGE = JSON.stringify({ type: "AUTH_LOGOUT" });
+// Providers가 뜨면 항상 보내는 요청. 이것 말고는 앱으로 나가는 메시지가 없어야 한다.
+const PUSH_TOKEN_REQUEST = JSON.stringify({ type: "REQUEST_PUSH_TOKEN" });
 
 let postMessage: ReturnType<typeof vi.fn<(message: string) => void>>;
 
@@ -147,7 +149,7 @@ describe("이미 세션이 끝난 경우", () => {
 describe("세션을 유지하는 실패", () => {
   const expectSessionKept = async () => {
     await waitFor(() => expect(getButton()).toBeEnabled());
-    expect(postMessage).not.toHaveBeenCalled();
+    expect(postMessage.mock.calls).toEqual([[PUSH_TOKEN_REQUEST]]);
     expect(replace).not.toHaveBeenCalled();
     expect(screen.getByRole("status")).toHaveTextContent(
       ACCOUNT_MESSAGES.serverError,

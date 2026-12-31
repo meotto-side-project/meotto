@@ -21,6 +21,8 @@ vi.mock("next/navigation", () => ({
 }));
 
 const LOGOUT_MESSAGE = JSON.stringify({ type: "AUTH_LOGOUT" });
+// Providers가 뜨면 항상 보내는 요청. 이것 말고는 앱으로 나가는 메시지가 없어야 한다.
+const PUSH_TOKEN_REQUEST = JSON.stringify({ type: "REQUEST_PUSH_TOKEN" });
 const PROTECTED_TEXT = "보호된 내용";
 
 let postMessage: ReturnType<typeof vi.fn<(message: string) => void>>;
@@ -65,7 +67,7 @@ it("프로필을 마친 회원이면 보호된 내용을 보여준다", async ()
 
   expect(await screen.findByText(PROTECTED_TEXT)).toBeInTheDocument();
   expect(replace).not.toHaveBeenCalled();
-  expect(postMessage).not.toHaveBeenCalled();
+  expect(postMessage.mock.calls).toEqual([[PUSH_TOKEN_REQUEST]]);
 });
 
 it("설정 값이 null인 가입 직후 응답도 스키마를 통과해 보호된 내용을 보여준다", async () => {
@@ -127,7 +129,7 @@ it("프로필을 마치지 않은 회원이면 보호된 내용 없이 프로필
   expect(calls).toBe(1);
   expect(screen.queryByText(PROTECTED_TEXT)).not.toBeInTheDocument();
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-  expect(postMessage).not.toHaveBeenCalled();
+  expect(postMessage.mock.calls).toEqual([[PUSH_TOKEN_REQUEST]]);
 });
 
 it("캐시에 가입 전 정보가 남아 있어도 다시 불러온 정보가 프로필 완료면 이동하지 않는다", async () => {
@@ -194,7 +196,7 @@ describe("세션을 유지하는 실패", () => {
     );
     expect(screen.queryByText(PROTECTED_TEXT)).not.toBeInTheDocument();
     expect(replace).not.toHaveBeenCalled();
-    expect(postMessage).not.toHaveBeenCalled();
+    expect(postMessage.mock.calls).toEqual([[PUSH_TOKEN_REQUEST]]);
 
     await user.click(screen.getByRole("button", { name: "다시 시도" }));
 
@@ -212,7 +214,7 @@ describe("세션을 유지하는 실패", () => {
     expect(await screen.findByRole("alert")).toBeInTheDocument();
     expect(screen.queryByText(PROTECTED_TEXT)).not.toBeInTheDocument();
     expect(replace).not.toHaveBeenCalled();
-    expect(postMessage).not.toHaveBeenCalled();
+    expect(postMessage.mock.calls).toEqual([[PUSH_TOKEN_REQUEST]]);
   });
 
   it("재발급이 5xx로 실패하면 이동 없이 안내를 보여준다", async () => {
@@ -229,6 +231,6 @@ describe("세션을 유지하는 실패", () => {
     expect(await screen.findByRole("alert")).toBeInTheDocument();
     expect(screen.queryByText(PROTECTED_TEXT)).not.toBeInTheDocument();
     expect(replace).not.toHaveBeenCalled();
-    expect(postMessage).not.toHaveBeenCalled();
+    expect(postMessage.mock.calls).toEqual([[PUSH_TOKEN_REQUEST]]);
   });
 });
