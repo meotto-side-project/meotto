@@ -69,6 +69,12 @@ const FRIENDS: BoardFriendsResponse = [
     profileImageUrl: "https://images.meotto.test/profile/5.jpg",
     exchangeCount: 4,
   },
+  {
+    friendId: 6,
+    nickname: "멋쟁이 토마토 농장의 열두 번째 막내 친구",
+    profileImageUrl: null,
+    exchangeCount: 2,
+  },
   { friendId: 4, nickname: "박멋토", profileImageUrl: null, exchangeCount: 1 },
 ];
 

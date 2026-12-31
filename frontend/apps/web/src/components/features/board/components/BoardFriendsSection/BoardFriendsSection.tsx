@@ -51,12 +51,12 @@ const BoardFriendsSection = () => {
     return (
       <ul
         aria-label={BOARD_MESSAGES.friendsListLabel}
-        className="flex flex-col gap-4"
+        className="flex flex-col gap-2.5"
       >
         {friends.data.map((friend) => (
           <li
             key={friend.friendId}
-            className="flex min-w-0 items-center justify-between gap-3"
+            className="flex min-w-0 items-center justify-between gap-3 border-b border-gray-100 pb-2.5 last:border-b-0 last:pb-0"
           >
             <div className="flex min-w-0 items-center gap-3.75">
               <Avatar
@@ -65,19 +65,19 @@ const BoardFriendsSection = () => {
                 alt={BOARD_MESSAGES.friendProfile(friend.nickname)}
                 className="size-10! shrink-0"
               />
-              <span className="min-w-0 truncate text-body-m font-medium text-gray-800">
+              <span className="min-w-0 truncate text-label font-medium text-gray-700">
                 {friend.nickname}
               </span>
             </div>
-            <span className="flex shrink-0 items-center gap-1.5 text-body-m font-medium text-gray-800">
+            <span className="flex shrink-0 items-center text-label font-medium text-gray-700">
               <span className="sr-only">
                 {BOARD_MESSAGES.friendExchangeCount(
                   friend.nickname,
                   friend.exchangeCount,
                 )}
               </span>
-              <span aria-hidden="true" className="flex items-center gap-1.5">
-                <TomatoSymbol className="w-6" />
+              <span aria-hidden="true" className="flex items-center gap-2.5">
+                <TomatoSymbol className="w-6.25" />
                 {BOARD_MESSAGES.totalCount(friend.exchangeCount)}
               </span>
             </span>
@@ -90,9 +90,9 @@ const BoardFriendsSection = () => {
   return (
     <section
       aria-labelledby={titleId}
-      className="mx-6.75 mt-6 flex flex-col gap-4"
+      className="mt-6 -mb-[calc(env(safe-area-inset-bottom)+var(--spacing)*30)] flex flex-1 flex-col gap-6.25 bg-white px-6.75 pt-8 pb-[calc(env(safe-area-inset-bottom)+var(--spacing)*30)]"
     >
-      <h2 id={titleId} className="text-body-m font-medium text-gray-800">
+      <h2 id={titleId} className="text-title font-medium text-black">
         {BOARD_MESSAGES.friendsTitle}
       </h2>
       {renderBody()}
