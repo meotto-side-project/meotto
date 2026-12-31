@@ -35,6 +35,9 @@ const getStampView = (stamp?: BoardStamp) => {
   return stamp.read ? STAMP_VIEWS.read : STAMP_VIEWS.unread;
 };
 
+const SELECTED_OUTLINE =
+  "[filter:drop-shadow(2px_0_0_white)_drop-shadow(-2px_0_0_white)_drop-shadow(0_2px_0_white)_drop-shadow(0_-2px_0_white)]";
+
 const BoardStampCell = ({
   stamp,
   selected = false,
@@ -51,7 +54,10 @@ const BoardStampCell = ({
       aria-hidden="true"
       fill
       sizes="58px"
-      className="object-contain"
+      className={cn(
+        "object-contain",
+        selected && stamp && onStampSelect && SELECTED_OUTLINE,
+      )}
     />
   );
 
@@ -68,8 +74,7 @@ const BoardStampCell = ({
           data-dimmed={dimmed}
           onClick={() => onStampSelect(stamp.id)}
           className={cn(
-            "absolute inset-0 rounded-full border-2 border-transparent transition-opacity focus-visible:outline-2 focus-visible:outline-gray-800",
-            selected && "border-white",
+            "absolute inset-0 rounded-full transition-opacity focus-visible:outline-2 focus-visible:outline-gray-800",
             dimmed && "opacity-30",
           )}
         >
