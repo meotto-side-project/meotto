@@ -33,3 +33,18 @@ export const BADGE_MESSAGES = {
   tileLabel: (name: string, acquired: boolean) =>
     `${name} 배지, ${acquired ? "획득" : "잠김"}`,
 } as const;
+
+// 토스트 문구는 Spec과 Figma에 없어 임시로 둔 문구다. 디자인이 정해지면 바꾼다.
+export const BADGE_SHARE_MESSAGES = {
+  title: "내 배지 공유하기",
+  targetsLabel: "공유 대상",
+  kakao: "카카오톡",
+  naver: "네이버",
+  save: "저장하기",
+  more: "더보기",
+  confirm: "공유하기",
+  close: "닫기",
+  copySuccess: "링크를 복사했어요",
+  copyFailure: "링크를 복사하지 못했어요",
+  saveFailure: "배지 이미지를 저장하지 못했어요",
+} as const;
