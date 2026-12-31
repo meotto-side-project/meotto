@@ -45,7 +45,7 @@
 
 | 방향 | 메시지 | payload | 설명 | 상태 |
 |---|---|---|---|---|
-| 네이티브 → 웹 | `PUSH_TOKEN_RESULT` | `{ status: "granted", token: string }` \| `{ status: "denied" }` \| `{ status: "unavailable" }`(웹뷰가 아닌 일반 브라우저 등 FCM 자체가 불가한 환경) | 웹뷰 첫 로드 후 네이티브가 알림 권한 요청→FCM 토큰 발급을 시도한 결과를 1회 전달(`AUTH_STATE`와 같은 타이밍). 이후 앱이 백그라운드에서 포그라운드로 돌아올 때마다(`AppState` `background`→`active`) 권한 창 없이 다시 확인해 같은 메시지를 다시 보낸다(2026-12-30 확정, MEO-178 — 웹은 받을 때마다 C-1 호출, `visibilitychange`와 겹쳐 두 번 불려도 C-1은 멱등이라 무해). 알림 탭으로 네이티브가 새 페이지를 열면 그 페이지 로드에서도 `AUTH_STATE`와 함께 다시 보낸다. `granted`면 웹이 C-1에 토큰을 실어 보내고, `denied`·`unavailable`이면 토큰 없이 C-1을 호출(하트비트 목적) | 제안, 승인 대상 |
+| 네이티브 → 웹 | `PUSH_TOKEN_RESULT` | `{ status: "granted", token: string }` \| `{ status: "denied" }` \| `{ status: "unavailable" }`(FCM 토큰을 받을 수 없는 경우: Firebase 설정 파일 없이 만든 빌드, 에뮬레이터·시뮬레이터, 권한 확인이나 토큰 발급 실패. 일반 브라우저는 이 메시지 자체가 오지 않으므로 웹이 같은 처리를 한다) | 웹뷰 첫 로드 후 네이티브가 알림 권한 요청→FCM 토큰 발급을 시도한 결과를 1회 전달(`AUTH_STATE`와 같은 타이밍). 로그인 전 화면에서 첫 로드가 일어나면 웹이 로그인 뒤 페이지를 새로 로드하지 않아 이 메시지를 놓칠 수 있으므로, 웹이 `AUTH_LOGIN_SUCCESS`를 보내면 권한 창 없이 한 번 더 보낸다. 이후 로그인 상태에서 앱이 백그라운드에서 포그라운드로 돌아올 때마다(`AppState` `background`→`active`) 권한 창 없이 다시 확인해 같은 메시지를 다시 보낸다(2026-12-30 확정, MEO-178 — 웹은 받을 때마다 C-1 호출, `visibilitychange`와 겹쳐 두 번 불려도 C-1은 멱등이라 무해). 알림 탭으로 네이티브가 새 페이지를 열면 그 페이지 로드에서도 `AUTH_STATE`와 함께 다시 보낸다. `granted`면 웹이 C-1에 토큰을 실어 보내고, `denied`·`unavailable`이면 토큰 없이 C-1을 호출(하트비트 목적) | 제안, 승인 대상 |
 
 ## 프론트엔드 범위
 
