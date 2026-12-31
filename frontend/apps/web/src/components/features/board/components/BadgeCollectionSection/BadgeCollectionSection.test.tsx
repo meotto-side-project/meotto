@@ -136,6 +136,45 @@ it("모달에서 공유하면 해당 배지 타입으로 onShare가 호출된다
   expect(onShare).toHaveBeenCalledExactlyOnceWith("KETCHUP");
 });
 
+it("내 배지 공유하기를 누르면 공유 시트가 열리고 닫으면 상세 모달로 돌아온다 (F-35)", async () => {
+  const user = userEvent.setup();
+  renderSection();
+
+  await user.click(
+    await screen.findByRole("button", { name: "케찹 배지, 획득" }),
+  );
+  await user.click(screen.getByRole("button", { name: "내 배지 공유하기" }));
+
+  const sheet = screen.getByRole("dialog", { name: "내 배지 공유하기" });
+  expect(within(sheet).getByText("케찹")).toBeInTheDocument();
+  expect(
+    screen.getByRole("dialog", { name: "케찹 배지", hidden: true }),
+  ).toBeInTheDocument();
+
+  await user.click(within(sheet).getByRole("button", { name: "닫기" }));
+
+  expect(
+    screen.queryByRole("dialog", { name: "내 배지 공유하기" }),
+  ).not.toBeInTheDocument();
+  expect(screen.getByRole("dialog", { name: "케찹 배지" })).toBeInTheDocument();
+});
+
+it("공유 시트에서 Escape는 시트만 닫는다 (F-35)", async () => {
+  const user = userEvent.setup();
+  renderSection();
+
+  await user.click(
+    await screen.findByRole("button", { name: "케찹 배지, 획득" }),
+  );
+  await user.click(screen.getByRole("button", { name: "내 배지 공유하기" }));
+  await user.keyboard("{Escape}");
+
+  expect(
+    screen.queryByRole("dialog", { name: "내 배지 공유하기" }),
+  ).not.toBeInTheDocument();
+  expect(screen.getByRole("dialog", { name: "케찹 배지" })).toBeInTheDocument();
+});
+
 it("불러오는 동안 안내 문구를 보여준다", () => {
   renderSection();
 

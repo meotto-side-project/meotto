@@ -8,6 +8,7 @@ import { type BadgeType } from "../../constants/badges";
 import { BADGE_MESSAGES } from "../../constants/messages";
 import { useBadgesQuery } from "../../queries/useBadgesQuery";
 import BadgeDetailModal from "../BadgeDetailModal/BadgeDetailModal";
+import BadgeShareSheet from "../BadgeShareSheet/BadgeShareSheet";
 import BadgeTile from "../BadgeTile/BadgeTile";
 
 interface BadgeCollectionProps {
@@ -17,6 +18,7 @@ interface BadgeCollectionProps {
 const BadgeCollection = ({ onShare }: BadgeCollectionProps) => {
   const badges = useBadgesQuery();
   const [selected, setSelected] = useState<BadgeType | null>(null);
+  const [sharing, setSharing] = useState<BadgeType | null>(null);
 
   if (badges.isPending) {
     return (
@@ -44,6 +46,15 @@ const BadgeCollection = ({ onShare }: BadgeCollectionProps) => {
     );
   }
 
+  const sharingBadge = badges.data.find(
+    (badge) => badge.badgeType === sharing && badge.acquired,
+  );
+
+  const handleShare = (badgeType: BadgeType) => {
+    onShare?.(badgeType);
+    setSharing(badgeType);
+  };
+
   return (
     <>
       <ul
@@ -64,7 +75,13 @@ const BadgeCollection = ({ onShare }: BadgeCollectionProps) => {
           badges={badges.data}
           initialBadgeType={selected}
           onClose={() => setSelected(null)}
-          onShare={onShare}
+          onShare={handleShare}
+        />
+      )}
+      {sharingBadge && (
+        <BadgeShareSheet
+          badge={sharingBadge}
+          onClose={() => setSharing(null)}
         />
       )}
     </>
