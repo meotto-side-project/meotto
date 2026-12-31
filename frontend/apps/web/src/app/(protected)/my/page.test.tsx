@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 
@@ -36,7 +36,17 @@ test("내 칭찬판 페이지가 칭찬판 메인 화면과 탭바를 렌더링�
   expect(
     screen.getByRole("navigation", { name: "하단 메뉴" }),
   ).toBeInTheDocument();
-  expect(await screen.findByText(/\d+개/)).toBeInTheDocument();
+  const total = screen.getByRole("region", { name: "내 상자 속 전체 토마토" });
+  expect(await within(total).findByText(/\d+개/)).toBeInTheDocument();
+});
+
+test("내 칭찬판 페이지가 주고 받은 토마토 친구 목록을 전부 보여준다", async () => {
+  renderPage();
+
+  const list = await screen.findByRole("list", {
+    name: "친구별 주고 받은 토마토",
+  });
+  expect(within(list).getAllByRole("listitem")).toHaveLength(30);
 });
 
 test("탭바에서 홈과 친구를 누르면 각 화면으로 이동한다", async () => {
