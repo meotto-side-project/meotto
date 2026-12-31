@@ -134,7 +134,6 @@ const BoardStampCarousel = ({
               <BoardStampGrid
                 stamps={[]}
                 label={BOARD_MESSAGES.boxLabel(page + 1)}
-                selectedStampId={selectedStampId}
               />
             )}
           </div>

@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 
 import { apiUrl } from "@/mocks/apiUrl";
 import { server } from "@/mocks/server";
@@ -74,13 +74,25 @@ it("메시지가 없으면 메시지 영역을 숨긴다 (F-34)", async () => {
   ).toHaveLength(1);
 });
 
-it("보낸 사람이 없으면 From 이름표가 비어 있다 (F-34)", async () => {
+it("보낸 사람이 없으면 From 옆에 익명의 토마토를 보여준다 (F-34)", async () => {
   mockDetail(detail({ senderNickname: null }));
   renderCard();
 
   const from = await screen.findByText("From");
-  expect(from.parentElement).toHaveTextContent(/^From$/);
+  expect(from.parentElement).toHaveTextContent("From익명의 토마토");
   expect(screen.queryByText("김지운")).not.toBeInTheDocument();
+});
+
+it("열리면 카드가 화면 안으로 스크롤된다 (F-34)", () => {
+  const scrollIntoView = vi.fn();
+  Element.prototype.scrollIntoView = scrollIntoView;
+  mockDetail(detail());
+  renderCard();
+
+  expect(scrollIntoView).toHaveBeenCalledWith({
+    block: "nearest",
+    behavior: "smooth",
+  });
 });
 
 it("조회 중에는 로딩을 보여준다", () => {

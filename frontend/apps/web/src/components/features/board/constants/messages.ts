@@ -13,6 +13,7 @@ export const BOARD_MESSAGES = {
   retry: "다시 시도",
   detailLabel: "도장 상세",
   detailFrom: "From",
+  anonymousSender: "익명의 토마토",
   detailLoading: "도장 상세를 불러오고 있어요.",
   detailLoadFailed: "도장 상세를 불러오지 못했어요.",
   topKeywordsTitle: "많이 받은 칭찬",

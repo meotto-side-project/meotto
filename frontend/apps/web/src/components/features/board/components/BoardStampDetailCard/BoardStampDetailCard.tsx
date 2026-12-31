@@ -1,10 +1,11 @@
 "use client";
 
-import { type ComponentProps } from "react";
+import { type ComponentProps, useEffect, useRef } from "react";
 
 import Button from "@/components/ui/Button/Button";
 import TomatoSymbol from "@/components/ui/TomatoSymbol/TomatoSymbol";
 import cn from "@/lib/helpers/cn";
+import formatLetterDate from "@/lib/helpers/formatLetterDate";
 
 import { BOARD_MESSAGES } from "../../constants/messages";
 import { useBoardStampDetailQuery } from "../../queries/useBoardStampDetailQuery";
@@ -17,14 +18,11 @@ interface BoardStampDetailCardProps extends ComponentProps<"section"> {
 const MESSAGE_LINES =
   "w-full bg-[repeating-linear-gradient(to_bottom,transparent_0,transparent_calc(var(--letter-line)_-_1px),var(--color-gray-200)_calc(var(--letter-line)_-_1px),var(--color-gray-200)_var(--letter-line))] bg-local [--letter-line:2.25rem]";
 
-const formatDate = (createdAt: string) =>
-  createdAt.slice(0, 10).replaceAll("-", ". ");
-
 const StampDetail = ({ detail }: { detail: BoardStampDetail }) => (
   <>
     <div className="flex flex-col items-center gap-5.5">
       <time className="text-caption text-gray-700">
-        {formatDate(detail.createdAt)}
+        {formatLetterDate(detail.createdAt)}
       </time>
       <p className="flex items-center gap-1">
         <TomatoSymbol aria-hidden="true" className="h-5 w-5.5" />
@@ -32,7 +30,7 @@ const StampDetail = ({ detail }: { detail: BoardStampDetail }) => (
           {BOARD_MESSAGES.detailFrom}
         </span>
         <span className="text-h3 font-medium text-black">
-          {detail.senderNickname}
+          {detail.senderNickname ?? BOARD_MESSAGES.anonymousSender}
         </span>
       </p>
     </div>
@@ -66,6 +64,14 @@ const BoardStampDetailCard = ({
   ...props
 }: BoardStampDetailCardProps) => {
   const detail = useBoardStampDetailQuery(stampId);
+  const sectionRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    sectionRef.current?.scrollIntoView?.({
+      block: "nearest",
+      behavior: "smooth",
+    });
+  }, []);
 
   const renderBody = () => {
     if (detail.isPending) {
@@ -99,6 +105,7 @@ const BoardStampDetailCard = ({
 
   return (
     <section
+      ref={sectionRef}
       aria-label={BOARD_MESSAGES.detailLabel}
       className={cn(
         "flex w-full flex-col items-center gap-7.5 rounded-sm bg-white px-7.75 py-11",
