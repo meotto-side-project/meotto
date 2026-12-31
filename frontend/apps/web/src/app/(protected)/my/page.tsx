@@ -24,11 +24,11 @@ export default function MyBoardPage() {
           if (tab === "friend") router.push(HOME_ROUTES.friends);
         }}
       >
-        <TopKeywordsSection />
         <BadgeCollectionSection
-          className="mt-6"
+          className="mt-9"
           onViewAll={() => router.push(BOARD_ROUTES.badges)}
         />
+        <TopKeywordsSection />
         <BoardFriendsSection />
       </BoardScreen>
       <AccountManageSheet
