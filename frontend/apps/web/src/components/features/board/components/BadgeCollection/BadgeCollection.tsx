@@ -76,7 +76,6 @@ const BadgeCollection = ({ onShare }: BadgeCollectionProps) => {
           initialBadgeType={selected}
           onClose={() => setSelected(null)}
           onShare={handleShare}
-          className={sharingBadge && "invisible"}
         />
       )}
       {sharingBadge && (
