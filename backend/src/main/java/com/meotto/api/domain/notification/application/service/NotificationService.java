@@ -60,26 +60,41 @@ public class NotificationService {
 	}
 
 	public void notifyNewStamp(Long receiverId, String senderDisplayName, Long stampId) {
-		Optional<MemberEntity> receiver = memberRepository.findByIdAndDeletedAtIsNull(receiverId);
-		if (receiver.isEmpty()) {
-			return;
+		resolveSendableMember(receiverId).ifPresent(member -> {
+			FcmMessage fcmMessage = FcmMessage.of(
+				senderDisplayName,
+				"띵동! " + senderDisplayName + "님이 보낸 새 토마토가 도착했어요.",
+				Map.of("type", "stamp", "stampId", String.valueOf(stampId)));
+			fcmSender.sendToToken(member.getFcmToken(), fcmMessage);
+		});
+	}
+
+	public void notifyRottenTomato(Long memberId) {
+		resolveSendableMember(memberId).ifPresent(member -> {
+			FcmMessage fcmMessage = FcmMessage.of(
+				"Meotto",
+				member.getNickname() + "님의 토마토가 썩고 있어요!",
+				Map.of("type", "home"));
+			fcmSender.sendToToken(member.getFcmToken(), fcmMessage);
+		});
+	}
+
+	private Optional<MemberEntity> resolveSendableMember(Long memberId) {
+		Optional<MemberEntity> member = memberRepository.findByIdAndDeletedAtIsNull(memberId);
+		if (member.isEmpty()) {
+			return Optional.empty();
 		}
 
-		MemberEntity member = receiver.get();
-		if (Boolean.FALSE.equals(member.getNotificationEnabled())) {
-			return;
+		MemberEntity entity = member.get();
+		if (Boolean.FALSE.equals(entity.getNotificationEnabled())) {
+			return Optional.empty();
 		}
 
-		String fcmToken = member.getFcmToken();
-		if (fcmToken == null) {
-			return;
+		if (entity.getFcmToken() == null) {
+			return Optional.empty();
 		}
 
-		FcmMessage fcmMessage = FcmMessage.of(
-			senderDisplayName,
-			"띵동! " + senderDisplayName + "님이 보낸 새 토마토가 도착했어요.",
-			Map.of("type", "stamp", "stampId", String.valueOf(stampId)));
-		fcmSender.sendToToken(fcmToken, fcmMessage);
+		return member;
 	}
 
 	private MemberEntity getCurrentMemberEntity() {

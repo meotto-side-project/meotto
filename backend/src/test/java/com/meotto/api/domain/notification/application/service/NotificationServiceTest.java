@@ -218,4 +218,77 @@ class NotificationServiceTest {
 		assertThat(fcmMessage.data()).containsEntry("type", "stamp");
 		assertThat(fcmMessage.data()).containsEntry("stampId", "10");
 	}
+
+	@Test
+	void notifyRottenTomato_수신자가_없으면_발송하지_않는다() {
+		when(memberRepository.findByIdAndDeletedAtIsNull(1L)).thenReturn(Optional.empty());
+
+		notificationService.notifyRottenTomato(1L);
+
+		verify(fcmSender, never()).sendToToken(anyString(), org.mockito.ArgumentMatchers.any());
+	}
+
+	@Test
+	void notifyRottenTomato_notificationEnabled가_false면_발송하지_않는다() {
+		MemberEntity member = memberEntity(1L);
+		member.updateNotificationEnabled(false);
+		member.updateFcmToken("token-a");
+		when(memberRepository.findByIdAndDeletedAtIsNull(1L)).thenReturn(Optional.of(member));
+
+		notificationService.notifyRottenTomato(1L);
+
+		verify(fcmSender, never()).sendToToken(anyString(), org.mockito.ArgumentMatchers.any());
+	}
+
+	@Test
+	void notifyRottenTomato_notificationEnabled가_null이면_발송한다() {
+		MemberEntity member = memberEntity(1L);
+		member.updateFcmToken("token-a");
+		when(memberRepository.findByIdAndDeletedAtIsNull(1L)).thenReturn(Optional.of(member));
+
+		notificationService.notifyRottenTomato(1L);
+
+		verify(fcmSender).sendToToken(anyString(), org.mockito.ArgumentMatchers.any());
+	}
+
+	@Test
+	void notifyRottenTomato_notificationEnabled가_true면_발송한다() {
+		MemberEntity member = memberEntity(1L);
+		member.updateNotificationEnabled(true);
+		member.updateFcmToken("token-a");
+		when(memberRepository.findByIdAndDeletedAtIsNull(1L)).thenReturn(Optional.of(member));
+
+		notificationService.notifyRottenTomato(1L);
+
+		verify(fcmSender).sendToToken(anyString(), org.mockito.ArgumentMatchers.any());
+	}
+
+	@Test
+	void notifyRottenTomato_fcmToken이_없으면_발송하지_않는다() {
+		MemberEntity member = memberEntity(1L);
+		when(memberRepository.findByIdAndDeletedAtIsNull(1L)).thenReturn(Optional.of(member));
+
+		notificationService.notifyRottenTomato(1L);
+
+		verify(fcmSender, never()).sendToToken(anyString(), org.mockito.ArgumentMatchers.any());
+	}
+
+	@Test
+	void notifyRottenTomato_발송시_FcmMessage가_명세대로_구성된다() {
+		MemberEntity member = memberEntity(1L);
+		member.updateFcmToken("token-a");
+		when(memberRepository.findByIdAndDeletedAtIsNull(1L)).thenReturn(Optional.of(member));
+
+		notificationService.notifyRottenTomato(1L);
+
+		ArgumentCaptor<String> tokenCaptor = ArgumentCaptor.forClass(String.class);
+		ArgumentCaptor<FcmMessage> messageCaptor = ArgumentCaptor.forClass(FcmMessage.class);
+		verify(fcmSender).sendToToken(tokenCaptor.capture(), messageCaptor.capture());
+
+		assertThat(tokenCaptor.getValue()).isEqualTo("token-a");
+		FcmMessage fcmMessage = messageCaptor.getValue();
+		assertThat(fcmMessage.title()).isEqualTo("Meotto");
+		assertThat(fcmMessage.body()).isEqualTo("닉네임님의 토마토가 썩고 있어요!");
+		assertThat(fcmMessage.data()).containsEntry("type", "home");
+	}
 }

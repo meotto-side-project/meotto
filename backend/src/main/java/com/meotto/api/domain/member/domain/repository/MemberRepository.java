@@ -41,4 +41,8 @@ public interface MemberRepository extends JpaRepository<MemberEntity, Long> {
 	List<MemberEntity> findAllByIdInAndDeletedAtIsNull(Collection<Long> ids);
 
 	Optional<MemberEntity> findByFcmTokenAndDeletedAtIsNull(String fcmToken);
+
+	@Query("SELECT m FROM MemberEntity m WHERE m.deletedAt IS NULL AND m.lastActiveAt IS NOT NULL "
+		+ "AND (m.notificationEnabled IS NULL OR m.notificationEnabled = true)")
+	List<MemberEntity> findAllByLastActiveAtIsNotNullAndNotificationEnabledIsNotFalseAndDeletedAtIsNull();
 }
