@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, test } from "vitest";
 
 import { BOARD_ENDPOINTS } from "@/components/features/board/constants/url";
 import {
+  boardStampDetailSchema,
   boardStampsResponseSchema,
   topKeywordsResponseSchema,
 } from "@/components/features/board/schemas/board";
@@ -135,5 +136,61 @@ describe("GET /api/boards/me/top-keywords 목 (C-3)", () => {
     const { body } = await fetchTopKeywords(BOARD_ENDPOINTS.topKeywords(5));
 
     expect(body).toEqual([]);
+  });
+});
+
+const fetchDetail = (stampId: number) =>
+  fetch(apiUrl(BOARD_ENDPOINTS.stampDetail(stampId)));
+
+describe("GET /api/boards/me/stamps/{stampId} 목 (C-2)", () => {
+  it("목록의 도장이면 계약 스키마를 만족하고 목록과 같은 발신자·시각이다", async () => {
+    const list = await fetchStamps(0);
+    const [first] = list.body.content;
+
+    const response = await fetchDetail(first.id);
+    const body = boardStampDetailSchema.parse(await response.json());
+
+    expect(response.status).toBe(200);
+    expect(body).toMatchObject({
+      id: first.id,
+      senderNickname: first.senderNickname,
+      createdAt: first.createdAt,
+    });
+  });
+
+  it("키워드 0개, 메시지 null, 발신자 null 도장이 있고 둘 다 비는 도장은 없다", async () => {
+    const details = await Promise.all(
+      Array.from({ length: 47 }, async (_, index) =>
+        boardStampDetailSchema.parse(
+          await (await fetchDetail(index + 1)).json(),
+        ),
+      ),
+    );
+
+    expect(details.some(({ keywords }) => keywords.length === 0)).toBe(true);
+    expect(details.some(({ message }) => message === null)).toBe(true);
+    expect(details.some(({ senderNickname }) => senderNickname === null)).toBe(
+      true,
+    );
+    expect(
+      details.some(
+        ({ keywords, message }) => keywords.length === 0 && message === null,
+      ),
+    ).toBe(false);
+  });
+
+  it("없는 id와 범위 밖 id는 STAMP_NOT_FOUND 404다", async () => {
+    const outOfRange = await fetchDetail(9999);
+    const missing = await fetchDetail(0);
+
+    expect(outOfRange.status).toBe(404);
+    expect(await outOfRange.json()).toMatchObject({ name: "STAMP_NOT_FOUND" });
+    expect(missing.status).toBe(404);
+  });
+
+  it("empty 상태에서는 모든 id가 404다", async () => {
+    setBoardMockScenario("empty");
+
+    expect((await fetchDetail(1)).status).toBe(404);
   });
 });
