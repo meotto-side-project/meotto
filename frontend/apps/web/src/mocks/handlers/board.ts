@@ -5,6 +5,7 @@ import { BOARD_ENDPOINTS } from "@/components/features/board/constants/url";
 import {
   type BoardFriendsResponse,
   type BoardStamp,
+  type BoardStampDetail,
   type BoardStampsResponse,
   type TopKeywordsResponse,
 } from "@/components/features/board/schemas/board";
@@ -43,6 +44,26 @@ const buildStamps = (scenario: BoardMockScenario): BoardStamp[] => {
   }
   const total = scenario === "full" ? BOARD_PAGE_SIZE : MANY_TOTAL;
   return Array.from({ length: total }, (_, index) => buildStamp(index + 1));
+};
+
+const NO_KEYWORDS_INTERVAL = 4;
+const NO_MESSAGE_INTERVAL = 3;
+const DETAIL_KEYWORDS = ["재미있어요", "다정해요", "센스있어요"] as const;
+const DETAIL_MESSAGE =
+  "어쩌고 저쩌고 칭찬해. 늘 먼저 하는 너의 모습은 정말 멋있어.";
+
+const buildStampDetail = (stamp: BoardStamp): BoardStampDetail => {
+  const noKeywords = stamp.id % NO_KEYWORDS_INTERVAL === 0;
+  const noMessage = !noKeywords && stamp.id % NO_MESSAGE_INTERVAL === 0;
+  return {
+    id: stamp.id,
+    senderNickname: stamp.senderNickname,
+    keywords: noKeywords
+      ? []
+      : DETAIL_KEYWORDS.slice(0, (stamp.id % DETAIL_KEYWORDS.length) + 1),
+    message: noMessage ? null : DETAIL_MESSAGE,
+    createdAt: stamp.createdAt,
+  };
 };
 
 const TOP_KEYWORDS: TopKeywordsResponse = [
@@ -132,6 +153,17 @@ export const boardHandlers = [
     }
     const limit = parseLimit(new URL(request.url).searchParams.get("limit"));
     return HttpResponse.json(TOP_KEYWORDS.slice(0, limit));
+  }),
+  http.get(apiUrl(`${BOARD_ENDPOINTS.stampsPath}/:stampId`), ({ params }) => {
+    const stampId = Number(params.stampId);
+    const stamp = buildStamps(scenario).find(({ id }) => id === stampId);
+    if (!stamp) {
+      return HttpResponse.json(
+        { name: "STAMP_NOT_FOUND", message: "도장을 찾을 수 없습니다." },
+        { status: 404 },
+      );
+    }
+    return HttpResponse.json(buildStampDetail(stamp));
   }),
   http.get(apiUrl(BOARD_ENDPOINTS.friends), () =>
     HttpResponse.json(buildFriends(scenario)),

@@ -10,15 +10,25 @@ import { BOARD_MESSAGES } from "../../constants/messages";
 import { useBoardStampsQuery } from "../../queries/useBoardStampsQuery";
 import BoardStampGrid from "../BoardStampGrid/BoardStampGrid";
 
-interface BoardStampCarouselProps extends ComponentProps<"div"> {
+interface BoardStampSelection {
+  selectedStampId?: number | null;
+  onStampSelect?: (stampId: number) => void;
+}
+
+interface BoardStampCarouselProps
+  extends ComponentProps<"div">, BoardStampSelection {
   pageCount: number;
 }
 
-interface BoardStampPaneProps {
+interface BoardStampPaneProps extends BoardStampSelection {
   page: number;
 }
 
-const BoardStampPane = ({ page }: BoardStampPaneProps) => {
+const BoardStampPane = ({
+  page,
+  selectedStampId,
+  onStampSelect,
+}: BoardStampPaneProps) => {
   const stamps = useBoardStampsQuery(page);
 
   return (
@@ -26,6 +36,8 @@ const BoardStampPane = ({ page }: BoardStampPaneProps) => {
       <BoardStampGrid
         stamps={stamps.data?.content ?? []}
         label={BOARD_MESSAGES.boxLabel(page + 1)}
+        selectedStampId={selectedStampId}
+        onStampSelect={onStampSelect}
       />
       {stamps.isPending && (
         <p role="status" className="mt-2 text-body-s text-gray-500">
@@ -53,6 +65,8 @@ const BoardStampPane = ({ page }: BoardStampPaneProps) => {
 
 const BoardStampCarousel = ({
   pageCount,
+  selectedStampId,
+  onStampSelect,
   className,
   ...props
 }: BoardStampCarouselProps) => {
@@ -111,7 +125,11 @@ const BoardStampCarousel = ({
             className="w-full shrink-0 snap-center"
           >
             {Math.abs(page - activePage) <= BOARD_PRELOAD_RANGE ? (
-              <BoardStampPane page={page} />
+              <BoardStampPane
+                page={page}
+                selectedStampId={selectedStampId}
+                onStampSelect={onStampSelect}
+              />
             ) : (
               <BoardStampGrid
                 stamps={[]}

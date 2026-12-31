@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { type ComponentProps, type ReactNode } from "react";
+import { type ComponentProps, type ReactNode, useState } from "react";
 
 import Button from "@/components/ui/Button/Button";
 
@@ -10,6 +10,7 @@ import { useBoardStampsQuery } from "../../queries/useBoardStampsQuery";
 import { getBoardPageCount } from "../../utils/boardPage";
 import BoardShell from "../BoardShell/BoardShell";
 import BoardStampCarousel from "../BoardStampCarousel/BoardStampCarousel";
+import BoardStampDetailCard from "../BoardStampDetailCard/BoardStampDetailCard";
 import BoardStampGrid from "../BoardStampGrid/BoardStampGrid";
 
 interface BoardScreenProps {
@@ -28,6 +29,11 @@ const BoardScreen = ({
   onTabSelect,
 }: BoardScreenProps) => {
   const stamps = useBoardStampsQuery();
+  const [selectedStampId, setSelectedStampId] = useState<number | null>(null);
+
+  const handleStampSelect = (stampId: number) => {
+    setSelectedStampId((current) => (current === stampId ? null : stampId));
+  };
 
   const renderTotal = () => {
     if (stamps.isPending) {
@@ -71,6 +77,8 @@ const BoardScreen = ({
       return (
         <BoardStampCarousel
           pageCount={getBoardPageCount(stamps.data.totalCount)}
+          selectedStampId={selectedStampId}
+          onStampSelect={handleStampSelect}
         />
       );
     }
@@ -105,6 +113,13 @@ const BoardScreen = ({
         />
       </section>
       <div className="mx-6.75 mt-4">{stampGrid ?? renderStampGrid()}</div>
+      {selectedStampId !== null && (
+        <BoardStampDetailCard
+          key={selectedStampId}
+          stampId={selectedStampId}
+          className="mx-6.75 mt-4"
+        />
+      )}
       {children}
     </BoardShell>
   );
