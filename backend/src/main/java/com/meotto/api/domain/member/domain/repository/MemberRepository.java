@@ -36,4 +36,6 @@ public interface MemberRepository extends JpaRepository<MemberEntity, Long> {
 		Long excludeMemberId);
 
 	List<MemberEntity> findAllByIdInAndDeletedAtIsNull(Collection<Long> ids);
+
+	Optional<MemberEntity> findByFcmTokenAndDeletedAtIsNull(String fcmToken);
 }
