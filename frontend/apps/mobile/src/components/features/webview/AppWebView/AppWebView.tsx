@@ -163,6 +163,7 @@ export default function AppWebView({
   };
 
   // 웹뷰 기반이라 포그라운드로 돌아와도 페이지가 다시 로드되지 않는다. 웹이 접속 시각을 갱신(C-1)하도록 다시 알린다.
+  // C-1은 로그인이 필요한 API라 로그인 전에는 보내지 않는다.
   const resendPushTokenResult = useEffectEvent(() => {
     void sendPushTokenResult(false);
   });
@@ -171,6 +172,7 @@ export default function AppWebView({
     let previous = AppState.currentState;
     const subscription = AppState.addEventListener("change", (next) => {
       const resend =
+        loggedInRef.current &&
         pushTokenSentRef.current &&
         shouldResendOnAppStateChange(previous, next);
       previous = next;
@@ -214,6 +216,8 @@ export default function AppWebView({
       case BRIDGE_MESSAGE_TYPE.authLoginSuccess:
         loggedInRef.current = true;
         void saveLoggedIn();
+        // 웹은 로그인 뒤 페이지를 새로 로드하지 않고 클라이언트 라우팅으로 넘어가, 로그인 전 화면에서 받은 결과를 놓쳤을 수 있다.
+        void sendPushTokenResult(false, true);
         break;
       case BRIDGE_MESSAGE_TYPE.authLogout:
         loggedInRef.current = false;
