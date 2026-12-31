@@ -2,6 +2,8 @@ package com.meotto.api.domain.member.domain.entity;
 
 import java.time.LocalDateTime;
 
+import org.hibernate.annotations.DynamicUpdate;
+
 import com.meotto.api.domain.member.domain.model.Member;
 import com.meotto.api.domain.member.domain.model.enums.MemberRole;
 import com.meotto.api.domain.member.domain.model.enums.OAuthProvider;
@@ -20,6 +22,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 @Entity
+@DynamicUpdate
 @Table(name = "member", uniqueConstraints = {
 	@UniqueConstraint(columnNames = {"provider", "provider_id"}),
 	@UniqueConstraint(columnNames = {"handle"})
