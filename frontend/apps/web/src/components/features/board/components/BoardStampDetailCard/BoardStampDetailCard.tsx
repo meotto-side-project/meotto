@@ -108,7 +108,7 @@ const BoardStampDetailCard = ({
       ref={sectionRef}
       aria-label={BOARD_MESSAGES.detailLabel}
       className={cn(
-        "flex w-full flex-col items-center gap-7.5 rounded-sm bg-white px-7.75 py-11",
+        "flex flex-col items-center gap-7.5 rounded-sm bg-white px-7.75 py-11",
         className,
       )}
       {...props}

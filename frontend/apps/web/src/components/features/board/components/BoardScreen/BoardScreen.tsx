@@ -117,7 +117,7 @@ const BoardScreen = ({
         <BoardStampDetailCard
           key={selectedStampId}
           stampId={selectedStampId}
-          className="mx-6.75 mt-4 w-auto"
+          className="mx-6.75 mt-4"
         />
       )}
       {children}
