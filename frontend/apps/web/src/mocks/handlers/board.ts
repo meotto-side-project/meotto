@@ -1,13 +1,18 @@
 import { http, HttpResponse } from "msw";
 
+import { BOARD_PAGE_SIZE } from "@/components/features/board/constants/board";
 import { BOARD_ENDPOINTS } from "@/components/features/board/constants/url";
-import { type TopKeywordsResponse } from "@/components/features/board/schemas/board";
+import {
+  type BoardStamp,
+  type BoardStampsResponse,
+  type TopKeywordsResponse,
+} from "@/components/features/board/schemas/board";
 
 import { apiUrl } from "../apiUrl";
 
-export type BoardMockScenario = "many" | "empty";
+export type BoardMockScenario = "many" | "full" | "empty";
 
-const SCENARIOS: readonly BoardMockScenario[] = ["many", "empty"];
+const SCENARIOS: readonly BoardMockScenario[] = ["many", "full", "empty"];
 const DEFAULT_SCENARIO: BoardMockScenario = "many";
 
 const isScenario = (value: string | undefined): value is BoardMockScenario =>
@@ -16,6 +21,27 @@ const isScenario = (value: string | undefined): value is BoardMockScenario =>
 const initialScenario = (): BoardMockScenario => {
   const fromEnv = process.env.NEXT_PUBLIC_BOARD_MOCK_SCENARIO;
   return isScenario(fromEnv) ? fromEnv : DEFAULT_SCENARIO;
+};
+
+const MANY_TOTAL = 47;
+const FIRST_UNREAD_ID = 38;
+const NULL_NICKNAME_INTERVAL = 5;
+const NICKNAMES = ["김지운", "이토마", "박멋토", "Tomato Kim"] as const;
+
+const buildStamp = (id: number): BoardStamp => ({
+  id,
+  senderNickname:
+    id % NULL_NICKNAME_INTERVAL === 0 ? null : NICKNAMES[id % NICKNAMES.length],
+  read: id < FIRST_UNREAD_ID,
+  createdAt: new Date(Date.UTC(2026, 8, 1, 0, id)).toISOString().slice(0, -1),
+});
+
+const buildStamps = (scenario: BoardMockScenario): BoardStamp[] => {
+  if (scenario === "empty") {
+    return [];
+  }
+  const total = scenario === "full" ? BOARD_PAGE_SIZE : MANY_TOTAL;
+  return Array.from({ length: total }, (_, index) => buildStamp(index + 1));
 };
 
 const TOP_KEYWORDS: TopKeywordsResponse = [
@@ -45,12 +71,42 @@ const parseLimit = (value: string | null) => {
   return Number.isInteger(limit) && limit > 0 ? limit : DEFAULT_LIMIT;
 };
 
+const parseNonNegativeInt = (value: string | null, fallback: number) => {
+  const parsed = Number(value);
+  return value !== null && Number.isInteger(parsed) && parsed >= 0
+    ? parsed
+    : fallback;
+};
+
+const checkInHandler = http.post(
+  apiUrl(BOARD_ENDPOINTS.checkIn),
+  () => new HttpResponse(null, { status: 204 }),
+);
+
 export const boardHandlers = [
+  checkInHandler,
   http.get(apiUrl(BOARD_ENDPOINTS.topKeywordsPath), ({ request }) => {
     if (scenario === "empty") {
       return HttpResponse.json([]);
     }
     const limit = parseLimit(new URL(request.url).searchParams.get("limit"));
     return HttpResponse.json(TOP_KEYWORDS.slice(0, limit));
+  }),
+  http.get(apiUrl(BOARD_ENDPOINTS.stampsPath), ({ request }) => {
+    const params = new URL(request.url).searchParams;
+    const page = parseNonNegativeInt(params.get("page"), 0);
+    const requestedSize = parseNonNegativeInt(
+      params.get("size"),
+      BOARD_PAGE_SIZE,
+    );
+    const size = requestedSize > 0 ? requestedSize : BOARD_PAGE_SIZE;
+    const all = buildStamps(scenario);
+    const body: BoardStampsResponse = {
+      content: all.slice(page * size, (page + 1) * size),
+      totalCount: all.length,
+      page,
+      size,
+    };
+    return HttpResponse.json(body);
   }),
 ];

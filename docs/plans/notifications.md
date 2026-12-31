@@ -4,6 +4,7 @@
 - F-ID: F-60 ~ F-64 (F-61 찌르기는 Spec "범위 밖"이라 이 Plan에 Task 없음, 다음 MVP)
 - 상태: approved (2026-12-29 팀원 승인, PR #233)
 - 선행 Plan: `send-stamp`(F-22 발송 시점, F-24 비회원 발신) 하드, 구현됨 / `home`(F-10·F-13 탭 시 이동, `GET /api/home/new-letters`) 하드, 구현됨 / `mypage-settings`(`notificationEnabled` 필드) 하드, 구현됨 / `my-board`(F-30 배너 빈 슬롯) 하드(approved, FE 구현은 아직 — 아래 참고) / `auth-onboarding`(웹뷰 브리지 패턴) 소프트
+- 선행 인프라(Plan 아님, Linear 이슈): **MEO-30 `Firebase, 인프라 설정`** 하드, 미완료(2026-11-02부터 In Progress, 담당자 양래은, 설명·진행 기록 없음) — 아래 참고
 - Linear 상위 이슈: FE MEO-172, BE MEO-173
 
 ## 선행 Plan과 가정
@@ -15,13 +16,14 @@
 | mypage-settings (`notificationEnabled`) | 하드 | approved, 구현됨 | `Member.notificationEnabled`(`PATCH /api/members/me/settings`로 이미 읽기/쓰기 구현됨)가 `false`면 F-60~F-63 푸시를 보내지 않는다(F-64 인앱 배너는 무관, Spec AC). `notification_enabled` 서버 기본값이 `notifications` Plan의 보류였는데(`mypage-settings.md:45`), 이 Plan은 **컬럼 기본값을 바꾸지 않고 기존 FE 처리(서버 응답이 `null`이면 On으로 표시)를 그대로 쓰기로 확정**한다 — 새 마이그레이션 불필요 |
 | my-board (F-30 배너 빈 슬롯) | 하드 | approved(PR #232 머지됨), **FE 구현은 아직** | `my-board.md`가 F-30 메인 화면에 알림 배너 자리를 빈 슬롯으로 비워뒀다(Spec 제목은 "내 칭찬판"이라 my-board 화면이 맞다, home.md가 아니다). Plan은 승인·머지됐지만 F-30 화면 자체(`T-F30-02`, Linear MEO-162)는 아직 구현 전이다. 이 Plan의 F-64 Task(`T-F64-01`)는 **my-board의 F-30 화면이 실제로 구현된 뒤에만 시작**할 수 있다(코드가 없으면 채울 슬롯이 없음) — my-board `T-F30-02`를 하드 선행으로 둔다 |
 | auth-onboarding (웹뷰 브리지 패턴) | 소프트 | approved, 구현됨 | `REQUEST_SOCIAL_TOKEN`/`SOCIAL_TOKEN_RESULT`, `AUTH_LOGOUT`과 같은 "네이티브가 값을 요청/전달하고 웹이 구독" 패턴을 그대로 따른다(`lib/bridge/`에 구독 함수 추가, Zod 검증, 계약 밖 메시지 무시). 새 코드 의존은 없고 패턴만 참고 |
+| MEO-30 Firebase 인프라 설정 (Plan 아님, Linear 이슈) | 하드 | In Progress, 미완료 | 실제 Firebase 프로젝트 생성, BE용 서비스 계정 자격증명(`FCM_CREDENTIALS_PATH`) 발급·운영 환경변수(`FCM_ENABLED=true`) 설정, 모바일용 `google-services.json`/`GoogleService-Info.plist`·iOS APNs 키 발급이 범위다. `global/infrastructure/fcm`(`FcmConfig`·`FcmSender`·`FcmProperties`) 코드 자체는 이미 스캐폴드에 있고 이 Plan은 그대로 재사용하지만, `application.yml`/`application-prod.yml`의 `fcm.enabled` 기본값이 `false`라 **이 이슈가 끝나기 전까지는 실제 푸시가 발송되지 않는다**(코드 작성·단위 테스트는 `FcmSender` 모킹으로 가능해 막히지 않음). `T-F60-02`(FE-mobile)의 "선행 준비물"과 `T-F60-99`(실서버 연동 확인)가 이 이슈에 의존한다 |
 
 ## 결정 사항
 
 - **FCM 기기 토큰 저장(2026-12-24 확정, 사용자 승인)**: `Member`에 nullable `fcm_token` 컬럼 1개를 추가한다(별도 `device_token` 테이블 아님 — 현재 아키텍처상 로그인은 사실상 한 기기 기준이라는 전제, 여러 기기 동시 로그인·동시 푸시가 필요해지면 그때 테이블로 분리). **데이터 모델 변경, 승인 필요** (아래 표).
 - **F-62(토마토 썩음) 배치 방식**: 저장소에 `@Scheduled` 전례가 없어(`grep` 결과 0건, `@EnableScheduling`은 `MeottoApiApplication`에 이미 켜져 있음) Spring `@Scheduled`(cron, 매일 1회)로 새로 만든다(제안, 승인 대상). 재발송 간격(7일 배수)은 **새 컬럼 없이** 계산한다: 매일 같은 시각에 도는 배치에서 `daysSinceLastActive = 오늘 - lastActiveAt` 를 구해 `daysSinceLastActive >= 7 && (daysSinceLastActive - 7) % 7 == 0`이면 발송한다. 배치가 매일 정확히 같은 시각에 돈다는 전제에서는 정확히 7, 14, 21...일째에만 발송되고, 별도 "마지막 발송 시각" 컬럼이 없어도 안전하다(제안, 승인 대상).
 - **F-63(보내기 리마인드) "오늘 이미 보낸 사용자" 판정**: 새 컬럼 없이 `StampRepository`에 "이번 사용자가 오늘(Asia/Seoul) 보낸 Stamp가 있는지" 조회 메서드를 추가해 판정한다(home의 "이번 달" 범위 조회와 같은 패턴, 날짜만 하루 단위로 좁힘).
-- **`lastActiveAt` 갱신 시점(2026-12-24 확정, 2026-12-28 PR #233 리뷰로 호출 시점 확대)**: 별도 "하트비트" API를 새로 만들지 않고, **토큰 등록 API(C-1) 호출 시 항상 `lastActiveAt`을 갱신**한다. 단, **앱 부트스트랩(첫 로드) 때만 부르면 부족하다** — 이 앱은 웹뷰 기반이라 백그라운드에 있다가 다시 열 때 페이지를 새로 로드하지 않으므로, 매일 쓰더라도 완전히 껐다 켜지 않으면 `lastActiveAt`이 갱신되지 않아 F-62(토마토 썩음)가 잘못 나갈 수 있다. 그래서 C-1은 **부트스트랩 시 1회**뿐 아니라 **앱이 포그라운드로 돌아올 때마다**도 호출한다(네이티브는 `AppState`가 `active`로 바뀔 때, 웹은 `visibilitychange`로 `visible`이 될 때 — 둘 다 이미 열려 있는 웹뷰에 메시지를 보내거나 웹이 직접 호출하면 되므로 새 브리지 메시지는 필요 없다). 토큰 발급 가능 여부와 무관하게 호출한다(토큰이 없으면 `fcmToken: null`로 호출 — 등록은 스킵하되 접속 시각은 갱신됨).
+- **`lastActiveAt` 갱신 시점(2026-12-24 확정, 2026-12-28 PR #233 리뷰로 호출 시점 확대, 2026-12-31 T-F60-00 구현 반영으로 C-2까지 확대)**: 별도 "하트비트" API를 새로 만들지 않고, **토큰 등록 API(C-1) 호출 시 항상 `lastActiveAt`을 갱신**한다. 단, **앱 부트스트랩(첫 로드) 때만 부르면 부족하다** — 이 앱은 웹뷰 기반이라 백그라운드에 있다가 다시 열 때 페이지를 새로 로드하지 않으므로, 매일 쓰더라도 완전히 껐다 켜지 않으면 `lastActiveAt`이 갱신되지 않아 F-62(토마토 썩음)가 잘못 나갈 수 있다. 그래서 C-1은 **부트스트랩 시 1회**뿐 아니라 **앱이 포그라운드로 돌아올 때마다**도 호출한다(네이티브는 `AppState`가 `active`로 바뀔 때, 웹은 `visibilitychange`로 `visible`이 될 때 — 둘 다 이미 열려 있는 웹뷰에 메시지를 보내거나 웹이 직접 호출하면 되므로 새 브리지 메시지는 필요 없다). 토큰 발급 가능 여부와 무관하게 호출한다(토큰이 없으면 `fcmToken: null`로 호출 — 등록은 스킵하되 접속 시각은 갱신됨). **C-2(토큰 해제)도 호출 시 `lastActiveAt`을 갱신한다** — 로그아웃·탈퇴도 실제 접속 활동이라 반영하는 쪽이 `lastActiveAt` 데이터의 정확도가 높고, F-62 판정(마지막 접속일 기준 7일 배수)에 해가 되지 않는다.
 - **F-60 알림 데이터 페이로드**: FCM `data`에 `{ type: "stamp", stampId }`를 담아 보낸다(F-62/63은 `{ type: "home" }`). 네이티브가 알림 탭 시 이 `data`로 웹뷰 딥링크 경로를 만든다(제안, 승인 대상).
 - **F-64 인앱 배너는 BE API를 새로 만들지 않는다(2026-12-24 확정, 2026-12-27 재검토·정정 — PR #233 리뷰 반영)**: 노출 조건·재노출 판정 둘 다 이미 구현된 **home의 C-2(`GET /api/home/new-letters`)** 응답을 그대로 쓴다(`newLetterCount`만으로는 부족함을 재검토 중 확인 — 아래 사유). 응답 배열이 비어 있지 않으면 배너를 노출한다. "`X`를 누르면 다음 새 토마토 오기 전까지 다시 노출 안 됨"은 **닫은 시점에 응답에 있던 항목들의 `id` 중 최댓값(`maxSeenUnreadId`)**을 로컬에 저장해, 이후 조회한 안 읽은 목록에 그 값보다 큰 `id`가 하나라도 있으면 다시 노출하는 방식으로 구현한다. (최초 2026-12-24 결정은 "닫을 때의 `newLetterCount`를 저장해 비교"였는데, 예를 들어 3개에서 닫고 1개를 읽어 2개가 남은 뒤 새 토마토 1개가 더 와서 다시 3개가 되면 저장값과 같아져 배너가 안 뜨는 결함이 있었다 — `id` 최댓값 비교로 바꿔 해결함. `newLetterCount`만 쓰는 방식은 폐기한다.)
 - **FCM 토큰 중복 저장 방지(2026-12-27 확정, PR #233 리뷰 반영)**: 토큰은 기기 단위인데 저장은 회원 단위라, 로그아웃 시 C-2(토큰 해제) 호출이 실패하면(세션 만료 401, 네트워크 오류 등) 이전 사용자의 토큰이 남아 같은 기기에 로그인한 다음 사용자에게 남의 푸시(발신자 이름 포함)가 갈 수 있다. 막는 방법 둘:
@@ -67,7 +69,7 @@
 | ID | Method | Path | 인증 | Request | Response | 에러(name) | F-ID | 상태 |
 |---|---|---|---|---|---|---|---|---|
 | C-1 | POST | /api/notifications/fcm-token | 필요 | `{ fcmToken: string \| null }` | 204 (호출 시 `lastActiveAt` 항상 갱신, `fcmToken`이 `null`이 아니면 저장. 저장 전 같은 토큰을 가진 다른 회원이 있으면 그 회원의 토큰을 먼저 `null`로 비움 — "결정 사항" 참고) | - | F-60, F-62, F-63 | 확정 |
-| C-2 | DELETE | /api/notifications/fcm-token | 필요 | - | 204 (저장된 토큰을 `null`로 비움, 토큰이 이미 없어도 204, 멱등) | - | F-60, F-62, F-63 | 확정 |
+| C-2 | DELETE | /api/notifications/fcm-token | 필요 | - | 204 (호출 시 `lastActiveAt` 항상 갱신, 저장된 토큰을 `null`로 비움, 토큰이 이미 없어도 204, 멱등) | - | F-60, F-62, F-63 | 확정 |
 
 - 공통: 응답 상태코드와 오류 형식은 `backend/CLAUDE.md`의 "API 응답 표준"을 따른다 (`{ name, message }`).
 - `mypage-settings.md:55`가 이미 "로그아웃·회원탈퇴 시 푸시 토큰 해제는 `notifications`의 C-2를 호출한다"고 적어뒀다 — 이 Plan의 C-2가 그 자리다. 순서(C-1=등록, C-2=해제)를 그 문서의 기대와 맞췄다.
@@ -76,12 +78,13 @@
 
 ## 구현 순서와 의존성
 
+0. **MEO-30(Firebase 인프라 설정)** — 코드 작성(1~5단계)은 이 이슈 없이도 진행 가능하지만, 실제 푸시 발송·`T-F60-99`는 이 이슈가 끝나야 의미가 있다
 1. API 계약 표 승인(C-1~C-2), 데이터 모델(`fcm_token` 컬럼) 승인, 브리지 메시지(`PUSH_TOKEN_RESULT`) 승인
-2. 공통 준비 `T-F60-00`(BE, 토큰 등록/해제+컬럼), `T-F60-03`(FE-web, 공통 준비) ∥ `T-F60-02`(FE-mobile, 토큰 발급·브리지)
+2. 공통 준비 `T-F60-00`(BE, 토큰 등록/해제+컬럼), `T-F60-03`(FE-web, 공통 준비) ∥ `T-F60-02`(FE-mobile, 토큰 발급·브리지 — MEO-30의 모바일 설정 파일 선행)
 3. F-60(`T-F60-01`), F-62(`T-F62-01`), F-63(`T-F63-01`) BE Task들 — `T-F60-00` 이후 병렬 가능
 4. `T-F60-04`(mypage-settings 로그아웃 FE 연동), `T-F60-05`(회원탈퇴 BE 토큰 해제) — `T-F60-00` 이후 가능
 5. F-64(`T-F64-01`)는 my-board `T-F30-02`(FE 구현)가 끝난 뒤에만 시작
-6. 실서버 연동 확인 `T-F60-99`
+6. 실서버 연동 확인 `T-F60-99` — MEO-30 완료 필수
 
 ## 테스트 전략
 
@@ -94,7 +97,7 @@
 
 | ID | 제목 | 영역 | F-ID / AC | 수정 경로 | 선행 | 검증 방법 | Linear |
 |---|---|---|---|---|---|---|---|
-| T-F60-00 | FCM 토큰 등록/해제 API(C-1, C-2), `member.fcm_token` 컬럼 추가(스키마 승인 필요), 토큰 등록 시 `lastActiveAt` 갱신, **같은 토큰을 가진 다른 회원의 토큰을 null로 비우는 처리(`MemberRepository.findByFcmToken`)** | BE | F-60, F-62, F-63 | backend/src/main/java/com/meotto/api/domain/notification/**, backend/src/main/java/com/meotto/api/domain/member/domain/entity/MemberEntity.java, backend/src/main/java/com/meotto/api/domain/member/domain/repository/MemberRepository.java, backend/src/main/resources/db/migration/ | 데이터 모델 승인 | cd backend && ./gradlew spotlessCheck checkstyleMain test | MEO-174 |
+| T-F60-00 | FCM 토큰 등록/해제 API(C-1, C-2), `member.fcm_token` 컬럼 추가(스키마 승인 필요), 토큰 등록·해제 둘 다 `lastActiveAt` 갱신, **같은 토큰을 가진 다른 회원의 토큰을 null로 비우는 처리(`MemberRepository.findByFcmTokenAndDeletedAtIsNull`)** | BE | F-60, F-62, F-63 | backend/src/main/java/com/meotto/api/domain/notification/**, backend/src/main/java/com/meotto/api/domain/member/domain/entity/MemberEntity.java, backend/src/main/java/com/meotto/api/domain/member/domain/repository/MemberRepository.java, backend/src/main/resources/db/migration/ | 데이터 모델 승인 | cd backend && ./gradlew spotlessCheck checkstyleMain test | MEO-174 — 완료 |
 | T-F60-01 | F-60 새 토마토 알림 발송: `StampService.notifyReceiver()`가 `StampReceivedEvent` 발행, `NotificationService`의 `@TransactionalEventListener(AFTER_COMMIT)`가 수신해 발송(커밋 전 발송 방지), 비회원 발신 "누군가" 치환 | BE | F-60 AC | backend/src/main/java/com/meotto/api/domain/notification/**, backend/src/main/java/com/meotto/api/domain/stamp/application/service/StampService.java | T-F60-00 | cd backend && ./gradlew spotlessCheck checkstyleMain test | MEO-123(send-stamp T-F23-03과 연결, 신규 생성 안 함) |
 | T-F60-05 | 회원탈퇴 시 BE가 직접 `fcm_token`을 비움(`MemberService.withdraw()`에 추가) | BE | F-60 AC (탈퇴 후 미발송, 토큰 충돌 방지) | backend/src/main/java/com/meotto/api/domain/member/application/service/MemberService.java | T-F60-00 | cd backend && ./gradlew spotlessCheck checkstyleMain test | MEO-175 |
 | T-F62-01 | F-62 토마토 썩음 스케줄러(7일 배수 경과자 발송) | BE | F-62 AC | backend/src/main/java/com/meotto/api/domain/notification/** | T-F60-00 | cd backend && ./gradlew spotlessCheck checkstyleMain test | MEO-176 |
