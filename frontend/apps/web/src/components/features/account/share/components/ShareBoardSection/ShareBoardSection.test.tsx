@@ -122,7 +122,7 @@ describe("SNS 공유", () => {
       const sdk = {
         init: vi.fn(),
         isInitialized: () => true,
-        Share: { sendScrap: vi.fn(sendScrap) },
+        Share: { sendScrap: vi.fn(sendScrap), sendDefault: vi.fn() },
       };
       window.Kakao = sdk;
       return sdk;
