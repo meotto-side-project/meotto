@@ -3,6 +3,7 @@ import { http, HttpResponse } from "msw";
 import { BOARD_PAGE_SIZE } from "@/components/features/board/constants/board";
 import { BOARD_ENDPOINTS } from "@/components/features/board/constants/url";
 import {
+  type BoardFriendsResponse,
   type BoardStamp,
   type BoardStampsResponse,
   type TopKeywordsResponse,
@@ -54,6 +55,40 @@ const TOP_KEYWORDS: TopKeywordsResponse = [
   { keyword: "믿음직해요", count: 1 },
 ];
 
+const FRIENDS: BoardFriendsResponse = [
+  {
+    friendId: 2,
+    nickname: "김지운",
+    profileImageUrl: "https://images.meotto.test/profile/2.jpg",
+    exchangeCount: 16,
+  },
+  { friendId: 3, nickname: "이토마", profileImageUrl: null, exchangeCount: 9 },
+  {
+    friendId: 5,
+    nickname: "Tomato Kim",
+    profileImageUrl: "https://images.meotto.test/profile/5.jpg",
+    exchangeCount: 4,
+  },
+  { friendId: 4, nickname: "박멋토", profileImageUrl: null, exchangeCount: 1 },
+];
+
+const MANY_FRIEND_COUNT = 30;
+
+const buildFriends = (current: BoardMockScenario): BoardFriendsResponse => {
+  if (current === "empty") {
+    return [];
+  }
+  if (current === "full") {
+    return FRIENDS;
+  }
+  return Array.from({ length: MANY_FRIEND_COUNT }, (_, index) => ({
+    friendId: index + 2,
+    nickname: `${FRIENDS[index % FRIENDS.length].nickname} ${index + 1}`,
+    profileImageUrl: null,
+    exchangeCount: MANY_FRIEND_COUNT - index,
+  }));
+};
+
 const DEFAULT_LIMIT = 5;
 
 let scenario = initialScenario();
@@ -92,6 +127,9 @@ export const boardHandlers = [
     const limit = parseLimit(new URL(request.url).searchParams.get("limit"));
     return HttpResponse.json(TOP_KEYWORDS.slice(0, limit));
   }),
+  http.get(apiUrl(BOARD_ENDPOINTS.friends), () =>
+    HttpResponse.json(buildFriends(scenario)),
+  ),
   http.get(apiUrl(BOARD_ENDPOINTS.stampsPath), ({ request }) => {
     const params = new URL(request.url).searchParams;
     const page = parseNonNegativeInt(params.get("page"), 0);
