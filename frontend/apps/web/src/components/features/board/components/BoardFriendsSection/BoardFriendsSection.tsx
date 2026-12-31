@@ -1,5 +1,7 @@
 "use client";
 
+import { useId } from "react";
+
 import Avatar from "@/components/ui/Avatar/Avatar";
 import Button from "@/components/ui/Button/Button";
 import TomatoSymbol from "@/components/ui/TomatoSymbol/TomatoSymbol";
@@ -8,6 +10,7 @@ import { BOARD_MESSAGES } from "../../constants/messages";
 import { useBoardFriendsQuery } from "../../queries/useBoardFriendsQuery";
 
 const BoardFriendsSection = () => {
+  const titleId = useId();
   const friends = useBoardFriendsQuery();
 
   const renderBody = () => {
@@ -66,15 +69,17 @@ const BoardFriendsSection = () => {
                 {friend.nickname}
               </span>
             </div>
-            <span
-              aria-label={BOARD_MESSAGES.friendExchangeCount(
-                friend.nickname,
-                friend.exchangeCount,
-              )}
-              className="flex shrink-0 items-center gap-1.5 text-body-m font-medium text-gray-800"
-            >
-              <TomatoSymbol aria-hidden="true" className="w-6" />
-              {BOARD_MESSAGES.totalCount(friend.exchangeCount)}
+            <span className="flex shrink-0 items-center gap-1.5 text-body-m font-medium text-gray-800">
+              <span className="sr-only">
+                {BOARD_MESSAGES.friendExchangeCount(
+                  friend.nickname,
+                  friend.exchangeCount,
+                )}
+              </span>
+              <span aria-hidden="true" className="flex items-center gap-1.5">
+                <TomatoSymbol className="w-6" />
+                {BOARD_MESSAGES.totalCount(friend.exchangeCount)}
+              </span>
             </span>
           </li>
         ))}
@@ -84,13 +89,10 @@ const BoardFriendsSection = () => {
 
   return (
     <section
-      aria-labelledby="board-friends-title"
+      aria-labelledby={titleId}
       className="mx-6.75 mt-6 flex flex-col gap-4"
     >
-      <h2
-        id="board-friends-title"
-        className="text-body-m font-medium text-gray-800"
-      >
+      <h2 id={titleId} className="text-body-m font-medium text-gray-800">
         {BOARD_MESSAGES.friendsTitle}
       </h2>
       {renderBody()}
