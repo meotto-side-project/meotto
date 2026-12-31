@@ -51,9 +51,10 @@ const mockedSetChannel = jest.mocked(setNotificationChannelAsync);
 function permission(
   granted: boolean,
   canAskAgain = true,
+  status = granted ? PermissionStatus.GRANTED : PermissionStatus.UNDETERMINED,
 ): NotificationPermissionsStatus {
   return {
-    status: granted ? PermissionStatus.GRANTED : PermissionStatus.UNDETERMINED,
+    status,
     granted,
     canAskAgain,
     expires: "never",
@@ -112,7 +113,9 @@ describe("requestPushToken", () => {
 
   it("요청했는데 거부하면 denied이고 토큰을 받지 않는다", async () => {
     mockedGetPermissions.mockResolvedValue(permission(false));
-    mockedRequestPermissions.mockResolvedValue(permission(false, false));
+    mockedRequestPermissions.mockResolvedValue(
+      permission(false, false, PermissionStatus.DENIED),
+    );
 
     await expect(requestPushToken({ prompt: true })).resolves.toEqual({
       status: "denied",
@@ -120,8 +123,29 @@ describe("requestPushToken", () => {
     expect(mockGetToken).not.toHaveBeenCalled();
   });
 
-  it("prompt가 false면 권한 창을 띄우지 않고 denied다", async () => {
+  it("요청했는데 창을 닫아 아직 미결정으로 남아도 물어본 뒤라 denied다", async () => {
     mockedGetPermissions.mockResolvedValue(permission(false));
+    mockedRequestPermissions.mockResolvedValue(permission(false));
+
+    await expect(requestPushToken({ prompt: true })).resolves.toEqual({
+      status: "denied",
+    });
+  });
+
+  it("prompt가 false이고 아직 정하지 않았으면 권한 창 없이 unavailable이다", async () => {
+    mockedGetPermissions.mockResolvedValue(permission(false));
+
+    await expect(requestPushToken({ prompt: false })).resolves.toEqual({
+      status: "unavailable",
+    });
+    expect(mockedRequestPermissions).not.toHaveBeenCalled();
+    expect(mockGetToken).not.toHaveBeenCalled();
+  });
+
+  it("prompt가 false이고 이미 거절했으면 denied다", async () => {
+    mockedGetPermissions.mockResolvedValue(
+      permission(false, true, PermissionStatus.DENIED),
+    );
 
     await expect(requestPushToken({ prompt: false })).resolves.toEqual({
       status: "denied",
@@ -130,7 +154,9 @@ describe("requestPushToken", () => {
   });
 
   it("다시 물을 수 없으면 요청하지 않고 denied다", async () => {
-    mockedGetPermissions.mockResolvedValue(permission(false, false));
+    mockedGetPermissions.mockResolvedValue(
+      permission(false, false, PermissionStatus.DENIED),
+    );
 
     await expect(requestPushToken({ prompt: true })).resolves.toEqual({
       status: "denied",

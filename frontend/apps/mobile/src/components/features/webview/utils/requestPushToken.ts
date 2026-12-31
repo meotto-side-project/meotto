@@ -11,12 +11,14 @@ import type { PushTokenResultPayload } from "@/components/features/webview/schem
 import {
   isPushPermissionAllowed,
   shouldRequestPushPermission,
+  toNotAllowedResult,
   toPushTokenResult,
 } from "@/components/features/webview/utils/pushTokenResult";
 import { isFirebaseEnabled } from "@/lib/config/env";
 import { loadMessaging } from "@/lib/firebase/loadMessaging";
 
-// app.config.ts의 expo-notifications defaultChannel과 같은 이름이어야 FCM 알림이 이 채널로 간다.
+// app.config.ts의 expo-notifications defaultChannel, firebase.json의 messaging_android_notification_channel_id와
+// 같은 이름이어야 FCM 알림이 이 채널로 가고 Android 매니페스트 병합이 충돌하지 않는다.
 export const DEFAULT_NOTIFICATION_CHANNEL_ID = "default";
 
 type RequestPushTokenOptions = {
@@ -40,11 +42,12 @@ export async function requestPushToken({
     }
 
     let permission = await getPermissionsAsync();
-    if (shouldRequestPushPermission(permission, prompt)) {
+    const requested = shouldRequestPushPermission(permission, prompt);
+    if (requested) {
       permission = await requestPermissionsAsync();
     }
     if (!isPushPermissionAllowed(permission)) {
-      return { status: "denied" };
+      return toNotAllowedResult(permission, requested);
     }
   } catch {
     return { status: "unavailable" };

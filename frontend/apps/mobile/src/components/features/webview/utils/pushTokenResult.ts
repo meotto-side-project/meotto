@@ -1,3 +1,4 @@
+import { PermissionStatus } from "expo";
 import {
   IosAuthorizationStatus,
   type NotificationPermissionsStatus,
@@ -28,6 +29,21 @@ export function shouldRequestPushPermission(
   return (
     prompt && permission.canAskAgain && !isPushPermissionAllowed(permission)
   );
+}
+
+// 묻지 않아서 아직 정하지 않은 상태는 거절이 아니므로, 웹이 거절로 다루지 않게 unavailable로 보낸다.
+// 실제로 물었는데 허용하지 않았거나 다시 물을 수 없으면 denied다.
+export function toNotAllowedResult(
+  permission: NotificationPermissionsStatus,
+  requested: boolean,
+): PushTokenResultPayload {
+  if (requested || !permission.canAskAgain) {
+    return { status: "denied" };
+  }
+  const undetermined = permission.ios
+    ? permission.ios.status === IosAuthorizationStatus.NOT_DETERMINED
+    : permission.status === PermissionStatus.UNDETERMINED;
+  return undetermined ? { status: "unavailable" } : { status: "denied" };
 }
 
 export function toPushTokenResult(

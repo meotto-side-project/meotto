@@ -34,15 +34,43 @@ async function readFirebasePath(): Promise<NotificationPath | null> {
   }
 }
 
-function timeout(ms: number): Promise<null> {
-  return new Promise((resolve) => setTimeout(() => resolve(null), ms));
-}
-
 // 종료 상태에서 알림을 눌러 앱이 켜졌을 때의 이동 경로. iOS는 두 라이브러리 중 어느 쪽이 탭을 받을지
-// 실기기마다 다를 수 있어 둘 다 읽는다.
-export async function readInitialNotificationPath(): Promise<NotificationPath | null> {
-  const read = Promise.all([readExpoPath(), readFirebasePath()]).then(
-    ([expoPath, firebasePath]) => expoPath ?? firebasePath,
-  );
-  return Promise.race([read, timeout(READ_TIMEOUT_MS)]);
+// 실기기마다 다를 수 있어 둘 다 읽고 expo 쪽을 먼저 쓴다. 기한이 지나면 그때까지 받은 경로로 시작한다.
+export function readInitialNotificationPath(): Promise<NotificationPath | null> {
+  // undefined는 아직 읽는 중이다.
+  let expoPath: NotificationPath | null | undefined;
+  let firebasePath: NotificationPath | null | undefined;
+
+  return new Promise((resolve) => {
+    let settled = false;
+    const settle = (path: NotificationPath | null) => {
+      if (settled) {
+        return;
+      }
+      settled = true;
+      clearTimeout(timer);
+      resolve(path);
+    };
+
+    const settleIfDecided = () => {
+      if (expoPath) {
+        settle(expoPath);
+      } else if (expoPath === null && firebasePath !== undefined) {
+        settle(firebasePath);
+      }
+    };
+
+    const timer = setTimeout(() => {
+      settle(expoPath ?? firebasePath ?? null);
+    }, READ_TIMEOUT_MS);
+
+    void readExpoPath().then((path) => {
+      expoPath = path;
+      settleIfDecided();
+    });
+    void readFirebasePath().then((path) => {
+      firebasePath = path;
+      settleIfDecided();
+    });
+  });
 }

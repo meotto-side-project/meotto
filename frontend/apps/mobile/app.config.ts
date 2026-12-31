@@ -78,6 +78,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       },
     ],
     // FCM 알림이 Android 기본 채널을 쓰도록 매니페스트에 채널 이름을 넣는다. JS에서 같은 이름으로 채널을 만든다.
+    // RNFB messaging도 같은 meta-data를 firebase.json 값으로 넣어서, 값이 다르면 매니페스트 병합이 실패한다.
+    // "default"는 firebase.json, requestPushToken.ts의 DEFAULT_NOTIFICATION_CHANNEL_ID와 같아야 한다.
     ["expo-notifications", { defaultChannel: "default" }],
     ...(firebase.enabled
       ? ([

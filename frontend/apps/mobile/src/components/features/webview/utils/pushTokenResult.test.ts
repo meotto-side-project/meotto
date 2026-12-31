@@ -7,6 +7,7 @@ import {
 import {
   isPushPermissionAllowed,
   shouldRequestPushPermission,
+  toNotAllowedResult,
   toPushTokenResult,
 } from "@/components/features/webview/utils/pushTokenResult";
 
@@ -90,6 +91,55 @@ describe("shouldRequestPushPermission", () => {
     expect(
       shouldRequestPushPermission(androidPermission(false, false), true),
     ).toBe(false);
+  });
+});
+
+describe("toNotAllowedResult", () => {
+  const androidDenied: NotificationPermissionsStatus = {
+    ...androidPermission(false),
+    status: PermissionStatus.DENIED,
+  };
+
+  it("묻지 않았고 Android가 미결정이면 unavailable이다", () => {
+    expect(toNotAllowedResult(androidPermission(false), false)).toEqual({
+      status: "unavailable",
+    });
+  });
+
+  it("묻지 않았고 iOS가 NOT_DETERMINED면 unavailable이다", () => {
+    expect(
+      toNotAllowedResult(
+        iosPermission(IosAuthorizationStatus.NOT_DETERMINED),
+        false,
+      ),
+    ).toEqual({ status: "unavailable" });
+  });
+
+  it("물어봤으면 미결정으로 남아도 denied다", () => {
+    expect(toNotAllowedResult(androidPermission(false), true)).toEqual({
+      status: "denied",
+    });
+  });
+
+  it("이미 거절한 상태는 묻지 않았어도 denied다", () => {
+    expect(toNotAllowedResult(androidDenied, false)).toEqual({
+      status: "denied",
+    });
+    expect(
+      toNotAllowedResult(iosPermission(IosAuthorizationStatus.DENIED), false),
+    ).toEqual({ status: "denied" });
+  });
+
+  it("다시 물을 수 없으면 미결정이어도 denied다", () => {
+    expect(toNotAllowedResult(androidPermission(false, false), false)).toEqual({
+      status: "denied",
+    });
+    expect(
+      toNotAllowedResult(
+        iosPermission(IosAuthorizationStatus.NOT_DETERMINED, false),
+        false,
+      ),
+    ).toEqual({ status: "denied" });
   });
 });
 

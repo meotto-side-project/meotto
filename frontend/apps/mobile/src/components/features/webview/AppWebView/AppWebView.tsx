@@ -66,7 +66,8 @@ export default function AppWebView({
   const pushTokenSentRef = useRef(false);
   const requestingPushTokenRef = useRef(false);
   const pushTokenQueuedRef = useRef(false);
-  const navigatingRef = useRef(false);
+  const pendingNavigationRef = useRef(false);
+  const pushPromptedRef = useRef(false);
 
   // originWhitelist는 접두사 비교라 "http://a.com.evil"도 통과하므로 origin을 정확히 다시 비교한다.
   // 목록 밖 주소(iOS의 kakaolink:// 등)는 이 함수까지 오지 않고 라이브러리가 바로 시스템에 넘긴다.
@@ -145,6 +146,9 @@ export default function AppWebView({
       return;
     }
     requestingPushTokenRef.current = true;
+    if (prompt) {
+      pushPromptedRef.current = true;
+    }
     try {
       const payload = await requestPushToken({ prompt });
       webViewRef.current?.postMessage(
@@ -164,8 +168,9 @@ export default function AppWebView({
 
   // 웹뷰 기반이라 포그라운드로 돌아와도 페이지가 다시 로드되지 않는다. 웹이 접속 시각을 갱신(C-1)하도록 다시 알린다.
   // C-1은 로그인이 필요한 API라 로그인 전에는 보내지 않는다.
+  // 진행 중인 요청의 결과는 복귀 전 상태일 수 있어 끝난 뒤 한 번 더 보낸다.
   const resendPushTokenResult = useEffectEvent(() => {
-    void sendPushTokenResult(false);
+    void sendPushTokenResult(false, true);
   });
 
   useEffect(() => {
@@ -194,11 +199,11 @@ export default function AppWebView({
     if (!script) {
       return;
     }
-    // location.assign은 새 문서를 열어 이전에 보낸 메시지가 사라진다. 다음 로드에서 다시 보내도록 기록을 되돌리고,
-    // 그 전에 오는 포그라운드 복귀 재전송은 이전 문서로 가므로 pushTokenSentRef가 false인 동안 건너뛴다.
-    navigatingRef.current = true;
-    authStateSentRef.current = false;
-    pushTokenSentRef.current = false;
+    // location.assign은 새 문서를 열어 이전에 보낸 메시지가 사라지므로 다음 로드에서 다시 보낸다.
+    // 웹이 리다이렉트(예: 세션 만료로 /login)할 수 있어 로드된 주소로는 판단하지 않는다.
+    // 스크립트가 실패해 새 문서가 안 열렸다면 다음 정상 로드에서 한 번 더 보낼 뿐이고,
+    // AUTH_STATE와 PUSH_TOKEN_RESULT는 중복돼도 무해하다(C-1은 멱등).
+    pendingNavigationRef.current = true;
     webViewRef.current?.injectJavaScript(script);
   };
 
@@ -238,7 +243,9 @@ export default function AppWebView({
 
   // iOS는 pushState에도 onLoad/onLoadEnd가 불려서 둘 다 한 번만 실행한다.
   const handleLoad = () => {
-    if (authStateSentRef.current) {
+    const openedByNavigation = pendingNavigationRef.current;
+    pendingNavigationRef.current = false;
+    if (authStateSentRef.current && !openedByNavigation) {
       return;
     }
     authStateSentRef.current = true;
@@ -249,10 +256,8 @@ export default function AppWebView({
       }),
     );
     pushTokenSentRef.current = true;
-    // 알림 탭 이동으로 열린 문서는 이미 권한을 물어본 뒤라 다시 묻지 않는다.
-    const prompt = !navigatingRef.current;
-    navigatingRef.current = false;
-    void sendPushTokenResult(prompt, true);
+    // 권한 창은 이번 실행에서 한 번만 띄운다. 이동 여부와 묶으면 이동 기록이 남았을 때 첫 권한 창을 건너뛸 수 있다.
+    void sendPushTokenResult(!pushPromptedRef.current, true);
   };
 
   // 안드로이드는 로드가 실패해도 onError보다 onLoad를 먼저 불러 AUTH_STATE와 PUSH_TOKEN_RESULT가 실패 페이지로 나간다.

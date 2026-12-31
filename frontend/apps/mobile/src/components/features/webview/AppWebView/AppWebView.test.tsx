@@ -93,6 +93,16 @@ async function changeAppState(state: AppStateStatus) {
   });
 }
 
+// 실제 웹뷰처럼 로드된 주소를 담아 onLoad를 부른다.
+async function load(
+  webView: ReturnType<typeof screen.getByTestId>,
+  path = "/",
+) {
+  await fireEvent(webView, "load", {
+    nativeEvent: { url: `${ORIGIN}${path}` },
+  });
+}
+
 function sentMessages() {
   return mockPostMessage.mock.calls.map(([data]) => JSON.parse(data));
 }
@@ -106,7 +116,7 @@ describe("AppWebView 푸시 토큰 전송", () => {
   it("첫 로드에 AUTH_STATE와 PUSH_TOKEN_RESULT를 보내고 권한 창을 허용한다", async () => {
     const webView = await renderWebView();
 
-    await fireEvent(webView, "load");
+    await load(webView);
 
     expect(mockRequestPushToken).toHaveBeenCalledWith({ prompt: true });
     expect(sentMessages()).toEqual([
@@ -118,8 +128,8 @@ describe("AppWebView 푸시 토큰 전송", () => {
   it("iOS pushState로 load가 다시 불려도 한 번만 보낸다", async () => {
     const webView = await renderWebView();
 
-    await fireEvent(webView, "load");
-    await fireEvent(webView, "load");
+    await load(webView);
+    await load(webView);
 
     expect(mockRequestPushToken).toHaveBeenCalledTimes(1);
     expect(sentMessages()).toHaveLength(2);
@@ -128,11 +138,13 @@ describe("AppWebView 푸시 토큰 전송", () => {
   it("로드 실패 뒤 다음 로드에서 다시 보낸다", async () => {
     const webView = await renderWebView();
 
-    await fireEvent(webView, "load");
+    await load(webView);
     await fireEvent(webView, "error");
-    await fireEvent(webView, "load");
+    await load(webView);
 
     expect(mockRequestPushToken).toHaveBeenCalledTimes(2);
+    // 권한 창은 첫 로드에서 이미 띄웠으므로 다시 띄우지 않는다.
+    expect(mockRequestPushToken).toHaveBeenNthCalledWith(2, { prompt: false });
     expect(sentMessages()).toEqual([
       { type: "AUTH_STATE", payload: { loggedIn: true } },
       PUSH_GRANTED,
@@ -143,7 +155,7 @@ describe("AppWebView 푸시 토큰 전송", () => {
 
   it("background에서 돌아오면 권한 창 없이 다시 보낸다", async () => {
     const webView = await renderWebView();
-    await fireEvent(webView, "load");
+    await load(webView);
     mockPostMessage.mockClear();
     mockRequestPushToken.mockResolvedValue({ status: "denied" });
 
@@ -156,9 +168,37 @@ describe("AppWebView 푸시 토큰 전송", () => {
     ]);
   });
 
+  it("요청이 진행 중일 때 복귀하면 끝난 뒤 권한 창 없이 한 번 더 보낸다", async () => {
+    let resolveFirst: (payload: PushTokenResultPayload) => void = () => {};
+    mockRequestPushToken.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveFirst = resolve;
+        }),
+    );
+    const webView = await renderWebView();
+    await load(webView);
+
+    await changeAppState("background");
+    await changeAppState("active");
+    expect(mockRequestPushToken).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      resolveFirst({ status: "denied" });
+    });
+
+    expect(mockRequestPushToken).toHaveBeenCalledTimes(2);
+    expect(mockRequestPushToken).toHaveBeenLastCalledWith({ prompt: false });
+    expect(sentMessages()).toEqual([
+      { type: "AUTH_STATE", payload: { loggedIn: true } },
+      { type: "PUSH_TOKEN_RESULT", payload: { status: "denied" } },
+      PUSH_GRANTED,
+    ]);
+  });
+
   it("권한 창이 만든 inactive → active에는 보내지 않는다", async () => {
     const webView = await renderWebView();
-    await fireEvent(webView, "load");
+    await load(webView);
     mockPostMessage.mockClear();
 
     await changeAppState("inactive");
@@ -213,11 +253,11 @@ describe("AppWebView 알림 탭 이동 후 다시 전송", () => {
 
   it("이동한 새 문서의 로드에 AUTH_STATE와 PUSH_TOKEN_RESULT를 권한 창 없이 다시 보낸다", async () => {
     const webView = await renderWebView();
-    await fireEvent(webView, "load");
+    await load(webView);
     mockPostMessage.mockClear();
 
     await tapNotification("/new-letters?stampId=9");
-    await fireEvent(webView, "load");
+    await load(webView, "/new-letters?stampId=9");
 
     expect(mockRequestPushToken).toHaveBeenCalledTimes(2);
     expect(mockRequestPushToken).toHaveBeenLastCalledWith({ prompt: false });
@@ -227,23 +267,24 @@ describe("AppWebView 알림 탭 이동 후 다시 전송", () => {
     ]);
   });
 
-  it("이동 뒤 새 문서 로드 전의 포그라운드 복귀는 건너뛰고 로드에서 보낸다", async () => {
+  it("이동 뒤 새 문서 로드 전에 복귀해 이전 문서로 보냈어도 새 문서 로드에서 다시 보낸다", async () => {
     const webView = await renderWebView();
-    await fireEvent(webView, "load");
+    await load(webView);
     mockPostMessage.mockClear();
 
-    await tapNotification("/");
+    await tapNotification("/new-letters?stampId=9");
     await changeAppState("background");
     await changeAppState("active");
 
-    expect(mockRequestPushToken).toHaveBeenCalledTimes(1);
-    expect(mockPostMessage).not.toHaveBeenCalled();
-
-    await fireEvent(webView, "load");
-
     expect(mockRequestPushToken).toHaveBeenCalledTimes(2);
+    expect(sentMessages()).toEqual([PUSH_GRANTED]);
+
+    await load(webView, "/new-letters?stampId=9");
+
+    expect(mockRequestPushToken).toHaveBeenCalledTimes(3);
     expect(mockRequestPushToken).toHaveBeenLastCalledWith({ prompt: false });
     expect(sentMessages()).toEqual([
+      PUSH_GRANTED,
       { type: "AUTH_STATE", payload: { loggedIn: true } },
       PUSH_GRANTED,
     ]);
@@ -251,13 +292,44 @@ describe("AppWebView 알림 탭 이동 후 다시 전송", () => {
 
   it("이동 뒤 로드가 거듭 불려도(iOS pushState) 한 번만 다시 보낸다", async () => {
     const webView = await renderWebView();
-    await fireEvent(webView, "load");
+    await load(webView);
 
-    await tapNotification("/");
-    await fireEvent(webView, "load");
-    await fireEvent(webView, "load");
+    await tapNotification("/new-letters?stampId=9");
+    await load(webView, "/new-letters?stampId=9");
+    await load(webView, "/new-letters?stampId=9");
 
     expect(mockRequestPushToken).toHaveBeenCalledTimes(2);
+  });
+
+  it("탭 뒤 웹이 다른 주소로 리다이렉트해도 새 문서에 두 메시지를 권한 창 없이 다시 보낸다", async () => {
+    const webView = await renderWebView();
+    await load(webView);
+    mockPostMessage.mockClear();
+
+    await tapNotification("/new-letters?stampId=9");
+    await load(webView, "/login");
+
+    expect(mockRequestPushToken).toHaveBeenCalledTimes(2);
+    expect(mockRequestPushToken).toHaveBeenLastCalledWith({ prompt: false });
+    expect(sentMessages()).toEqual([
+      { type: "AUTH_STATE", payload: { loggedIn: true } },
+      PUSH_GRANTED,
+    ]);
+  });
+
+  it("첫 로드 전에 탭이 와서 이동 기록이 남아도 첫 로드는 권한 창을 허용하고 한 번만 보낸다", async () => {
+    const webView = await renderWebView();
+
+    await tapNotification("/new-letters?stampId=9");
+    await load(webView, "/");
+    await load(webView, "/");
+
+    expect(mockRequestPushToken).toHaveBeenCalledTimes(1);
+    expect(mockRequestPushToken).toHaveBeenLastCalledWith({ prompt: true });
+    expect(sentMessages()).toEqual([
+      { type: "AUTH_STATE", payload: { loggedIn: true } },
+      PUSH_GRANTED,
+    ]);
   });
 
   it("첫 요청이 진행 중일 때 이동해도 새 문서에 결과를 한 번 더 보낸다", async () => {
@@ -269,10 +341,10 @@ describe("AppWebView 알림 탭 이동 후 다시 전송", () => {
         }),
     );
     const webView = await renderWebView();
-    await fireEvent(webView, "load");
+    await load(webView);
 
     await tapNotification("/new-letters?stampId=9");
-    await fireEvent(webView, "load");
+    await load(webView, "/new-letters?stampId=9");
 
     expect(mockRequestPushToken).toHaveBeenCalledTimes(1);
 
@@ -303,7 +375,7 @@ describe("AppWebView 로그인 상태에 따른 재전송", () => {
 
   it("로그인 성공 메시지를 받으면 권한 창 없이 PUSH_TOKEN_RESULT를 다시 보낸다", async () => {
     const webView = await renderWebView(false);
-    await fireEvent(webView, "load");
+    await load(webView);
     mockPostMessage.mockClear();
 
     await sendWebMessage(webView, "AUTH_LOGIN_SUCCESS");
@@ -322,7 +394,7 @@ describe("AppWebView 로그인 상태에 따른 재전송", () => {
         }),
     );
     const webView = await renderWebView(false);
-    await fireEvent(webView, "load");
+    await load(webView);
 
     await sendWebMessage(webView, "AUTH_LOGIN_SUCCESS");
     expect(mockRequestPushToken).toHaveBeenCalledTimes(1);
@@ -342,7 +414,7 @@ describe("AppWebView 로그인 상태에 따른 재전송", () => {
 
   it("웹이 REQUEST_PUSH_TOKEN을 보내면 권한 창 없이 PUSH_TOKEN_RESULT를 다시 보낸다", async () => {
     const webView = await renderWebView(true);
-    await fireEvent(webView, "load");
+    await load(webView);
     mockPostMessage.mockClear();
 
     await sendWebMessage(webView, "REQUEST_PUSH_TOKEN");
@@ -361,7 +433,7 @@ describe("AppWebView 로그인 상태에 따른 재전송", () => {
         }),
     );
     const webView = await renderWebView(true);
-    await fireEvent(webView, "load");
+    await load(webView);
 
     await sendWebMessage(webView, "REQUEST_PUSH_TOKEN");
     expect(mockRequestPushToken).toHaveBeenCalledTimes(1);
@@ -381,7 +453,7 @@ describe("AppWebView 로그인 상태에 따른 재전송", () => {
 
   it("로그아웃 상태에서는 포그라운드로 돌아와도 보내지 않는다", async () => {
     const webView = await renderWebView(false);
-    await fireEvent(webView, "load");
+    await load(webView);
     mockPostMessage.mockClear();
 
     await changeAppState("background");
@@ -393,7 +465,7 @@ describe("AppWebView 로그인 상태에 따른 재전송", () => {
 
   it("웹에서 로그아웃한 뒤 돌아와도 보내지 않는다", async () => {
     const webView = await renderWebView(true);
-    await fireEvent(webView, "load");
+    await load(webView);
     await sendWebMessage(webView, "AUTH_LOGOUT");
     mockPostMessage.mockClear();
 
@@ -406,7 +478,7 @@ describe("AppWebView 로그인 상태에 따른 재전송", () => {
 
   it("로그인 상태에서 포그라운드로 돌아오면 보낸다", async () => {
     const webView = await renderWebView(true);
-    await fireEvent(webView, "load");
+    await load(webView);
     mockPostMessage.mockClear();
 
     await changeAppState("background");
