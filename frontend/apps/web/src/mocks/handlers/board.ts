@@ -5,6 +5,7 @@ import { BOARD_ENDPOINTS } from "@/components/features/board/constants/url";
 import {
   type BoardStamp,
   type BoardStampsResponse,
+  type TopKeywordsResponse,
 } from "@/components/features/board/schemas/board";
 
 import { apiUrl } from "../apiUrl";
@@ -43,6 +44,18 @@ const buildStamps = (scenario: BoardMockScenario): BoardStamp[] => {
   return Array.from({ length: total }, (_, index) => buildStamp(index + 1));
 };
 
+const TOP_KEYWORDS: TopKeywordsResponse = [
+  { keyword: "재미있어요", count: 12 },
+  { keyword: "센스있어요", count: 9 },
+  { keyword: "다정해요", count: 9 },
+  { keyword: "응원해요", count: 6 },
+  { keyword: "든든해요", count: 4 },
+  { keyword: "배울 점이 많아요", count: 2 },
+  { keyword: "믿음직해요", count: 1 },
+];
+
+const DEFAULT_LIMIT = 5;
+
 let scenario = initialScenario();
 
 export const setBoardMockScenario = (next: BoardMockScenario) => {
@@ -51,6 +64,11 @@ export const setBoardMockScenario = (next: BoardMockScenario) => {
 
 export const resetBoardMockState = () => {
   scenario = initialScenario();
+};
+
+const parseLimit = (value: string | null) => {
+  const limit = Number(value);
+  return Number.isInteger(limit) && limit > 0 ? limit : DEFAULT_LIMIT;
 };
 
 const parseNonNegativeInt = (value: string | null, fallback: number) => {
@@ -67,6 +85,13 @@ const checkInHandler = http.post(
 
 export const boardHandlers = [
   checkInHandler,
+  http.get(apiUrl(BOARD_ENDPOINTS.topKeywordsPath), ({ request }) => {
+    if (scenario === "empty") {
+      return HttpResponse.json([]);
+    }
+    const limit = parseLimit(new URL(request.url).searchParams.get("limit"));
+    return HttpResponse.json(TOP_KEYWORDS.slice(0, limit));
+  }),
   http.get(apiUrl(BOARD_ENDPOINTS.stampsPath), ({ request }) => {
     const params = new URL(request.url).searchParams;
     const page = parseNonNegativeInt(params.get("page"), 0);

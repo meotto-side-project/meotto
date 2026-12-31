@@ -11,6 +11,10 @@ export const BOARD_MESSAGES = {
   loading: "칭찬판을 불러오고 있어요.",
   loadFailed: "칭찬판을 불러오지 못했어요.",
   retry: "다시 시도",
+  topKeywordsTitle: "많이 받은 칭찬",
+  topKeywordsLoading: "받은 칭찬을 불러오고 있어요.",
+  topKeywordsLoadFailed: "받은 칭찬을 불러오지 못했어요.",
+  topKeywordsEmpty: "아직 받은 칭찬 키워드가 없어요.",
 } as const;
 
 export const BADGE_MESSAGES = {
