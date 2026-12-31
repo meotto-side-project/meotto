@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
 import { BADGE_CATALOG } from "@/components/features/board/constants/badges";
@@ -11,7 +11,11 @@ import {
 import { apiUrl } from "../apiUrl";
 import { resetBadgesMockState, setBadgesMockScenario } from "./badges";
 
-beforeEach(resetBadgesMockState);
+beforeEach(() => setBadgesMockScenario("partial"));
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 
 const fetchBadges = async () => {
   const response = await fetch(apiUrl(BOARD_ENDPOINTS.badges));
@@ -69,7 +73,8 @@ describe("GET /api/badges/me 목 (C-5)", () => {
     expect(badges.every((badge) => badge.acquired)).toBe(true);
   });
 
-  it("reset하면 기본 시나리오로 돌아간다", async () => {
+  it("reset하면 환경 변수가 없을 때 기본 시나리오로 돌아간다", async () => {
+    vi.stubEnv("NEXT_PUBLIC_BADGES_MOCK_SCENARIO", "");
     setBadgesMockScenario("none");
     resetBadgesMockState();
 

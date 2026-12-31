@@ -26,7 +26,7 @@ const BadgeCollection = ({ onShare }: BadgeCollectionProps) => {
     );
   }
 
-  if (badges.isError) {
+  if (badges.data === undefined) {
     return (
       <div className="flex flex-col items-start gap-3">
         <p role="alert" className="text-body-m text-gray-500">

@@ -6,7 +6,9 @@ import { type BadgesResponse } from "../../schemas/board";
 import BadgeCollectionScreen from "./BadgeCollectionScreen";
 
 const withBadges = (acquired: readonly string[]) => {
-  const client = new QueryClient();
+  const client = new QueryClient({
+    defaultOptions: { queries: { staleTime: Infinity } },
+  });
   const data: BadgesResponse = [
     "KETCHUP",
     "PASTA",

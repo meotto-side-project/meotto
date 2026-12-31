@@ -5,16 +5,13 @@ import { http, HttpResponse } from "msw";
 import { beforeEach, expect, it, vi } from "vitest";
 
 import { apiUrl } from "@/mocks/apiUrl";
-import {
-  resetBadgesMockState,
-  setBadgesMockScenario,
-} from "@/mocks/handlers/badges";
+import { setBadgesMockScenario } from "@/mocks/handlers/badges";
 import { server } from "@/mocks/server";
 
 import { BOARD_ENDPOINTS } from "../../constants/url";
 import BadgeCollectionSection from "./BadgeCollectionSection";
 
-beforeEach(resetBadgesMockState);
+beforeEach(() => setBadgesMockScenario("partial"));
 
 const renderSection = (
   handlers: { onViewAll?: () => void; onShare?: (type: string) => void } = {},
@@ -168,4 +165,27 @@ it("불러오지 못하면 오류 문구와 다시 시도 버튼을 보여주고
   expect(
     await screen.findByRole("list", { name: "배지 목록" }),
   ).toBeInTheDocument();
+});
+
+it("불러온 뒤 재조회가 실패해도 목록과 열린 모달을 유지한다 (F-31)", async () => {
+  const user = userEvent.setup();
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  render(
+    <QueryClientProvider client={client}>
+      <BadgeCollectionSection onViewAll={vi.fn()} />
+    </QueryClientProvider>,
+  );
+  await user.click(
+    await screen.findByRole("button", { name: "케찹 배지, 획득" }),
+  );
+  server.use(
+    http.get(apiUrl(BOARD_ENDPOINTS.badges), () => HttpResponse.error()),
+  );
+
+  await client.refetchQueries();
+
+  expect(screen.getByRole("dialog", { name: "케찹 배지" })).toBeInTheDocument();
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 });

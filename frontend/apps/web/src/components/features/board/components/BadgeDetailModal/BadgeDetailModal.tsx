@@ -23,7 +23,7 @@ import BadgeLockIcon from "../BadgeLockIcon/BadgeLockIcon";
 const SWIPE_THRESHOLD = 40;
 
 interface BadgeDetailModalProps extends Omit<
-  ComponentProps<"section">,
+  ComponentProps<"div">,
   "children" | "onKeyDown"
 > {
   badges: readonly BadgeItem[];
@@ -41,8 +41,8 @@ const BadgeDetailModal = ({
   ...props
 }: BadgeDetailModalProps) => {
   const titleId = useId();
-  const dialogRef = useRef<HTMLElement>(null);
-  const touchStartX = useRef<number | null>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const touch = useRef<{ id: number; startX: number } | null>(null);
   const [dragX, setDragX] = useState<number | null>(null);
   const [index, setIndex] = useState(() =>
     Math.max(
@@ -60,65 +60,78 @@ const BadgeDetailModal = ({
     setIndex((prev) => Math.min(badges.length - 1, Math.max(0, prev + delta)));
   };
 
-  const handleKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key === "ArrowLeft") move(-1);
     if (event.key === "ArrowRight") move(1);
   };
 
-  const handleTouchStart = (event: TouchEvent<HTMLElement>) => {
-    touchStartX.current = event.touches[0]?.clientX ?? null;
+  const handleTouchStart = (event: TouchEvent<HTMLDivElement>) => {
+    const first = event.touches[0];
+    if (event.touches.length > 1 || !first) {
+      touch.current = null;
+      setDragX(null);
+      return;
+    }
+    touch.current = { id: first.identifier, startX: first.clientX };
   };
 
-  const handleTouchMove = (event: TouchEvent<HTMLElement>) => {
-    const startX = touchStartX.current;
-    const currentX = event.touches[0]?.clientX;
-    if (startX === null || currentX === undefined) return;
-    const atStart = index === 0 && currentX > startX;
-    const atEnd = index === badges.length - 1 && currentX < startX;
-    setDragX(atStart || atEnd ? 0 : currentX - startX);
+  const handleTouchMove = (event: TouchEvent<HTMLDivElement>) => {
+    const tracked = touch.current;
+    if (!tracked) return;
+    const point = Array.from(event.touches).find(
+      ({ identifier }) => identifier === tracked.id,
+    );
+    if (!point) return;
+    const delta = point.clientX - tracked.startX;
+    const atStart = index === 0 && delta > 0;
+    const atEnd = index === badges.length - 1 && delta < 0;
+    setDragX(atStart || atEnd ? 0 : delta);
   };
 
-  const handleTouchEnd = (event: TouchEvent<HTMLElement>) => {
-    const startX = touchStartX.current;
-    const endX = event.changedTouches[0]?.clientX;
-    touchStartX.current = null;
+  const handleTouchEnd = (event: TouchEvent<HTMLDivElement>) => {
+    const tracked = touch.current;
+    if (!tracked) return;
+    const point = Array.from(event.changedTouches).find(
+      ({ identifier }) => identifier === tracked.id,
+    );
+    if (!point) return;
+    touch.current = null;
     setDragX(null);
-    if (startX === null || endX === undefined) return;
-    const deltaX = endX - startX;
+    const deltaX = point.clientX - tracked.startX;
     if (Math.abs(deltaX) < SWIPE_THRESHOLD) return;
     move(deltaX < 0 ? 1 : -1);
   };
 
   const handleTouchCancel = () => {
-    touchStartX.current = null;
+    touch.current = null;
     setDragX(null);
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-6.25 px-6 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
+    <div
+      {...props}
+      ref={dialogRef}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
+      tabIndex={-1}
+      onKeyDown={handleKeyDown}
+      onTouchStart={handleTouchStart}
+      onTouchMove={handleTouchMove}
+      onTouchEnd={handleTouchEnd}
+      onTouchCancel={handleTouchCancel}
+      className={cn(
+        "fixed inset-0 z-50 flex flex-col items-center justify-center gap-6.25 px-6 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] outline-none",
+        className,
+      )}
+    >
       <div
         aria-hidden="true"
         data-testid="badge-detail-backdrop"
         className="absolute inset-0 bg-black/30"
         onClick={onClose}
       />
-      <section
-        {...props}
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        tabIndex={-1}
-        onKeyDown={handleKeyDown}
-        onTouchStart={handleTouchStart}
-        onTouchMove={handleTouchMove}
-        onTouchEnd={handleTouchEnd}
-        onTouchCancel={handleTouchCancel}
-        className={cn(
-          "relative flex w-full max-w-88.5 flex-col items-center gap-2.5 rounded-md bg-white px-5 pt-2.5 pb-5 shadow-modal outline-none",
-          className,
-        )}
-      >
+      <div className="relative flex max-h-full min-h-0 w-full max-w-88.5 flex-col items-center gap-2.5 overflow-y-auto rounded-md bg-white px-5 pt-2.5 pb-5 shadow-modal">
         <h2
           id={titleId}
           aria-live="polite"
@@ -201,11 +214,11 @@ const BadgeDetailModal = ({
             {BADGE_MESSAGES.share}
           </Button>
         </div>
-      </section>
+      </div>
       <IconButton
         label={BADGE_MESSAGES.close}
         variant="float"
-        className="relative"
+        className="relative shrink-0"
         onClick={onClose}
       >
         <CloseIcon />

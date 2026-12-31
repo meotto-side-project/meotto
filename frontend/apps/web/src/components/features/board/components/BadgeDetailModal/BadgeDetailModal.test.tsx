@@ -240,3 +240,33 @@ it("첫 배지에서 오른쪽, 마지막 배지에서 왼쪽으로 끌어도 �
 
   expect(track.style.transform).toBe("translateX(calc(0% + 0px))");
 });
+
+it("두 번째 손가락이 닿았다 떼어져도 첫 손가락의 스와이프로 오인하지 않는다", () => {
+  renderModal("PASTA");
+  const dialog = screen.getByRole("dialog");
+
+  fireEvent.touchStart(dialog, {
+    touches: [{ identifier: 1, clientX: 100 }],
+  });
+  fireEvent.touchStart(dialog, {
+    touches: [
+      { identifier: 1, clientX: 100 },
+      { identifier: 2, clientX: 200 },
+    ],
+  });
+  fireEvent.touchEnd(dialog, {
+    changedTouches: [{ identifier: 2, clientX: 200 }],
+  });
+
+  expect(
+    screen.getByRole("dialog", { name: "파스타 배지" }),
+  ).toBeInTheDocument();
+});
+
+it("닫기 버튼이 다이얼로그 안에 있어 포커스 이동 범위에 포함된다", () => {
+  renderModal("KETCHUP");
+
+  const dialog = screen.getByRole("dialog");
+
+  expect(dialog).toContainElement(screen.getByRole("button", { name: "닫기" }));
+});

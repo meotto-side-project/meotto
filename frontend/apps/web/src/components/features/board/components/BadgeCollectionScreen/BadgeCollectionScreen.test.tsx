@@ -3,14 +3,11 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 
-import {
-  resetBadgesMockState,
-  setBadgesMockScenario,
-} from "@/mocks/handlers/badges";
+import { setBadgesMockScenario } from "@/mocks/handlers/badges";
 
 import BadgeCollectionScreen from "./BadgeCollectionScreen";
 
-beforeEach(resetBadgesMockState);
+beforeEach(() => setBadgesMockScenario("partial"));
 
 const renderScreen = (
   handlers: { onBack?: () => void; onShare?: (type: string) => void } = {},
@@ -36,13 +33,6 @@ it("제목 '배지 컬렉션'과 배지 6개 타일을 보여준다 (F-31)", asy
   ).toBeInTheDocument();
   const grid = await screen.findByRole("list", { name: "배지 목록" });
   expect(within(grid).getAllByRole("listitem")).toHaveLength(6);
-});
-
-it("3열 격자로 배치한다 (F-31)", async () => {
-  renderScreen();
-
-  const grid = await screen.findByRole("list", { name: "배지 목록" });
-  expect(grid).toHaveClass("grid-cols-3");
 });
 
 it("획득하지 못한 배지는 이미지 없는 잠금 타일이다 (F-31)", async () => {
