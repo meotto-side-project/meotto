@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, test } from "vitest";
 
 import { BOARD_ENDPOINTS } from "@/components/features/board/constants/url";
 import {
+  boardFriendsResponseSchema,
   boardStampDetailSchema,
   boardStampsResponseSchema,
   topKeywordsResponseSchema,
@@ -192,5 +193,44 @@ describe("GET /api/boards/me/stamps/{stampId} 목 (C-2)", () => {
     setBoardMockScenario("empty");
 
     expect((await fetchDetail(1)).status).toBe(404);
+  });
+});
+
+describe("GET /api/boards/me/friends 목 (C-4)", () => {
+  const fetchFriends = async () => {
+    const response = await fetch(apiUrl(BOARD_ENDPOINTS.friends));
+    return {
+      response,
+      body: boardFriendsResponseSchema.parse(await response.json()),
+    };
+  };
+
+  it("기본은 30명이고 계약 스키마를 만족하며 exchangeCount 내림차순이다", async () => {
+    const { response, body } = await fetchFriends();
+
+    expect(response.status).toBe(200);
+    expect(body).toHaveLength(30);
+    expect(body.map(({ exchangeCount }) => exchangeCount)).toEqual(
+      [...body.map(({ exchangeCount }) => exchangeCount)].sort((a, b) => b - a),
+    );
+  });
+
+  it("full 상태는 소수의 친구를 주고 프로필 이미지가 null일 수 있다", async () => {
+    setBoardMockScenario("full");
+
+    const { body } = await fetchFriends();
+
+    expect(body.length).toBeLessThan(10);
+    expect(body.some(({ profileImageUrl }) => profileImageUrl === null)).toBe(
+      true,
+    );
+  });
+
+  it("empty 상태는 빈 배열이다", async () => {
+    setBoardMockScenario("empty");
+
+    const { body } = await fetchFriends();
+
+    expect(body).toEqual([]);
   });
 });
