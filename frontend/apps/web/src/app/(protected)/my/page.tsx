@@ -4,8 +4,11 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import AccountManageSheet from "@/components/features/account/components/AccountManageSheet/AccountManageSheet";
+import BadgeCollectionSection from "@/components/features/board/components/BadgeCollectionSection/BadgeCollectionSection";
 import BoardFriendsSection from "@/components/features/board/components/BoardFriendsSection/BoardFriendsSection";
 import BoardScreen from "@/components/features/board/components/BoardScreen/BoardScreen";
+import TopKeywordsSection from "@/components/features/board/components/TopKeywordsSection/TopKeywordsSection";
+import { BOARD_ROUTES } from "@/components/features/board/constants/routes";
 import { HOME_ROUTES } from "@/components/features/home/constants/routes";
 
 export default function MyBoardPage() {
@@ -21,6 +24,11 @@ export default function MyBoardPage() {
           if (tab === "friend") router.push(HOME_ROUTES.friends);
         }}
       >
+        <TopKeywordsSection />
+        <BadgeCollectionSection
+          className="mt-6"
+          onViewAll={() => router.push(BOARD_ROUTES.badges)}
+        />
         <BoardFriendsSection />
       </BoardScreen>
       <AccountManageSheet
