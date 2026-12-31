@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { expect, it } from "vitest";
@@ -8,6 +8,7 @@ import { TOMATO_FALLBACK_SRC } from "@/components/ui/Avatar/Avatar";
 import { apiUrl } from "@/mocks/apiUrl";
 import { server } from "@/mocks/server";
 
+import { boardQueryKeys } from "../../constants/queryKeys";
 import { BOARD_ENDPOINTS } from "../../constants/url";
 import { type BoardFriendsResponse } from "../../schemas/board";
 import BoardFriendsSection from "./BoardFriendsSection";
@@ -16,11 +17,12 @@ const renderSection = () => {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
-  return render(
+  render(
     <QueryClientProvider client={client}>
       <BoardFriendsSection />
     </QueryClientProvider>,
   );
+  return client;
 };
 
 const mockFriends = (friends: BoardFriendsResponse) =>
@@ -165,4 +167,33 @@ it("계약과 다른 응답이면 오류로 처리한다", async () => {
   renderSection();
 
   expect(await screen.findByRole("alert")).toBeInTheDocument();
+});
+
+it("불러온 뒤 재조회가 실패해도 목록을 계속 보여준다", async () => {
+  mockFriends([
+    {
+      friendId: 2,
+      nickname: "김지운",
+      profileImageUrl: null,
+      exchangeCount: 16,
+    },
+  ]);
+  const client = renderSection();
+  expect(await screen.findByText("김지운")).toBeInTheDocument();
+
+  server.use(
+    http.get(apiUrl(BOARD_ENDPOINTS.friends), () =>
+      HttpResponse.json(
+        { name: "INTERNAL_SERVER_ERROR", message: "error" },
+        { status: 500 },
+      ),
+    ),
+  );
+  await act(() =>
+    client.refetchQueries({ queryKey: boardQueryKeys.friends() }),
+  );
+
+  expect(client.getQueryState(boardQueryKeys.friends())?.status).toBe("error");
+  expect(screen.getByText("김지운")).toBeInTheDocument();
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 });

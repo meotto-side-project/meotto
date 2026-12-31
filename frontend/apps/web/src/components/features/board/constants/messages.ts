@@ -22,7 +22,7 @@ export const BOARD_MESSAGES = {
   friendsListLabel: "친구별 주고 받은 토마토",
   friendProfile: (nickname: string) => `${nickname} 프로필`,
   friendExchangeCount: (nickname: string, count: number) =>
-    `${nickname}와 주고 받은 토마토 ${count}개`,
+    `${nickname} 님과 주고 받은 토마토 ${count}개`,
 } as const;
 
 export const BADGE_MESSAGES = {

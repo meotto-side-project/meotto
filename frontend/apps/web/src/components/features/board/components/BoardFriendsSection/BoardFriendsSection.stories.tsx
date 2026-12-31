@@ -6,7 +6,9 @@ import { type BoardFriendsResponse } from "../../schemas/board";
 import BoardFriendsSection from "./BoardFriendsSection";
 
 const withFriends = (data: BoardFriendsResponse) => {
-  const client = new QueryClient();
+  const client = new QueryClient({
+    defaultOptions: { queries: { staleTime: Infinity } },
+  });
   client.setQueryData(boardQueryKeys.friends(), data);
   return client;
 };
