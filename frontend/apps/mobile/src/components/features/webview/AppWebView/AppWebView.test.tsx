@@ -340,6 +340,45 @@ describe("AppWebView 로그인 상태에 따른 재전송", () => {
     ]);
   });
 
+  it("웹이 REQUEST_PUSH_TOKEN을 보내면 권한 창 없이 PUSH_TOKEN_RESULT를 다시 보낸다", async () => {
+    const webView = await renderWebView(true);
+    await fireEvent(webView, "load");
+    mockPostMessage.mockClear();
+
+    await sendWebMessage(webView, "REQUEST_PUSH_TOKEN");
+
+    expect(mockRequestPushToken).toHaveBeenCalledTimes(2);
+    expect(mockRequestPushToken).toHaveBeenLastCalledWith({ prompt: false });
+    expect(sentMessages()).toEqual([PUSH_GRANTED]);
+  });
+
+  it("첫 요청이 진행 중일 때 REQUEST_PUSH_TOKEN이 와도 끝난 뒤 한 번 더 보낸다", async () => {
+    let resolveFirst: (payload: PushTokenResultPayload) => void = () => {};
+    mockRequestPushToken.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveFirst = resolve;
+        }),
+    );
+    const webView = await renderWebView(true);
+    await fireEvent(webView, "load");
+
+    await sendWebMessage(webView, "REQUEST_PUSH_TOKEN");
+    expect(mockRequestPushToken).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      resolveFirst({ status: "denied" });
+    });
+
+    expect(mockRequestPushToken).toHaveBeenCalledTimes(2);
+    expect(mockRequestPushToken).toHaveBeenLastCalledWith({ prompt: false });
+    expect(sentMessages()).toEqual([
+      { type: "AUTH_STATE", payload: { loggedIn: true } },
+      { type: "PUSH_TOKEN_RESULT", payload: { status: "denied" } },
+      PUSH_GRANTED,
+    ]);
+  });
+
   it("로그아웃 상태에서는 포그라운드로 돌아와도 보내지 않는다", async () => {
     const webView = await renderWebView(false);
     await fireEvent(webView, "load");

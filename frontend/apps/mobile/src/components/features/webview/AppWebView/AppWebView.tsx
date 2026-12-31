@@ -223,6 +223,10 @@ export default function AppWebView({
         loggedInRef.current = false;
         void clearLoggedIn();
         break;
+      // 웹은 하이드레이션 뒤에 구독을 시작해 onLoad 직후 보낸 결과를 놓칠 수 있어, 준비되면 이 메시지로 다시 받는다.
+      case BRIDGE_MESSAGE_TYPE.requestPushToken:
+        void sendPushTokenResult(false, true);
+        break;
       case BRIDGE_MESSAGE_TYPE.pickProfileImage:
         void handlePickProfileImage();
         break;
