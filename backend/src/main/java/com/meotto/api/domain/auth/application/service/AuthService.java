@@ -95,6 +95,11 @@ public class AuthService {
 		OAuthProvider provider, String providerId, String nickname, String profileImageUrl) {
 		return memberRepository.findByProviderAndProviderId(provider, providerId)
 			.map(MemberEntity::toModel)
+			.or(() -> memberRepository.findByProviderAndProviderIdAndDeletedAtIsNotNull(provider, providerId)
+				.map(withdrawnMember -> {
+					withdrawnMember.restore();
+					return withdrawnMember.toModel();
+				}))
 			.orElseGet(() -> {
 				Member newMember = Member.create(nickname, profileImageUrl, provider, providerId);
 				return memberRepository.save(MemberEntity.from(newMember)).toModel();
