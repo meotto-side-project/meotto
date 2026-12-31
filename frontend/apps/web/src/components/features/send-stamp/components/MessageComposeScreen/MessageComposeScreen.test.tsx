@@ -21,6 +21,7 @@ import {
   IMPACT_RING_DURATION_MS,
   STAMP_FALL_MS,
 } from "../../constants/effects";
+import { SENT_STAMP_STORAGE_KEY } from "../../constants/storage";
 import { STAMP_ENDPOINTS } from "../../constants/url";
 import type { SendStampResponse } from "../../schemas/stamp";
 import MessageComposeScreen from "./MessageComposeScreen";
@@ -514,7 +515,43 @@ it("편지 보내기가 성공하면 onSent를 응답과 함께 호출한다", a
       createdAt: expect.any(String),
     }),
   );
-  expect(replace).not.toHaveBeenCalled();
+});
+
+it("편지 보내기가 성공하면 보낸 내용을 저장하고 전달 완료 화면으로 replace한다", async () => {
+  window.sessionStorage.clear();
+  const user = await prepareAndStamp();
+
+  await user.click(sendButton());
+
+  await waitFor(() =>
+    expect(replace).toHaveBeenCalledWith("/send-stamp/complete/1"),
+  );
+  const saved: unknown = JSON.parse(
+    window.sessionStorage.getItem(SENT_STAMP_STORAGE_KEY(1)) ?? "null",
+  );
+  expect(saved).toEqual({
+    id: 1,
+    receiverNickname: "이토마",
+    keywords: ["다정해요"],
+    message: "고마워",
+    createdAt: expect.any(String),
+  });
+});
+
+it("보낸 내용을 저장하지 못하면 전달 토스트를 띄운 뒤 홈으로 replace한다", async () => {
+  vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+    throw new Error("SecurityError");
+  });
+  const user = await prepareAndStamp();
+
+  await user.click(sendButton());
+
+  expect(await screen.findByText("토마토를 전달했어요!")).toBeInTheDocument();
+  expect(sendButton()).toBeDisabled();
+  await waitFor(() => expect(replace).toHaveBeenCalledWith("/"), {
+    timeout: 3000,
+  });
+  expect(replace).not.toHaveBeenCalledWith("/send-stamp/complete/1");
 });
 
 it("전송 중에는 버튼이 비활성이고 재클릭해도 요청은 한 번만 간다", async () => {

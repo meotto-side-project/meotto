@@ -25,6 +25,9 @@ public interface MemberRepository extends JpaRepository<MemberEntity, Long> {
 		@Param("providerId")
 		String providerId);
 
+	Optional<MemberEntity> findByProviderAndProviderIdAndDeletedAtIsNotNull(
+		OAuthProvider provider, String providerId);
+
 	@Query("SELECT m FROM MemberEntity m WHERE m.deletedAt IS NULL AND m.handle IS NOT NULL "
 		+ "AND m.id <> :excludeMemberId "
 		+ "AND (LOWER(m.nickname) LIKE LOWER(CONCAT('%', :query, '%')) "
@@ -36,4 +39,10 @@ public interface MemberRepository extends JpaRepository<MemberEntity, Long> {
 		Long excludeMemberId);
 
 	List<MemberEntity> findAllByIdInAndDeletedAtIsNull(Collection<Long> ids);
+
+	Optional<MemberEntity> findByFcmTokenAndDeletedAtIsNull(String fcmToken);
+
+	@Query("SELECT m FROM MemberEntity m WHERE m.deletedAt IS NULL AND m.lastActiveAt IS NOT NULL "
+		+ "AND (m.notificationEnabled IS NULL OR m.notificationEnabled = true)")
+	List<MemberEntity> findAllByLastActiveAtIsNotNullAndNotificationEnabledIsNotFalseAndDeletedAtIsNull();
 }

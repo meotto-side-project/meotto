@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, test } from "vitest";
 
 import { BOARD_ENDPOINTS } from "@/components/features/board/constants/url";
 import { boardStampsResponseSchema } from "@/components/features/board/schemas/board";
@@ -77,5 +77,24 @@ describe("GET /api/boards/me/stamps 목 (C-1)", () => {
     const { body } = await fetchStamps(0);
 
     expect(body.totalCount).toBeGreaterThan(0);
+  });
+});
+
+const checkIn = () =>
+  fetch(apiUrl(BOARD_ENDPOINTS.checkIn), { method: "POST" });
+
+describe("POST /api/attendance/check-in (C-6)", () => {
+  test("204와 빈 본문을 준다", async () => {
+    const response = await checkIn();
+
+    expect(response.status).toBe(204);
+    expect(await response.text()).toBe("");
+  });
+
+  test("같은 날 두 번 호출해도 204다", async () => {
+    const first = await checkIn();
+    const second = await checkIn();
+
+    expect([first.status, second.status]).toEqual([204, 204]);
   });
 });

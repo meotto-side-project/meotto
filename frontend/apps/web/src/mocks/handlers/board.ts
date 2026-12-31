@@ -60,7 +60,13 @@ const parseNonNegativeInt = (value: string | null, fallback: number) => {
     : fallback;
 };
 
+const checkInHandler = http.post(
+  apiUrl(BOARD_ENDPOINTS.checkIn),
+  () => new HttpResponse(null, { status: 204 }),
+);
+
 export const boardHandlers = [
+  checkInHandler,
   http.get(apiUrl(BOARD_ENDPOINTS.stampsPath), ({ request }) => {
     const params = new URL(request.url).searchParams;
     const page = parseNonNegativeInt(params.get("page"), 0);

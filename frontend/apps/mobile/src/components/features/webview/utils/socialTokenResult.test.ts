@@ -3,6 +3,7 @@ import {
   isProviderAvailable,
   toErrorResult,
   toNaverResult,
+  toTokenResult,
 } from "@/components/features/webview/utils/socialTokenResult";
 
 describe("isCancelledError", () => {
@@ -30,6 +31,41 @@ describe("isCancelledError", () => {
   });
 });
 
+describe("Apple 취소 code", () => {
+  it("ERR_REQUEST_CANCELED는 cancelled로 바꾼다", () => {
+    expect(
+      toErrorResult("apple", {
+        code: "ERR_REQUEST_CANCELED",
+        message: "The user canceled the authorization attempt",
+      }),
+    ).toEqual({ provider: "apple", status: "cancelled" });
+  });
+
+  it("그 밖의 code는 error로 바꾼다", () => {
+    expect(toErrorResult("apple", { code: "ERR_REQUEST_FAILED" })).toEqual({
+      provider: "apple",
+      status: "error",
+    });
+  });
+});
+
+describe("toTokenResult", () => {
+  it("identityToken이 없으면 error다", () => {
+    expect(toTokenResult("apple", undefined)).toEqual({
+      provider: "apple",
+      status: "error",
+    });
+  });
+
+  it("identityToken이 있으면 success다", () => {
+    expect(toTokenResult("apple", "jwt")).toEqual({
+      provider: "apple",
+      status: "success",
+      token: "jwt",
+    });
+  });
+});
+
 describe("toErrorResult", () => {
   it("취소는 cancelled로 바꾼다", () => {
     expect(toErrorResult("kakao", new Error("User denied access"))).toEqual({
@@ -47,10 +83,15 @@ describe("toErrorResult", () => {
 });
 
 describe("isProviderAvailable", () => {
-  it("SDK가 있는 카카오·네이버만 true다", () => {
-    expect(isProviderAvailable("kakao")).toBe(true);
-    expect(isProviderAvailable("naver")).toBe(true);
-    expect(isProviderAvailable("apple")).toBe(false);
+  it("카카오·네이버는 플랫폼과 무관하게 true다", () => {
+    expect(isProviderAvailable("kakao", "android")).toBe(true);
+    expect(isProviderAvailable("naver", "android")).toBe(true);
+    expect(isProviderAvailable("kakao", "ios")).toBe(true);
+  });
+
+  it("Apple은 iOS에서만 true다", () => {
+    expect(isProviderAvailable("apple", "ios")).toBe(true);
+    expect(isProviderAvailable("apple", "android")).toBe(false);
   });
 });
 

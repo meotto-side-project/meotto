@@ -34,7 +34,7 @@ public class BoardController {
 	public PageResponse<BoardStampResponse> getMyStamps(
 		@RequestParam(defaultValue = "0")
 		int page,
-		@RequestParam(defaultValue = "15")
+		@RequestParam(defaultValue = "20")
 		int size) {
 		PageResponse<BoardStampItem> result = boardService.getMyStamps(page, size);
 		return new PageResponse<>(
