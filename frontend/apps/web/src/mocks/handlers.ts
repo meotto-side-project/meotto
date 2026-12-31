@@ -3,6 +3,7 @@ import type { AnyHandler } from "msw";
 import { accountHandlers } from "./handlers/account";
 import { authHandlers } from "./handlers/auth";
 import { badgesHandlers } from "./handlers/badges";
+import { boardHandlers } from "./handlers/board";
 import { friendsHandlers } from "./handlers/friends";
 import { homeHandlers } from "./handlers/home";
 import { memberShareLinkHandlers } from "./handlers/memberShareLink";
@@ -22,4 +23,5 @@ export const handlers: AnyHandler[] = [
   ...stampHandlers,
   ...homeHandlers,
   ...badgesHandlers,
+  ...boardHandlers,
 ];

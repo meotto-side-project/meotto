@@ -6,6 +6,7 @@ import { type ComponentProps, useEffect, useRef, useState } from "react";
 import Button from "@/components/ui/Button/Button";
 import ChevronLeftIcon from "@/components/ui/Icon/ChevronLeftIcon";
 import IconButton from "@/components/ui/IconButton/IconButton";
+import LetterCard from "@/components/ui/LetterCard/LetterCard";
 import { isSessionEnded } from "@/lib/api/ApiError";
 import cn from "@/lib/helpers/cn";
 
@@ -14,7 +15,6 @@ import { HOME_ROUTES } from "../../constants/routes";
 import { useNewLettersQuery } from "../../queries/useNewLettersQuery";
 import { useReadNewLettersMutation } from "../../queries/useReadNewLettersMutation";
 import { type NewLetter } from "../../schemas/home";
-import LetterCard from "../LetterCard/LetterCard";
 
 interface NewLettersCarouselProps {
   initialLetters: readonly NewLetter[];
@@ -125,15 +125,18 @@ const NewLettersCarousel = ({ initialLetters }: NewLettersCarouselProps) => {
         onScroll={handleScroll}
         className="mt-5 flex snap-x snap-mandatory gap-4.25 overflow-x-auto px-[calc((100%-var(--letter-card-width))/2)] [--letter-card-width:20.3125rem] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
-        {letters.map((letter) => (
-          <li
-            key={letter.id}
-            className="w-(--letter-card-width) shrink-0 snap-center"
-          >
+        {letters.map(({ id, senderId, displayName, ...letter }) => (
+          <li key={id} className="w-(--letter-card-width) shrink-0 snap-center">
             <LetterCard
-              letter={letter}
-              onSenderClick={(senderId) =>
-                router.push(HOME_ROUTES.friendBoard(senderId))
+              createdAt={letter.createdAt}
+              keywords={letter.keywords}
+              message={letter.message}
+              label={HOME_LETTER_MESSAGES.from}
+              name={displayName ?? HOME_LETTER_MESSAGES.anonymousSender}
+              onNameClick={
+                senderId === null
+                  ? undefined
+                  : () => router.push(HOME_ROUTES.friendBoard(senderId))
               }
             />
           </li>

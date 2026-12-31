@@ -83,6 +83,8 @@ public class SecurityConfig {
 				.requestMatchers(HttpMethod.GET, "/api/friends/*").authenticated()
 				.requestMatchers(HttpMethod.GET, "/api/friends").authenticated()
 				.requestMatchers(HttpMethod.POST, "/api/friends").authenticated()
+				.requestMatchers(HttpMethod.POST, "/api/notifications/fcm-token").authenticated()
+				.requestMatchers(HttpMethod.DELETE, "/api/notifications/fcm-token").authenticated()
 
 				.requestMatchers("/admin/**").hasRole("ADMIN")
 

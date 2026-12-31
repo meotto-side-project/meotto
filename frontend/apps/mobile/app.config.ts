@@ -17,6 +17,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: "mobile",
   slug: "mobile",
+  owner: "baegyeongs-team",
   version: "1.0.0",
   orientation: "portrait",
   icon: "./assets/images/icon.png",
@@ -51,6 +52,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       },
     ],
     "expo-secure-store",
+    "expo-apple-authentication",
     [
       "expo-image-picker",
       {
@@ -81,6 +83,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         ] satisfies NonNullable<ExpoConfig["plugins"]>)
       : []),
   ],
+  extra: {
+    eas: { projectId: "eba76263-d445-4201-95fc-f50f2d37d398" },
+  },
   experiments: {
     typedRoutes: true,
     reactCompiler: true,
