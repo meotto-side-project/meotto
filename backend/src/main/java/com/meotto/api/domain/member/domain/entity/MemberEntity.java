@@ -51,6 +51,9 @@ public class MemberEntity extends BaseEntity {
 	@Column(name = "last_active_at", nullable = true)
 	private LocalDateTime lastActiveAt;
 
+	@Column(name = "fcm_token", nullable = true)
+	private String fcmToken;
+
 	@Column(nullable = false)
 	@Enumerated(EnumType.STRING)
 	private OAuthProvider provider;
@@ -71,6 +74,7 @@ public class MemberEntity extends BaseEntity {
 			model.boardPublic(),
 			model.sentPraiseVisibility(),
 			model.lastActiveAt(),
+			model.fcmToken(),
 			model.provider(),
 			model.providerId(),
 			model.role());
@@ -100,6 +104,14 @@ public class MemberEntity extends BaseEntity {
 		this.sentPraiseVisibility = sentPraiseVisibility;
 	}
 
+	public void updateLastActiveAt(LocalDateTime lastActiveAt) {
+		this.lastActiveAt = lastActiveAt;
+	}
+
+	public void updateFcmToken(String fcmToken) {
+		this.fcmToken = fcmToken;
+	}
+
 	public Member toModel() {
 		return new Member(
 			getId(),
@@ -110,6 +122,7 @@ public class MemberEntity extends BaseEntity {
 			boardPublic,
 			sentPraiseVisibility,
 			lastActiveAt,
+			fcmToken,
 			provider,
 			providerId,
 			role,

@@ -15,6 +15,7 @@ public record Member(
 	Boolean boardPublic,
 	SentPraiseVisibility sentPraiseVisibility,
 	LocalDateTime lastActiveAt,
+	String fcmToken,
 	OAuthProvider provider,
 	String providerId,
 	MemberRole role,
@@ -24,6 +25,6 @@ public record Member(
 	public static Member create(
 		String nickname, String profileImageUrl, OAuthProvider provider, String providerId) {
 		return new Member(null, nickname, profileImageUrl, null, null, null,
-			SentPraiseVisibility.ALL, null, provider, providerId, MemberRole.USER, null, null);
+			SentPraiseVisibility.ALL, null, null, provider, providerId, MemberRole.USER, null, null);
 	}
 }
