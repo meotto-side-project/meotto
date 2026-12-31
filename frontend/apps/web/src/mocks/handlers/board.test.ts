@@ -1,8 +1,84 @@
-import { describe, expect, test } from "vitest";
+import { beforeEach, describe, expect, it, test } from "vitest";
 
 import { BOARD_ENDPOINTS } from "@/components/features/board/constants/url";
+import { boardStampsResponseSchema } from "@/components/features/board/schemas/board";
 
 import { apiUrl } from "../apiUrl";
+import { resetBoardMockState, setBoardMockScenario } from "./board";
+
+beforeEach(resetBoardMockState);
+
+const fetchStamps = async (page: number, size = 20) => {
+  const response = await fetch(apiUrl(BOARD_ENDPOINTS.stamps(page, size)));
+  return {
+    response,
+    body: boardStampsResponseSchema.parse(await response.json()),
+  };
+};
+
+describe("GET /api/boards/me/stamps 목 (C-1)", () => {
+  it("기본은 20개 초과로 계약 스키마를 만족한다", async () => {
+    const { response, body } = await fetchStamps(0);
+
+    expect(response.status).toBe(200);
+    expect(body.totalCount).toBeGreaterThan(40);
+    expect(body.content).toHaveLength(20);
+    expect(body).toMatchObject({ page: 0, size: 20 });
+  });
+
+  it("마지막 판은 일부만 채워진다", async () => {
+    const { body } = await fetchStamps(2);
+
+    expect(body.content.length).toBeGreaterThan(0);
+    expect(body.content.length).toBeLessThan(20);
+    expect(2 * 20 + body.content.length).toBe(body.totalCount);
+  });
+
+  it("범위를 벗어난 판은 빈 목록이고 totalCount는 같다", async () => {
+    const first = await fetchStamps(0);
+    const { body } = await fetchStamps(9);
+
+    expect(body.content).toEqual([]);
+    expect(body.totalCount).toBe(first.body.totalCount);
+  });
+
+  it("읽음과 안 읽음이 섞여 있고 senderNickname이 null인 도장이 있다", async () => {
+    const all = (
+      await Promise.all([0, 1, 2].map((page) => fetchStamps(page)))
+    ).flatMap(({ body }) => body.content);
+
+    expect(all.some((stamp) => stamp.read)).toBe(true);
+    expect(all.some((stamp) => !stamp.read)).toBe(true);
+    expect(all.some((stamp) => stamp.senderNickname === null)).toBe(true);
+    expect(new Set(all.map((stamp) => stamp.id)).size).toBe(all.length);
+  });
+
+  it("full 상태는 정확히 20개다", async () => {
+    setBoardMockScenario("full");
+
+    const { body } = await fetchStamps(0);
+
+    expect(body.totalCount).toBe(20);
+    expect(body.content).toHaveLength(20);
+  });
+
+  it("empty 상태는 도장이 없다", async () => {
+    setBoardMockScenario("empty");
+
+    const { body } = await fetchStamps(0);
+
+    expect(body).toMatchObject({ content: [], totalCount: 0 });
+  });
+
+  it("reset하면 기본 상태로 돌아간다", async () => {
+    setBoardMockScenario("empty");
+    resetBoardMockState();
+
+    const { body } = await fetchStamps(0);
+
+    expect(body.totalCount).toBeGreaterThan(0);
+  });
+});
 
 const checkIn = () =>
   fetch(apiUrl(BOARD_ENDPOINTS.checkIn), { method: "POST" });

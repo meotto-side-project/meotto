@@ -2,7 +2,10 @@ import { useQuery } from "@tanstack/react-query";
 
 import { get } from "@/lib/api/client";
 
-import { BOARD_PAGE_SIZE } from "../constants/board";
+import {
+  BOARD_PAGE_SIZE,
+  BOARD_STAMPS_STALE_TIME_MS,
+} from "../constants/board";
 import { boardQueryKeys } from "../constants/queryKeys";
 import { BOARD_ENDPOINTS } from "../constants/url";
 import { boardStampsResponseSchema } from "../schemas/board";
@@ -16,5 +19,6 @@ export const useBoardStampsQuery = (page = 0) =>
           signal,
         }),
       ),
+    staleTime: BOARD_STAMPS_STALE_TIME_MS,
     retry: false,
   });
