@@ -4,6 +4,7 @@
 - F-ID: F-60 ~ F-64 (F-61 찌르기는 Spec "범위 밖"이라 이 Plan에 Task 없음, 다음 MVP)
 - 상태: approved (2026-12-29 팀원 승인, PR #233)
 - 선행 Plan: `send-stamp`(F-22 발송 시점, F-24 비회원 발신) 하드, 구현됨 / `home`(F-10·F-13 탭 시 이동, `GET /api/home/new-letters`) 하드, 구현됨 / `mypage-settings`(`notificationEnabled` 필드) 하드, 구현됨 / `my-board`(F-30 배너 빈 슬롯) 하드(approved, FE 구현은 아직 — 아래 참고) / `auth-onboarding`(웹뷰 브리지 패턴) 소프트
+- 선행 인프라(Plan 아님, Linear 이슈): **MEO-30 `Firebase, 인프라 설정`** 하드, 미완료(2026-11-02부터 In Progress, 담당자 양래은, 설명·진행 기록 없음) — 아래 참고
 - Linear 상위 이슈: FE MEO-172, BE MEO-173
 
 ## 선행 Plan과 가정
@@ -15,6 +16,7 @@
 | mypage-settings (`notificationEnabled`) | 하드 | approved, 구현됨 | `Member.notificationEnabled`(`PATCH /api/members/me/settings`로 이미 읽기/쓰기 구현됨)가 `false`면 F-60~F-63 푸시를 보내지 않는다(F-64 인앱 배너는 무관, Spec AC). `notification_enabled` 서버 기본값이 `notifications` Plan의 보류였는데(`mypage-settings.md:45`), 이 Plan은 **컬럼 기본값을 바꾸지 않고 기존 FE 처리(서버 응답이 `null`이면 On으로 표시)를 그대로 쓰기로 확정**한다 — 새 마이그레이션 불필요 |
 | my-board (F-30 배너 빈 슬롯) | 하드 | approved(PR #232 머지됨), **FE 구현은 아직** | `my-board.md`가 F-30 메인 화면에 알림 배너 자리를 빈 슬롯으로 비워뒀다(Spec 제목은 "내 칭찬판"이라 my-board 화면이 맞다, home.md가 아니다). Plan은 승인·머지됐지만 F-30 화면 자체(`T-F30-02`, Linear MEO-162)는 아직 구현 전이다. 이 Plan의 F-64 Task(`T-F64-01`)는 **my-board의 F-30 화면이 실제로 구현된 뒤에만 시작**할 수 있다(코드가 없으면 채울 슬롯이 없음) — my-board `T-F30-02`를 하드 선행으로 둔다 |
 | auth-onboarding (웹뷰 브리지 패턴) | 소프트 | approved, 구현됨 | `REQUEST_SOCIAL_TOKEN`/`SOCIAL_TOKEN_RESULT`, `AUTH_LOGOUT`과 같은 "네이티브가 값을 요청/전달하고 웹이 구독" 패턴을 그대로 따른다(`lib/bridge/`에 구독 함수 추가, Zod 검증, 계약 밖 메시지 무시). 새 코드 의존은 없고 패턴만 참고 |
+| MEO-30 Firebase 인프라 설정 (Plan 아님, Linear 이슈) | 하드 | In Progress, 미완료 | 실제 Firebase 프로젝트 생성, BE용 서비스 계정 자격증명(`FCM_CREDENTIALS_PATH`) 발급·운영 환경변수(`FCM_ENABLED=true`) 설정, 모바일용 `google-services.json`/`GoogleService-Info.plist`·iOS APNs 키 발급이 범위다. `global/infrastructure/fcm`(`FcmConfig`·`FcmSender`·`FcmProperties`) 코드 자체는 이미 스캐폴드에 있고 이 Plan은 그대로 재사용하지만, `application.yml`/`application-prod.yml`의 `fcm.enabled` 기본값이 `false`라 **이 이슈가 끝나기 전까지는 실제 푸시가 발송되지 않는다**(코드 작성·단위 테스트는 `FcmSender` 모킹으로 가능해 막히지 않음). `T-F60-02`(FE-mobile)의 "선행 준비물"과 `T-F60-99`(실서버 연동 확인)가 이 이슈에 의존한다 |
 
 ## 결정 사항
 
@@ -76,12 +78,13 @@
 
 ## 구현 순서와 의존성
 
+0. **MEO-30(Firebase 인프라 설정)** — 코드 작성(1~5단계)은 이 이슈 없이도 진행 가능하지만, 실제 푸시 발송·`T-F60-99`는 이 이슈가 끝나야 의미가 있다
 1. API 계약 표 승인(C-1~C-2), 데이터 모델(`fcm_token` 컬럼) 승인, 브리지 메시지(`PUSH_TOKEN_RESULT`) 승인
-2. 공통 준비 `T-F60-00`(BE, 토큰 등록/해제+컬럼), `T-F60-03`(FE-web, 공통 준비) ∥ `T-F60-02`(FE-mobile, 토큰 발급·브리지)
+2. 공통 준비 `T-F60-00`(BE, 토큰 등록/해제+컬럼), `T-F60-03`(FE-web, 공통 준비) ∥ `T-F60-02`(FE-mobile, 토큰 발급·브리지 — MEO-30의 모바일 설정 파일 선행)
 3. F-60(`T-F60-01`), F-62(`T-F62-01`), F-63(`T-F63-01`) BE Task들 — `T-F60-00` 이후 병렬 가능
 4. `T-F60-04`(mypage-settings 로그아웃 FE 연동), `T-F60-05`(회원탈퇴 BE 토큰 해제) — `T-F60-00` 이후 가능
 5. F-64(`T-F64-01`)는 my-board `T-F30-02`(FE 구현)가 끝난 뒤에만 시작
-6. 실서버 연동 확인 `T-F60-99`
+6. 실서버 연동 확인 `T-F60-99` — MEO-30 완료 필수
 
 ## 테스트 전략
 
