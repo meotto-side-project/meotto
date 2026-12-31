@@ -147,12 +147,14 @@ it("공유 결과가 copied, copy-failed면 토스트를 보여준다", async ()
 
   await user.click(screen.getByRole("button", { name: "더보기" }));
   expect(screen.getByRole("status")).toHaveTextContent("링크를 복사했어요");
+  expect(screen.getByText("링크를 복사했어요")).not.toHaveClass("bg-danger");
 
   vi.mocked(shareOrCopy).mockResolvedValueOnce("copy-failed");
   await user.click(screen.getByRole("button", { name: "공유하기" }));
   expect(screen.getByRole("status")).toHaveTextContent(
     "링크를 복사하지 못했어요",
   );
+  expect(screen.getByText("링크를 복사하지 못했어요")).toHaveClass("bg-danger");
 });
 
 it("공유 결과가 shared, cancelled면 토스트가 없다", async () => {

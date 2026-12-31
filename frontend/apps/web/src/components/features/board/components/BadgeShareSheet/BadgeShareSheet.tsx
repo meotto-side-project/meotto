@@ -80,10 +80,11 @@ interface BadgeShareSheetProps {
 }
 
 const BadgeShareSheet = ({ badge, onClose }: BadgeShareSheetProps) => {
-  const { message: toastMessage, showToast } = useToast();
+  const { message: toastMessage, variant, showToast } = useToast();
 
   const handleShareResult = (result: ShareResult) => {
-    if (result === "copied") showToast(BADGE_SHARE_MESSAGES.copySuccess);
+    if (result === "copied")
+      showToast(BADGE_SHARE_MESSAGES.copySuccess, "info");
     if (result === "copy-failed") showToast(BADGE_SHARE_MESSAGES.copyFailure);
   };
 
@@ -106,6 +107,7 @@ const BadgeShareSheet = ({ badge, onClose }: BadgeShareSheetProps) => {
       onClose={onClose}
       title={BADGE_SHARE_MESSAGES.title}
       className="h-auto"
+      headerClassName="pb-4"
       header={
         <>
           <IconButton
@@ -186,7 +188,7 @@ const BadgeShareSheet = ({ badge, onClose }: BadgeShareSheetProps) => {
           );
         })}
       </ul>
-      <Toast message={toastMessage} />
+      <Toast message={toastMessage} variant={variant} />
     </BottomSheet>
   );
 };
