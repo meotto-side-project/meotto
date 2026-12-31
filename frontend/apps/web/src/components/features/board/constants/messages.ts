@@ -11,10 +11,23 @@ export const BOARD_MESSAGES = {
   loading: "칭찬판을 불러오고 있어요.",
   loadFailed: "칭찬판을 불러오지 못했어요.",
   retry: "다시 시도",
+  detailLabel: "도장 상세",
+  detailFrom: "From",
+  anonymousSender: "익명의 토마토",
+  detailLoading: "도장 상세를 불러오고 있어요.",
+  detailLoadFailed: "도장 상세를 불러오지 못했어요.",
   topKeywordsTitle: "많이 받은 칭찬",
   topKeywordsLoading: "받은 칭찬을 불러오고 있어요.",
   topKeywordsLoadFailed: "받은 칭찬을 불러오지 못했어요.",
   topKeywordsEmpty: "아직 받은 칭찬 키워드가 없어요.",
+  friendsTitle: "주고 받은 토마토",
+  friendsLoading: "주고 받은 토마토를 불러오고 있어요.",
+  friendsLoadFailed: "주고 받은 토마토를 불러오지 못했어요.",
+  friendsEmpty: "아직 주고 받은 토마토가 없어요.",
+  friendsListLabel: "친구별 주고 받은 토마토",
+  friendProfile: (nickname: string) => `${nickname} 프로필`,
+  friendExchangeCount: (nickname: string, count: number) =>
+    `${nickname} 님과 주고 받은 토마토 ${count}개`,
 } as const;
 
 export const BADGE_MESSAGES = {

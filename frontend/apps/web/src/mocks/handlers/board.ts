@@ -3,7 +3,9 @@ import { http, HttpResponse } from "msw";
 import { BOARD_PAGE_SIZE } from "@/components/features/board/constants/board";
 import { BOARD_ENDPOINTS } from "@/components/features/board/constants/url";
 import {
+  type BoardFriendsResponse,
   type BoardStamp,
+  type BoardStampDetail,
   type BoardStampsResponse,
   type TopKeywordsResponse,
 } from "@/components/features/board/schemas/board";
@@ -44,6 +46,26 @@ const buildStamps = (scenario: BoardMockScenario): BoardStamp[] => {
   return Array.from({ length: total }, (_, index) => buildStamp(index + 1));
 };
 
+const NO_KEYWORDS_INTERVAL = 4;
+const NO_MESSAGE_INTERVAL = 3;
+const DETAIL_KEYWORDS = ["재미있어요", "다정해요", "센스있어요"] as const;
+const DETAIL_MESSAGE =
+  "어쩌고 저쩌고 칭찬해. 늘 먼저 하는 너의 모습은 정말 멋있어.";
+
+const buildStampDetail = (stamp: BoardStamp): BoardStampDetail => {
+  const noKeywords = stamp.id % NO_KEYWORDS_INTERVAL === 0;
+  const noMessage = !noKeywords && stamp.id % NO_MESSAGE_INTERVAL === 0;
+  return {
+    id: stamp.id,
+    senderNickname: stamp.senderNickname,
+    keywords: noKeywords
+      ? []
+      : DETAIL_KEYWORDS.slice(0, (stamp.id % DETAIL_KEYWORDS.length) + 1),
+    message: noMessage ? null : DETAIL_MESSAGE,
+    createdAt: stamp.createdAt,
+  };
+};
+
 const TOP_KEYWORDS: TopKeywordsResponse = [
   { keyword: "재미있어요", count: 12 },
   { keyword: "센스있어요", count: 9 },
@@ -53,6 +75,46 @@ const TOP_KEYWORDS: TopKeywordsResponse = [
   { keyword: "배울 점이 많아요", count: 2 },
   { keyword: "믿음직해요", count: 1 },
 ];
+
+const FRIENDS: BoardFriendsResponse = [
+  {
+    friendId: 2,
+    nickname: "김지운",
+    profileImageUrl: "https://images.meotto.test/profile/2.jpg",
+    exchangeCount: 16,
+  },
+  { friendId: 3, nickname: "이토마", profileImageUrl: null, exchangeCount: 9 },
+  {
+    friendId: 5,
+    nickname: "Tomato Kim",
+    profileImageUrl: "https://images.meotto.test/profile/5.jpg",
+    exchangeCount: 4,
+  },
+  {
+    friendId: 6,
+    nickname: "멋쟁이 토마토 농장의 열두 번째 막내 친구",
+    profileImageUrl: null,
+    exchangeCount: 2,
+  },
+  { friendId: 4, nickname: "박멋토", profileImageUrl: null, exchangeCount: 1 },
+];
+
+const MANY_FRIEND_COUNT = 30;
+
+const buildFriends = (current: BoardMockScenario): BoardFriendsResponse => {
+  if (current === "empty") {
+    return [];
+  }
+  if (current === "full") {
+    return FRIENDS;
+  }
+  return Array.from({ length: MANY_FRIEND_COUNT }, (_, index) => ({
+    friendId: index + 2,
+    nickname: `${FRIENDS[index % FRIENDS.length].nickname} ${index + 1}`,
+    profileImageUrl: null,
+    exchangeCount: MANY_FRIEND_COUNT - index,
+  }));
+};
 
 const DEFAULT_LIMIT = 5;
 
@@ -92,6 +154,20 @@ export const boardHandlers = [
     const limit = parseLimit(new URL(request.url).searchParams.get("limit"));
     return HttpResponse.json(TOP_KEYWORDS.slice(0, limit));
   }),
+  http.get(apiUrl(`${BOARD_ENDPOINTS.stampsPath}/:stampId`), ({ params }) => {
+    const stampId = Number(params.stampId);
+    const stamp = buildStamps(scenario).find(({ id }) => id === stampId);
+    if (!stamp) {
+      return HttpResponse.json(
+        { name: "STAMP_NOT_FOUND", message: "도장을 찾을 수 없습니다." },
+        { status: 404 },
+      );
+    }
+    return HttpResponse.json(buildStampDetail(stamp));
+  }),
+  http.get(apiUrl(BOARD_ENDPOINTS.friends), () =>
+    HttpResponse.json(buildFriends(scenario)),
+  ),
   http.get(apiUrl(BOARD_ENDPOINTS.stampsPath), ({ request }) => {
     const params = new URL(request.url).searchParams;
     const page = parseNonNegativeInt(params.get("page"), 0);

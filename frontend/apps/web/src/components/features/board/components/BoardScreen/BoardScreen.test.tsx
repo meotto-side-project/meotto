@@ -268,3 +268,99 @@ it("처음 들어오면 첫 판을 한 번만 요청한다", async () => {
 
   expect(requestedPages.filter((page) => page === "0")).toHaveLength(1);
 });
+
+describe("도장을 탭하면 상세 카드가 열린다 (F-34)", () => {
+  const stampsWithIds = (ids: number[]) =>
+    server.use(
+      http.get(apiUrl(BOARD_ENDPOINTS.stampsPath), () =>
+        HttpResponse.json({
+          content: ids.map((id) => stamp(id, true)),
+          totalCount: ids.length,
+          page: 0,
+          size: 20,
+        }),
+      ),
+      http.get(apiUrl(`${BOARD_ENDPOINTS.stampsPath}/:stampId`), ({ params }) =>
+        HttpResponse.json({
+          id: Number(params.stampId),
+          senderNickname: `보낸이${String(params.stampId)}`,
+          keywords: ["재미있어요"],
+          message: null,
+          createdAt: "2026-09-20T00:00:00",
+        }),
+      ),
+    );
+
+  const stampButtons = async () => {
+    await screen.findAllByText("읽은 도장");
+    const grid = screen.getByRole("list", { name: "토마토 상자 1번째 판" });
+    return within(grid).getAllByRole("button");
+  };
+
+  it("탭한 도장만 강조되고 나머지는 흐려지며 카드가 열린다", async () => {
+    const user = userEvent.setup();
+    stampsWithIds([1, 2, 3]);
+    renderScreen();
+
+    const buttons = await stampButtons();
+    expect(screen.queryByRole("region", { name: "도장 상세" })).toBeNull();
+
+    await user.click(buttons[1]);
+
+    expect(await screen.findByText("보낸이2")).toBeInTheDocument();
+    expect(buttons[1]).toHaveAttribute("aria-pressed", "true");
+    expect(buttons[1]).toHaveAttribute("data-dimmed", "false");
+    expect(buttons[0]).toHaveAttribute("aria-pressed", "false");
+    expect(buttons[0]).toHaveAttribute("data-dimmed", "true");
+    expect(buttons[2]).toHaveAttribute("data-dimmed", "true");
+  });
+
+  it("같은 도장을 다시 탭하면 닫히고 흐림도 풀린다", async () => {
+    const user = userEvent.setup();
+    stampsWithIds([1, 2, 3]);
+    renderScreen();
+    const buttons = await stampButtons();
+
+    await user.click(buttons[1]);
+    await screen.findByText("보낸이2");
+    await user.click(buttons[1]);
+
+    expect(screen.queryByRole("region", { name: "도장 상세" })).toBeNull();
+    buttons.forEach((button) => {
+      expect(button).toHaveAttribute("aria-pressed", "false");
+      expect(button).toHaveAttribute("data-dimmed", "false");
+    });
+  });
+
+  it("다른 도장을 탭하면 그 도장으로 전환된다", async () => {
+    const user = userEvent.setup();
+    stampsWithIds([1, 2, 3]);
+    renderScreen();
+    const buttons = await stampButtons();
+
+    await user.click(buttons[0]);
+    await screen.findByText("보낸이1");
+    await user.click(buttons[2]);
+
+    expect(await screen.findByText("보낸이3")).toBeInTheDocument();
+    expect(screen.queryByText("보낸이1")).not.toBeInTheDocument();
+    expect(buttons[2]).toHaveAttribute("aria-pressed", "true");
+    expect(buttons[0]).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("카드는 격자 아래에 열린다", async () => {
+    const user = userEvent.setup();
+    stampsWithIds([1]);
+    renderScreen();
+
+    await user.click((await stampButtons())[0]);
+
+    const card = await screen.findByRole("region", { name: "도장 상세" });
+    const carousel = screen.getByRole("region", {
+      name: "토마토 상자 판 목록",
+    });
+    expect(
+      carousel.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+});
