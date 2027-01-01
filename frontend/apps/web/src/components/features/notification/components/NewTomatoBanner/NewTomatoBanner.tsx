@@ -43,7 +43,7 @@ const NewTomatoBanner = ({
   return (
     <div
       className={cn(
-        "mt-6.5 mb-3.5 flex min-h-18.25 items-center bg-gray-800 py-2 pr-5.75 pl-7.25 text-white",
+        "mt-6.5 flex min-h-18.25 items-center bg-gray-800 py-2 pr-5.75 pl-7.25 text-white",
         className,
       )}
       {...props}
