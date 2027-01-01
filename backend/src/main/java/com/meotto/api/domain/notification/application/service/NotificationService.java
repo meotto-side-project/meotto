@@ -79,6 +79,16 @@ public class NotificationService {
 		});
 	}
 
+	public void notifySendReminder(Long memberId) {
+		resolveSendableMember(memberId).ifPresent(member -> {
+			FcmMessage fcmMessage = FcmMessage.of(
+				"오늘도 멋토를 보내볼까요?",
+				"친구에게 오늘의 토마토를 전달해보세요.",
+				Map.of("type", "home"));
+			fcmSender.sendToToken(member.getFcmToken(), fcmMessage);
+		});
+	}
+
 	private Optional<MemberEntity> resolveSendableMember(Long memberId) {
 		Optional<MemberEntity> member = memberRepository.findByIdAndDeletedAtIsNull(memberId);
 		if (member.isEmpty()) {
