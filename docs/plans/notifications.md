@@ -29,6 +29,11 @@
 - **FCM 토큰 중복 저장 방지(2026-12-27 확정, PR #233 리뷰 반영)**: 토큰은 기기 단위인데 저장은 회원 단위라, 로그아웃 시 C-2(토큰 해제) 호출이 실패하면(세션 만료 401, 네트워크 오류 등) 이전 사용자의 토큰이 남아 같은 기기에 로그인한 다음 사용자에게 남의 푸시(발신자 이름 포함)가 갈 수 있다. 막는 방법 둘:
   1. C-1(토큰 등록) 처리에서, 저장하려는 토큰을 **다른 회원**이 이미 갖고 있으면 그 회원의 `fcm_token`을 먼저 `null`로 비운 뒤 저장한다(`MemberRepository.findByFcmToken(token)`로 조회).
   2. 회원탈퇴 시 토큰 해제를 FE의 C-2 호출에만 맡기지 않는다 — `MemberService.withdraw()`(`softDelete()` + `authService.logout()`)에서 BE가 직접 `fcmToken`을 비운다.
+- **로그아웃, 회원탈퇴 때 웹의 토큰 해제 순서(2027-01-01 확정, 사용자 승인, MEO-180)**:
+  - 로그아웃: 새 C-1 막기 → 이미 나간 C-1이 끝나기를 기다림 → C-2 → 로그아웃 API → `AUTH_LOGOUT` 전송과 로그인 화면 이동. 로그아웃이 성공하면 쿠키가 지워져 C-2가 401이 되므로 C-2를 먼저 부른다. C-1을 막고 기다리는 이유는 C-2보다 늦게 처리된 C-1이 지운 토큰을 다시 저장할 수 있어서다.
+  - C-2가 실패하거나 C-1 대기와 C-2를 합쳐 3초를 넘으면 C-2를 취소하고 그대로 로그아웃한다(알림 때문에 로그아웃이 막히지 않게). 로그아웃이 실패해 로그인이 유지되면 C-1을 다시 불러 토큰을 되살린다.
+  - 회원탈퇴: 웹은 C-2를 부르지 않는다. 서버가 탈퇴 처리에서 직접 비우고(위 2번), 웹이 먼저 비우면 탈퇴가 실패했을 때 계정은 남고 알림만 끊긴다. 대신 탈퇴 요청 전에 새 C-1을 막고 진행 중인 C-1을 최대 3초 기다린다. 성공 뒤에도 막아 두어 완료 팝업이 떠 있는 동안 C-1이 401을 받아 로그인 화면으로 넘어가는 일을 막는다. 탈퇴가 실패하면 C-1을 다시 부른다.
+  - 남는 한계: C-2가 실패하거나 C-1이 3초 안에 끝나지 않아 C-2 없이 로그아웃되면 그 기기에서 누군가 다시 로그인할 때까지 이전 사용자의 푸시가 올 수 있다. 없애려면 서버 로그아웃(`AuthService.logout()`)에서도 `fcmToken`을 비워야 한다(BE, 이번 범위 밖).
 - **`notificationEnabled` null 처리 통일(2026-12-27 확정, PR #233 리뷰 반영)**: `member.notification_enabled`는 `BIT(1) NULL`이고(`V1__init_member.sql`), 가입 직후 `null`이면 FE는 On으로 취급한다(`mypage-settings.md` 결정). 이 Plan도 같은 기준으로 **발송 조건을 "`notificationEnabled == false`만 제외(= `null` 또는 `true`면 발송)"로 F-60·F-62·F-63 전부 통일**한다. (초안에서 F-63만 `notificationEnabled == true`로 써서 `null`인 회원이 F-60은 받고 F-63은 못 받는 모순이 있었다 — 아래 "기술 설계"의 F-63 서술도 함께 고쳤다.)
 - **F-61(찌르기)은 Spec "범위 밖"이라 이 Plan에 포함하지 않는다.**
 
@@ -52,7 +57,7 @@
 
 ## 프론트엔드 범위
 
-- web: 공통 준비(쿼리 키·엔드포인트 상수, `PUSH_TOKEN_RESULT` 구독, 앱 부트스트랩 시 C-1 호출), 알림 탭 딥링크 수신 후 라우팅(F-60 메시지 상세로 이동은 home의 F-13 라우트 재사용), F-64 인앱 배너(my-board F-30 빈 슬롯을 채움, `GET /api/home/new-letters` 재사용), mypage-settings 로그아웃·회원탈퇴 플로우에 C-2(토큰 해제) 호출 연동
+- web: 공통 준비(쿼리 키·엔드포인트 상수, `PUSH_TOKEN_RESULT` 구독, 앱 부트스트랩 시 C-1 호출), 알림 탭 딥링크 수신 후 라우팅(F-60 메시지 상세로 이동은 home의 F-13 라우트 재사용), F-64 인앱 배너(my-board F-30 빈 슬롯을 채움, `GET /api/home/new-letters` 재사용), mypage-settings 로그아웃 플로우에 C-2(토큰 해제) 호출 연동, 로그아웃과 회원탈퇴 중 C-1 차단
 - mobile: 알림 권한 요청, FCM 토큰 발급(`expo-notifications` 또는 동등 라이브러리, 의존성 추가 승인 필요), `PUSH_TOKEN_RESULT` 전송, 알림 탭 시 `data`를 읽어 웹뷰를 해당 경로로 열기(백그라운드/종료 상태에서 탭했을 때)
 
 ## 백엔드 범위
@@ -73,7 +78,7 @@
 | C-2 | DELETE | /api/notifications/fcm-token | 필요 | - | 204 (호출 시 `lastActiveAt` 항상 갱신, 저장된 토큰을 `null`로 비움, 토큰이 이미 없어도 204, 멱등) | - | F-60, F-62, F-63 | 확정 |
 
 - 공통: 응답 상태코드와 오류 형식은 `backend/CLAUDE.md`의 "API 응답 표준"을 따른다 (`{ name, message }`).
-- `mypage-settings.md:55`가 이미 "로그아웃·회원탈퇴 시 푸시 토큰 해제는 `notifications`의 C-2를 호출한다"고 적어뒀다 — 이 Plan의 C-2가 그 자리다. 순서(C-1=등록, C-2=해제)를 그 문서의 기대와 맞췄다.
+- `mypage-settings.md:55`의 로그아웃 시 푸시 토큰 해제가 부르는 API가 이 Plan의 C-2다(회원탈퇴는 2027-01-01부터 서버가 직접 비우고 웹은 부르지 않음, "결정 사항" 참고). 순서(C-1=등록, C-2=해제)를 그 문서의 기대와 맞췄다.
 - F-60~F-64 전체에 걸쳐 새 조회/발송 API는 C-1·C-2 둘뿐이다(F-62·F-63은 내부 스케줄러, F-64는 BE 변경 없음 — 결정 사항 참고). 새 엔드포인트이므로 승인 대상이다.
 - Swagger에 `/api/notifications*` 경로가 전혀 없음을 확인했다(2026-12-24 조회) — 표 초안 그대로 둔다.
 
@@ -103,7 +108,7 @@
 | T-F60-05 | 회원탈퇴 시 BE가 직접 `fcm_token`을 비움(`MemberService.withdraw()`에 추가) | BE | F-60 AC (탈퇴 후 미발송, 토큰 충돌 방지) | backend/src/main/java/com/meotto/api/domain/member/application/service/MemberService.java | T-F60-00 | cd backend && ./gradlew spotlessCheck checkstyleMain test | MEO-175 |
 | T-F62-01 | F-62 토마토 썩음 스케줄러(7일 배수 경과자 발송) | BE | F-62 AC | backend/src/main/java/com/meotto/api/domain/notification/** | T-F60-00 | cd backend && ./gradlew spotlessCheck checkstyleMain test | MEO-176 |
 | T-F63-01 | F-63 보내기 리마인드 스케줄러(저녁 8시, 오늘 발신자 제외), `StampRepository` 오늘 발신 조회 메서드 추가 | BE | F-63 AC | backend/src/main/java/com/meotto/api/domain/notification/**, backend/src/main/java/com/meotto/api/domain/stamp/domain/repository/StampRepository.java | T-F60-00 | cd backend && ./gradlew spotlessCheck checkstyleMain test | MEO-177 |
-| T-F60-04 | 로그아웃·회원탈퇴 시 C-2(토큰 해제) 호출 연동 | FE-web | F-60 AC (비회원·세션종료 후 미발송) | frontend/apps/web/src/components/features/account/** (mypage-settings 기존 로그아웃·탈퇴 플로우 수정) | T-F60-00, T-F60-03 | cd frontend && pnpm lint && pnpm check-types && pnpm test | MEO-180 |
+| T-F60-04 | 로그아웃 시 C-2(토큰 해제) 호출 연동, 로그아웃과 회원탈퇴 중 C-1 차단(회원탈퇴의 토큰 해제는 BE가 처리, "결정 사항" 참고) | FE-web | F-60 AC (비회원·세션종료 후 미발송) | frontend/apps/web/src/components/features/account/** (mypage-settings 기존 로그아웃·탈퇴 플로우 수정), frontend/apps/web/src/components/features/notification/**, frontend/apps/web/src/lib/notification/**, frontend/apps/web/src/app/providers.tsx(feature끼리 직접 import하지 않도록 context로 연결, 2027-01-01 사용자 승인) | T-F60-00, T-F60-03 | cd frontend && pnpm lint && pnpm check-types && pnpm test | MEO-180 |
 | T-F60-02 | 네이티브 알림 권한 요청·FCM 토큰 발급, `PUSH_TOKEN_RESULT` 전송, `AppState` `active` 복귀 시 웹에 알려 C-1 재호출 유도, 알림 탭 시 `data` 기반 웹뷰 딥링크 이동 | FE-mobile | F-60, F-62, F-63 (탭 시 이동) | frontend/apps/mobile/src/**, frontend/apps/mobile/package.json, frontend/pnpm-lock.yaml | 브리지 `PUSH_TOKEN_RESULT` 승인, 의존성 추가 승인(알림 라이브러리). **선행 준비물**(PR #233 리뷰 반영): Firebase 프로젝트 설정 파일(Android `google-services.json`, iOS `GoogleService-Info.plist`), iOS 푸시용 APNs 키, EAS 빌드 설정 연결(`eas.json`, PR #219에서 추가됨). Expo Go는 원격 푸시를 받을 수 없어 dev build가 필요하다 | cd frontend && pnpm lint && pnpm check-types && pnpm test. 수동 확인: dev build 실기기 권한 허용·거부, 알림 탭 딥링크, 백그라운드→포그라운드 복귀 시 재호출(모바일 E2E 도구(Maestro) 미설치) | MEO-178 |
 | T-F60-03 | 웹 공통 준비: notification 쿼리 키·엔드포인트 상수, `PUSH_TOKEN_RESULT` 구독과 구독 직후 `REQUEST_PUSH_TOKEN` 전송, 앱 부트스트랩 시 C-1 호출(토큰 유무 모두), `visibilitychange`로 `visible` 복귀 시 C-1 재호출 | FE-web | F-60, F-62, F-63 (공통) | frontend/apps/web/src/components/features/notification/**, frontend/apps/web/src/app/(protected)/layout.tsx, frontend/apps/web/src/app/providers.tsx(앱이 `PUSH_TOKEN_RESULT`를 첫 로드 때 1회만 보내 로그인 화면에서 시작하면 놓치므로 루트에서 받아 메모리에 보관, 2026-12-30 사용자 승인), frontend/apps/web/src/lib/bridge/subscribePushTokenResult.ts, frontend/apps/web/src/mocks/handlers/notification.ts. 앱 안에서 메시지를 기다리는 시간은 3초(넘으면 `fcmToken: null`로 먼저 부름). 그 뒤에는 앱이 `PUSH_TOKEN_RESULT`를 보낼 때마다 결과와 관계없이 C-1을 다시 부름(MEO-178의 복귀 시 재전송 대응. 요청이 진행 중이면 아직 안 보낸 토큰만 끝난 뒤 보냄), 일반 브라우저는 기다리지 않고 즉시 `null`로 호출 | 계약 C-1 확정, 브리지 `PUSH_TOKEN_RESULT` 승인 | cd frontend && pnpm lint && pnpm check-types && pnpm test(부트스트랩·포그라운드 복귀 둘 다 호출되는지) | MEO-179 |
 | T-F60-06 | 알림을 탭하면 해당 편지 바로 열기: `/new-letters?stampId=<id>`의 `stampId`를 읽어 그 편지 카드에서 시작하고, 시작한 카드만 화면에 보인 편지로 처리. 이미 읽은 편지일 때의 동작은 **[논의 필요]** | FE-web | F-60 AC (탭 시 해당 메시지) | frontend/apps/web/src/app/(protected)/new-letters/page.tsx, frontend/apps/web/src/components/features/home/components/NewLettersScreen/** | T-F60-02, 이미 읽은 편지 동작 결정 | cd frontend && pnpm lint && pnpm check-types && pnpm test | MEO-186 |
