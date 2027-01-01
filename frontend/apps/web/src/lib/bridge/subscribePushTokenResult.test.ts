@@ -1,9 +1,17 @@
-import { expect, test, vi } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import { subscribePushTokenResult } from "./subscribePushTokenResult";
 
 const dispatchOnWindow = (data: unknown) =>
   window.dispatchEvent(new MessageEvent("message", { data }));
+
+beforeEach(() => {
+  window.ReactNativeWebView = { postMessage: vi.fn() };
+});
+
+afterEach(() => {
+  delete window.ReactNativeWebView;
+});
 
 test("객체 메시지의 payload를 전달한다", () => {
   const listener = vi.fn();
@@ -66,6 +74,20 @@ test.each([
   const unsubscribe = subscribePushTokenResult(listener);
 
   dispatchOnWindow(data);
+
+  expect(listener).not.toHaveBeenCalled();
+  unsubscribe();
+});
+
+test("앱이 아니면 형식이 맞는 메시지도 무시한다", () => {
+  delete window.ReactNativeWebView;
+  const listener = vi.fn();
+  const unsubscribe = subscribePushTokenResult(listener);
+
+  dispatchOnWindow({
+    type: "PUSH_TOKEN_RESULT",
+    payload: { status: "granted", token: "other-site-token" },
+  });
 
   expect(listener).not.toHaveBeenCalled();
   unsubscribe();

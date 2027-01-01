@@ -43,12 +43,12 @@ export const useFcmTokenRegistration = () => {
     };
 
     // 앱은 포그라운드로 돌아올 때도 결과를 다시 보낸다. Android 웹뷰는 visibilitychange가 확실하지 않아
-    // 토큰이 없는 결과에도 C-1을 부른다. 진행 중이면 아직 안 보낸 토큰만 남겨 뒀다가 끝난 뒤 보낸다.
+    // 토큰이 없는 결과에도 C-1을 부른다. 진행 중이면 아직 안 보낸 최신 토큰만 남겨 뒀다가 끝난 뒤 보낸다.
     const registerFromMessage = (fcmToken: string | null) => {
       if (!inFlight) {
         register(fcmToken);
-      } else if (fcmToken !== null && fcmToken !== inFlightToken) {
-        queuedToken = fcmToken;
+      } else if (fcmToken !== null) {
+        queuedToken = fcmToken === inFlightToken ? undefined : fcmToken;
       }
     };
 

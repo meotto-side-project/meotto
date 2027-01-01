@@ -44,15 +44,16 @@ it("구독을 켠 뒤에 요청해서 앱이 바로 답해도 놓치지 않는�
   expect(getPushTokenResult()).toEqual({ status: "granted", token: "replied" });
 });
 
-it("일반 브라우저에서는 오류 없이 구독만 한다", () => {
+it("일반 브라우저에서는 오류 없이 뜨고 들어온 결과를 무시한다", () => {
   expect(() => render(<PushTokenResultListener />)).not.toThrow();
 
-  dispatchPushTokenResult({ status: "denied" });
+  dispatchPushTokenResult({ status: "granted", token: "other-site-token" });
 
-  expect(getPushTokenResult()).toEqual({ status: "denied" });
+  expect(getPushTokenResult()).toBeNull();
 });
 
 it("언마운트하면 결과를 더 받지 않는다", () => {
+  window.ReactNativeWebView = { postMessage: vi.fn() };
   const { unmount } = render(<PushTokenResultListener />);
   unmount();
 

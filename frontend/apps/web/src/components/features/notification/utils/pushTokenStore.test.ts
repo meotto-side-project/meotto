@@ -1,4 +1,4 @@
-import { beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import {
   getPushTokenResult,
@@ -15,7 +15,14 @@ const dispatchPushTokenResult = (payload: unknown) =>
     }),
   );
 
-beforeEach(resetPushTokenStore);
+beforeEach(() => {
+  resetPushTokenStore();
+  window.ReactNativeWebView = { postMessage: vi.fn() };
+});
+
+afterEach(() => {
+  delete window.ReactNativeWebView;
+});
 
 test("처음에는 결과가 없다", () => {
   expect(getPushTokenResult()).toBeNull();

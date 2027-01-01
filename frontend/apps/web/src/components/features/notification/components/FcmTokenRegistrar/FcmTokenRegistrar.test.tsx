@@ -218,6 +218,24 @@ describe("앱 안", () => {
 
     await expectBodies([{ fcmToken: null }, { fcmToken: "late-token" }]);
   });
+
+  it("진행 중인 토큰이 최신으로 다시 오면 그사이 온 옛 토큰은 보내지 않는다", async () => {
+    const pending = deferred();
+    captureRegistrations(async () => {
+      await pending.promise;
+      return new HttpResponse(null, { status: 204 });
+    });
+    renderInProviders(<FcmTokenRegistrar />);
+    dispatchPushTokenResult({ status: "granted", token: "token-a" });
+    await expectBodies([{ fcmToken: "token-a" }]);
+
+    dispatchPushTokenResult({ status: "granted", token: "token-b" });
+    dispatchPushTokenResult({ status: "granted", token: "token-a" });
+    pending.resolve();
+    await flush();
+
+    expect(bodies).toEqual([{ fcmToken: "token-a" }]);
+  });
 });
 
 describe("포그라운드 복귀", () => {
