@@ -2,6 +2,7 @@ package com.meotto.api.domain.stamp.application.service;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -17,6 +18,7 @@ import com.meotto.api.domain.sharelink.exception.ShareLinkErrorCode;
 import com.meotto.api.domain.stamp.domain.entity.StampEntity;
 import com.meotto.api.domain.stamp.domain.entity.StampKeywordEntity;
 import com.meotto.api.domain.stamp.domain.model.Stamp;
+import com.meotto.api.domain.stamp.domain.model.StampDetail;
 import com.meotto.api.domain.stamp.domain.model.enums.SenderType;
 import com.meotto.api.domain.stamp.domain.model.enums.StampKeyword;
 import com.meotto.api.domain.stamp.domain.repository.StampKeywordRepository;
@@ -34,6 +36,7 @@ import lombok.RequiredArgsConstructor;
 public class StampService {
 
 	private static final String GUEST_SENDER_DISPLAY_NAME = "누군가";
+	private static final String WITHDRAWN_RECEIVER_DISPLAY_NAME = "탈퇴한 회원";
 
 	private final StampRepository stampRepository;
 	private final StampKeywordRepository stampKeywordRepository;
@@ -53,11 +56,13 @@ public class StampService {
 		Long senderId;
 		SenderType senderType;
 		Long receiverId;
+		String viewKey;
 
 		if (request.shareLinkToken() != null) {
 			receiverId = resolveReceiverByShareLink(request.shareLinkToken());
 			senderId = null;
 			senderType = SenderType.GUEST;
+			viewKey = generateViewKey();
 		} else {
 			Long currentUserId = SecurityUtil.getCurrentUserId();
 			receiverId = request.receiverId();
@@ -66,16 +71,51 @@ public class StampService {
 			}
 			senderId = currentUserId;
 			senderType = SenderType.MEMBER;
+			viewKey = null;
 		}
 
 		StampEntity stampEntity = stampRepository.save(
-			StampEntity.from(Stamp.create(senderId, senderType, receiverId, message, keywords)));
+			StampEntity.from(Stamp.create(senderId, senderType, receiverId, message, keywords, viewKey)));
 		keywords.forEach(
 			keyword -> stampKeywordRepository.save(StampKeywordEntity.of(stampEntity.getId(), keyword)));
 
 		notifyReceiver(stampEntity);
 
 		return stampEntity.toModel(keywords);
+	}
+
+	@Transactional(readOnly = true)
+	public StampDetail getDetail(Long id, String viewKey) {
+		StampEntity stampEntity = stampRepository.findByIdAndDeletedAtIsNull(id)
+			.filter(entity -> isAuthorizedViewer(entity, viewKey))
+			.orElseThrow(() -> new BusinessException(StampErrorCode.STAMP_NOT_FOUND));
+
+		List<String> keywords = stampKeywordRepository.findAllByStampIdAndDeletedAtIsNull(id)
+			.stream()
+			.map(StampKeywordEntity::getKeyword)
+			.toList();
+
+		return new StampDetail(
+			stampEntity.getId(), resolveReceiverDisplayName(stampEntity.getReceiverId()), keywords,
+			stampEntity.getMessage(), stampEntity.getCreatedAt());
+	}
+
+	private boolean isAuthorizedViewer(StampEntity stampEntity, String viewKey) {
+		if (stampEntity.getSenderType() == SenderType.MEMBER) {
+			Long currentUserId = SecurityUtil.getCurrentUserId();
+			return currentUserId != null && currentUserId.equals(stampEntity.getSenderId());
+		}
+		return viewKey != null && viewKey.equals(stampEntity.getViewKey());
+	}
+
+	private String resolveReceiverDisplayName(Long receiverId) {
+		return memberRepository.findByIdAndDeletedAtIsNull(receiverId)
+			.map(MemberEntity::getNickname)
+			.orElse(WITHDRAWN_RECEIVER_DISPLAY_NAME);
+	}
+
+	private String generateViewKey() {
+		return UUID.randomUUID().toString().replace("-", "");
 	}
 
 	private void validateSenderContext(SendStampRequest request) {

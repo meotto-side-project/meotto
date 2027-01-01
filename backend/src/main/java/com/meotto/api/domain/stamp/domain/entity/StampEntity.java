@@ -37,17 +37,22 @@ public class StampEntity extends BaseEntity {
 	@Column(nullable = true)
 	private String message;
 
+	@Column(name = "view_key", nullable = true)
+	private String viewKey;
+
 	@Column(name = "read_at", nullable = true)
 	private LocalDateTime readAt;
 
 	public static StampEntity from(Stamp model) {
 		return new StampEntity(
-			model.senderId(), model.senderType(), model.receiverId(), model.message(), model.readAt());
+			model.senderId(), model.senderType(), model.receiverId(), model.message(), model.viewKey(),
+			model.readAt());
 	}
 
 	public Stamp toModel(List<String> keywords) {
 		return new Stamp(
-			getId(), senderId, senderType, receiverId, message, keywords, readAt, getCreatedAt(), getUpdatedAt());
+			getId(), senderId, senderType, receiverId, message, keywords, viewKey, readAt, getCreatedAt(),
+			getUpdatedAt());
 	}
 
 	public void markAsRead() {

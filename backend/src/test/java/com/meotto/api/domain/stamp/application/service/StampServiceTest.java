@@ -34,6 +34,7 @@ import com.meotto.api.domain.sharelink.domain.repository.ShareLinkRepository;
 import com.meotto.api.domain.sharelink.exception.ShareLinkErrorCode;
 import com.meotto.api.domain.stamp.domain.entity.StampEntity;
 import com.meotto.api.domain.stamp.domain.model.Stamp;
+import com.meotto.api.domain.stamp.domain.model.StampDetail;
 import com.meotto.api.domain.stamp.domain.model.enums.SenderType;
 import com.meotto.api.domain.stamp.domain.repository.StampKeywordRepository;
 import com.meotto.api.domain.stamp.domain.repository.StampRepository;
@@ -74,8 +75,13 @@ class StampServiceTest {
 	}
 
 	private StampEntity savedStamp(Long senderId, SenderType senderType, Long receiverId, String message) {
+		return savedStamp(senderId, senderType, receiverId, message, null);
+	}
+
+	private StampEntity savedStamp(
+		Long senderId, SenderType senderType, Long receiverId, String message, String viewKey) {
 		StampEntity entity = StampEntity.from(
-			Stamp.create(senderId, senderType, receiverId, message, List.of()));
+			Stamp.create(senderId, senderType, receiverId, message, List.of(), viewKey));
 		ReflectionTestUtils.setField(entity, "id", 1L);
 		return entity;
 	}
@@ -336,6 +342,126 @@ class StampServiceTest {
 			ArgumentCaptor<StampEntity> captor = ArgumentCaptor.forClass(StampEntity.class);
 			verify(stampRepository).save(captor.capture());
 			assertThat(captor.getValue().getMessage()).isEqualTo("고마워");
+		}
+	}
+
+	@Test
+	void send_비회원_전송이면_viewKey가_발급되어_저장된다() {
+		ShareLinkEntity shareLink = ShareLinkEntity.from(ShareLink.create(2L, "token"));
+		when(shareLinkRepository.findByTokenAndDeletedAtIsNull("token")).thenReturn(Optional.of(shareLink));
+		when(memberRepository.findByIdAndDeletedAtIsNull(2L)).thenReturn(Optional.of(memberEntity(2L, "받는사람")));
+		when(stampRepository.save(any(StampEntity.class)))
+			.thenReturn(savedStamp(null, SenderType.GUEST, 2L, "고마워"));
+
+		try (MockedStatic<SecurityUtil> mocked = mockStatic(SecurityUtil.class)) {
+			mocked.when(SecurityUtil::getCurrentUserId).thenReturn(null);
+
+			stampService.send(new SendStampRequest(null, "token", List.of(), "고마워"));
+
+			ArgumentCaptor<StampEntity> captor = ArgumentCaptor.forClass(StampEntity.class);
+			verify(stampRepository).save(captor.capture());
+			assertThat(captor.getValue().getViewKey()).isNotBlank();
+		}
+	}
+
+	@Test
+	void send_회원_전송이면_viewKey가_저장되지_않는다() {
+		when(friendshipRepository.existsByMemberIdAndFriendIdAndDeletedAtIsNull(1L, 2L)).thenReturn(true);
+		when(stampRepository.save(any(StampEntity.class)))
+			.thenReturn(savedStamp(1L, SenderType.MEMBER, 2L, "고마워"));
+		when(memberRepository.findByIdAndDeletedAtIsNull(1L))
+			.thenReturn(Optional.of(memberEntity(1L, "보낸사람")));
+
+		try (MockedStatic<SecurityUtil> mocked = mockStatic(SecurityUtil.class)) {
+			mocked.when(SecurityUtil::getCurrentUserId).thenReturn(1L);
+
+			stampService.send(new SendStampRequest(2L, null, List.of("다정해요"), "고마워"));
+
+			ArgumentCaptor<StampEntity> captor = ArgumentCaptor.forClass(StampEntity.class);
+			verify(stampRepository).save(captor.capture());
+			assertThat(captor.getValue().getViewKey()).isNull();
+		}
+	}
+
+	@Test
+	void getDetail_회원_본인이_조회하면_성공한다() {
+		StampEntity stamp = savedStamp(1L, SenderType.MEMBER, 2L, "고마워");
+		when(stampRepository.findByIdAndDeletedAtIsNull(1L)).thenReturn(Optional.of(stamp));
+		when(stampKeywordRepository.findAllByStampIdAndDeletedAtIsNull(1L)).thenReturn(List.of());
+		when(memberRepository.findByIdAndDeletedAtIsNull(2L)).thenReturn(Optional.of(memberEntity(2L, "받는사람")));
+
+		try (MockedStatic<SecurityUtil> mocked = mockStatic(SecurityUtil.class)) {
+			mocked.when(SecurityUtil::getCurrentUserId).thenReturn(1L);
+
+			StampDetail detail = stampService.getDetail(1L, null);
+
+			assertThat(detail.id()).isEqualTo(1L);
+			assertThat(detail.receiverNickname()).isEqualTo("받는사람");
+			assertThat(detail.message()).isEqualTo("고마워");
+		}
+	}
+
+	@Test
+	void getDetail_회원이_본인것이_아니면_STAMP_NOT_FOUND_예외() {
+		StampEntity stamp = savedStamp(1L, SenderType.MEMBER, 2L, "고마워");
+		when(stampRepository.findByIdAndDeletedAtIsNull(1L)).thenReturn(Optional.of(stamp));
+
+		try (MockedStatic<SecurityUtil> mocked = mockStatic(SecurityUtil.class)) {
+			mocked.when(SecurityUtil::getCurrentUserId).thenReturn(999L);
+
+			assertThatThrownBy(() -> stampService.getDetail(1L, null))
+				.isInstanceOf(BusinessException.class)
+				.satisfies(e -> assertThat(((BusinessException)e).getErrorCode())
+					.isEqualTo(StampErrorCode.STAMP_NOT_FOUND));
+		}
+	}
+
+	@Test
+	void getDetail_비회원이_viewKey로_조회하면_성공한다() {
+		StampEntity stamp = savedStamp(null, SenderType.GUEST, 2L, "고마워", "key-123");
+		when(stampRepository.findByIdAndDeletedAtIsNull(1L)).thenReturn(Optional.of(stamp));
+		when(stampKeywordRepository.findAllByStampIdAndDeletedAtIsNull(1L)).thenReturn(List.of());
+		when(memberRepository.findByIdAndDeletedAtIsNull(2L)).thenReturn(Optional.of(memberEntity(2L, "받는사람")));
+
+		StampDetail detail = stampService.getDetail(1L, "key-123");
+
+		assertThat(detail.receiverNickname()).isEqualTo("받는사람");
+	}
+
+	@Test
+	void getDetail_비회원이_viewKey가_틀리면_STAMP_NOT_FOUND_예외() {
+		StampEntity stamp = savedStamp(null, SenderType.GUEST, 2L, "고마워", "key-123");
+		when(stampRepository.findByIdAndDeletedAtIsNull(1L)).thenReturn(Optional.of(stamp));
+
+		assertThatThrownBy(() -> stampService.getDetail(1L, "wrong-key"))
+			.isInstanceOf(BusinessException.class)
+			.satisfies(e -> assertThat(((BusinessException)e).getErrorCode())
+				.isEqualTo(StampErrorCode.STAMP_NOT_FOUND));
+	}
+
+	@Test
+	void getDetail_존재하지_않으면_STAMP_NOT_FOUND_예외() {
+		when(stampRepository.findByIdAndDeletedAtIsNull(1L)).thenReturn(Optional.empty());
+
+		assertThatThrownBy(() -> stampService.getDetail(1L, null))
+			.isInstanceOf(BusinessException.class)
+			.satisfies(e -> assertThat(((BusinessException)e).getErrorCode())
+				.isEqualTo(StampErrorCode.STAMP_NOT_FOUND));
+	}
+
+	@Test
+	void getDetail_받는사람이_탈퇴했으면_고정문구를_반환한다() {
+		StampEntity stamp = savedStamp(1L, SenderType.MEMBER, 2L, "고마워");
+		when(stampRepository.findByIdAndDeletedAtIsNull(1L)).thenReturn(Optional.of(stamp));
+		when(stampKeywordRepository.findAllByStampIdAndDeletedAtIsNull(1L)).thenReturn(List.of());
+		when(memberRepository.findByIdAndDeletedAtIsNull(2L)).thenReturn(Optional.empty());
+
+		try (MockedStatic<SecurityUtil> mocked = mockStatic(SecurityUtil.class)) {
+			mocked.when(SecurityUtil::getCurrentUserId).thenReturn(1L);
+
+			StampDetail detail = stampService.getDetail(1L, null);
+
+			assertThat(detail.receiverNickname()).isEqualTo("탈퇴한 회원");
 		}
 	}
 }

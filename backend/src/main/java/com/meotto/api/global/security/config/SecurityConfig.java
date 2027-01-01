@@ -71,6 +71,7 @@ public class SecurityConfig {
 				.requestMatchers(HttpMethod.GET, "/api/members/me/share-link").authenticated()
 				.requestMatchers(HttpMethod.GET, "/api/share-links/*").permitAll()
 				.requestMatchers(HttpMethod.POST, "/api/stamps").permitAll()
+				.requestMatchers(HttpMethod.GET, "/api/stamps/*").permitAll()
 				.requestMatchers(HttpMethod.GET, "/api/home/guest").permitAll()
 				.requestMatchers(HttpMethod.GET, "/api/home").authenticated()
 				.requestMatchers(HttpMethod.GET, "/api/home/new-letters").authenticated()

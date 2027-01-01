@@ -23,7 +23,8 @@
 - 비회원이 보낸 도장의 "보낸 사람" 표시: 이름 입력 없이 받는 사람 화면의 이름표를 비워 보여준다. 알림 제목·본문의 표시명 자리는 고정 문구 `누군가`로 대체한다. (2026-12-12 확정, `docs/specs/send-stamp.md`·`home.md`·`notifications.md`에 반영됨)
 - 비회원 발신 Stamp 구분 방식: `senderId`를 nullable로 바꾸는 것만으로 두지 않고, `senderType`(`MEMBER` / `GUEST`) enum을 별도로 둔다. 조회 코드에서 `senderId == null` 암묵 체크 대신 `senderType`으로 명시적으로 분기한다. (2026-12-12 확정)
 - 공백만 입력한 메시지는 "메시지 없음"으로 본다(trim 후 길이 0 기준). 키워드가 없는 상태에서는 공백만 입력해도 전송 버튼이 비활성 상태를 유지한다. (2026-12-12 확정, `docs/specs/send-stamp.md`에 반영됨)
-- 전달 완료 화면(T-F23-01)은 `/send-stamp/complete/{id}`(id는 C-1 응답)로 띄우고, 보낸 내용은 sessionStorage에 id별로 저장해 새로고침에도 유지한다. 내용이 없으면 홈으로, 뒤로가기는 막고 홈으로 보낸다. sessionStorage에 저장하지 못하면 완료 화면 대신 작성 화면에서 전달 토스트를 띄우고 1.5초 뒤 홈으로 replace한다(2026-12-30, #253 리뷰). 서버 단건 조회 API(`GET /api/stamps/{id}`, 비회원 조회 권한 포함)는 BE에 요청한 상태이고, 계약이 정해지면 API 계약 표에 행을 추가해 승인받은 뒤 같은 URL에서 서버 조회로 바꾼다. 비회원은 `/send-stamp/guest/{token}/complete/{id}`로 띄우고 `확인`과 뒤로가기는 비회원 홈(`/send/{token}/done`)으로 보낸다(T-F24-02 #229 머지 후 같은 PR에서 연결). (2026-12-29 확정)
+- 전달 완료 화면(T-F23-01)은 `/send-stamp/complete/{id}`(id는 C-1 응답)로 띄우고, 보낸 내용은 sessionStorage에 id별로 저장해 새로고침에도 유지한다. 내용이 없으면 홈으로, 뒤로가기는 막고 홈으로 보낸다. sessionStorage에 저장하지 못하면 완료 화면 대신 작성 화면에서 전달 토스트를 띄우고 1.5초 뒤 홈으로 replace한다(2026-12-30, #253 리뷰). 비회원은 `/send-stamp/guest/{token}/complete/{id}`로 띄우고 `확인`과 뒤로가기는 비회원 홈(`/send/{token}/done`)으로 보낸다(T-F24-02 #229 머지 후 같은 PR에서 연결). (2026-12-29 확정)
+- 전달 완료 화면의 서버 단건 조회 API(C-2)가 확정됐다(2027-01-01). 회원은 쿠키 인증으로 `senderId` 본인 확인(친구 관계와 무관하게 허용), 비회원은 전송 시 발급되는 `viewKey`로 확인한다. 존재하지 않음/본인 아님/viewKey 불일치는 모두 같은 `STAMP_NOT_FOUND`(404)로 응답해 존재 여부가 드러나지 않는다(`BoardService.getStampDetail` 404 컨벤션과 동일). 받는 사람이 탈퇴했으면 `receiverNickname`은 고정 문구 `"탈퇴한 회원"`으로 대체한다(기존 코드엔 탈퇴 닉네임 대체 컨벤션이 없어 새로 도입, 문구는 조정 가능). C-1 응답에도 비회원 전송일 때만 값이 있는 `viewKey` 필드가 추가된다(아래 API 계약 표). FE는 계약 확정 후 같은 URL에서 서버 조회로 바꾼다.
 
 ## my-board 가정과의 차이
 
@@ -82,6 +83,7 @@ F-20 바텀시트의 친구 0명 빈 상태 문구는 `friends.md` Plan이 이�
 |---|---|---|
 | `stamp` 테이블(신규) | `id, sender_id(BIGINT, nullable), sender_type(VARCHAR, MEMBER/GUEST), receiver_id(BIGINT, not null), message(VARCHAR, nullable), read_at(DATETIME, nullable), created_at, updated_at, deleted_at` | `read_at`은 `home` F-13("내 토마토 확인")이 채우는 컬럼이라 이 Plan에서는 컬럼만 만들고 채우는 로직은 만들지 않는다(정정, 2026-12-12: F-13은 my-board가 아니라 home 소유 F-ID. `home` Plan의 `T-F13-01`이 구현함) |
 | `stamp_keyword` 테이블(신규) | `id, stamp_id(BIGINT, not null), keyword(VARCHAR, not null), created_at` + unique `(stamp_id, keyword)` | 고정 10종 키워드는 코드 상수로 관리하고 별도 마스터 테이블을 두지 않는다(제안) |
+| `stamp` 테이블(변경, V9) | `view_key VARCHAR(64) NULL` 컬럼 추가 | 비회원 전송(`senderType = GUEST`)일 때만 전송 시점에 랜덤 값을 발급해 저장한다. 회원 전송은 `NULL`(쿠키 인증으로 충분해 불필요). C-2(단건 조회)에서 비회원 조회 키로 쓴다. (2027-01-01 확정) |
 
 ### 비회원 진입 경로 (F-24)
 
@@ -96,10 +98,11 @@ F-20 바텀시트의 친구 0명 빈 상태 문구는 `friends.md` Plan이 이�
 
 | ID | Method | Path | 인증 | Request | Response | 에러(name) | F-ID | 상태 |
 |---|---|---|---|---|---|---|---|---|
-| C-1 | POST | /api/stamps | 선택(회원은 쿠키 인증, 비회원은 없음) | `{ receiverId?: number, shareLinkToken?: string, keywords: string[](0~10, 고정 10종), message?: string }` — `receiverId`·`shareLinkToken` 중 정확히 하나 | 201 `{ id, createdAt }` | `INVALID_SENDER_CONTEXT`(400, 둘 다 없거나 둘 다 있음), `FRIEND_NOT_FOUND`(404, receiverId가 친구 아님), `SHARE_LINK_NOT_FOUND`(404)/`SHARE_LINK_INVALID`(410, 기존 `ShareLinkErrorCode` 재사용), `EMPTY_CONTENT`(400, 키워드 0개+메시지 공백), `INVALID_KEYWORD`(400, 고정 10종 외 값, 구현 중 추가 결정) | F-22, F-24 | 확정 |
+| C-1 | POST | /api/stamps | 선택(회원은 쿠키 인증, 비회원은 없음) | `{ receiverId?: number, shareLinkToken?: string, keywords: string[](0~10, 고정 10종), message?: string }` — `receiverId`·`shareLinkToken` 중 정확히 하나 | 201 `{ id, createdAt, viewKey: string \| null }`(`viewKey`는 비회원 전송일 때만 값 있음, 회원 전송은 `null`) | `INVALID_SENDER_CONTEXT`(400, 둘 다 없거나 둘 다 있음), `FRIEND_NOT_FOUND`(404, receiverId가 친구 아님), `SHARE_LINK_NOT_FOUND`(404)/`SHARE_LINK_INVALID`(410, 기존 `ShareLinkErrorCode` 재사용), `EMPTY_CONTENT`(400, 키워드 0개+메시지 공백), `INVALID_KEYWORD`(400, 고정 10종 외 값, 구현 중 추가 결정) | F-22, F-24 | 확정 |
+| C-2 | GET | /api/stamps/{id} | 선택(회원은 쿠키 인증 후 `senderId` 본인 확인, 비회원은 쿼리 파라미터 `viewKey`) | (Query) `viewKey?: string` — 비회원만 사용 | 200 `{ id, receiverNickname, keywords: string[], message: string \| null, createdAt }` (`receiverNickname`은 받는 사람이 탈퇴했으면 고정 문구 `"탈퇴한 회원"`) | `STAMP_NOT_FOUND`(404, 존재하지 않음·본인이 보낸 것 아님·`viewKey` 불일치를 모두 같은 코드로 응답해 존재 여부를 드러내지 않음) | F-23 | 확정 |
 
 - 공통: 응답 상태코드와 오류 형식은 `backend/CLAUDE.md`의 "API 응답 표준"을 따른다 (`{ name, message }`).
-- Swagger 선조회 결과: `/api/stamps` 경로 없음(미구현 확인됨, 2026-12-12). 2026-12-29 재조회: `POST /api/stamps`가 Swagger에 있고 응답 `{ id, createdAt }`이 이 표와 같다. 이제 Swagger가 기준이다.
+- Swagger 선조회 결과: `/api/stamps` 경로 없음(미구현 확인됨, 2026-12-12). 2026-12-29 재조회: `POST /api/stamps`가 Swagger에 있고 응답 `{ id, createdAt }`이 이 표와 같다. 이제 Swagger가 기준이다. C-1의 `viewKey` 필드 추가와 C-2는 2027-01-01 확정이라 아직 Swagger에 반영 전이다(구현·배포 후 재조회 필요).
 
 ## 구현 순서와 의존성
 
@@ -130,6 +133,7 @@ F-20 바텀시트의 친구 0명 빈 상태 문구는 `friends.md` Plan이 이�
 | T-F23-03 | 가정 재검증: `notifications` Plan 확정 후 알림 트리거 호출부를 실제 계약으로 교체 | BE | F-22 | backend/src/main/java/com/meotto/api/domain/stamp/** | `notifications` Plan 확정 | cd backend && ./gradlew spotlessCheck checkstyleMain test | MEO-123 |
 | T-F24-01 | 비회원 전송 지원: `SecurityConfig` permitAll 설정, `shareLinkToken`→`receiverId` 서버측 해석, 비회원 플로우 저장(`senderId=null`, `senderType=GUEST`) | BE | F-24 AC | backend/src/main/java/com/meotto/api/domain/stamp/**, backend/src/main/java/com/meotto/api/global/config/** | T-F21-01 | cd backend && ./gradlew spotlessCheck checkstyleMain test | MEO-127 |
 | T-F24-02 | 비회원 진입 도착 화면: 공유 링크로 진입 시 친구 선택 생략하고 F-21부터 시작, `shareLinkToken` 전달, 전송 후 비회원 홈 이동 | FE-web | F-24 AC | frontend/apps/web/src/app/(public)/send-stamp/**, frontend/apps/web/src/components/features/send-stamp/** | T-F21-02, T-F20-02, auth-onboarding `T-F04-02`(구현됨) | cd frontend && pnpm lint && pnpm check-types. 수동 확인: MSW 목 | MEO-129 |
-| T-F20-99 | 실서버 연동 확인 | FE-web | F-20~F-24 | - | T-F21-01, T-F24-01 | 수동 확인: `NEXT_PUBLIC_API_MOCKING` 끄고 친구 선택→메시지 작성→전송→전달 완료 전체 흐름(회원), 공유 링크 진입→전송 흐름(비회원). 목으로만 본 AC는 "실서버 연동 미검증" | MEO-130 |
+| T-F23-04 | 단건 조회 API(C-2): `stamp.view_key` 컬럼 추가(V9), 전송 시 비회원 `viewKey` 발급(C-1 응답 확장), 조회 시 회원 본인/비회원 viewKey 검증, 탈퇴 수신자 닉네임 고정 문구 처리 | BE | F-23 AC | backend/src/main/java/com/meotto/api/domain/stamp/**, backend/src/main/resources/db/migration/** | T-F21-01, 계약 C-2 확정 | cd backend && ./gradlew spotlessCheck checkstyleMain test | MEO-187 |
+| T-F20-99 | 실서버 연동 확인 | FE-web | F-20~F-24 | - | T-F21-01, T-F24-01, T-F23-04 | 수동 확인: `NEXT_PUBLIC_API_MOCKING` 끄고 친구 선택→메시지 작성→전송→전달 완료 전체 흐름(회원), 공유 링크 진입→전송 흐름(비회원). 목으로만 본 AC는 "실서버 연동 미검증" | MEO-130 |
 
-AC 연결: "친구 선택해야 진행 가능" → T-F20-01. "비회원은 친구 선택 생략" → T-F24-02. "`To` 표시" → T-F21-02. "키워드 개수 제한 없음" → T-F21-02. "키워드·메시지 중 하나 이상, 공백 메시지는 메시지 없음으로 처리" → T-F21-01, T-F21-02. "롱프레스 완료해야 도장 찍힘" → T-F22-01. "찍은 뒤 칩/메시지 수정 불가, `<` 취소 시 입력 유지" → T-F22-01. "편지 보내기 시점에 전송" → T-F21-01, T-F22-01. "전달 완료 화면 표시 항목" → T-F23-01. "확인 시 홈/비회원 홈 이동" → T-F23-01(가정), T-F23-02(재검증). "전송 완료 후 푸시 알림" → T-F21-01(트리거만), T-F23-03(재검증). "비회원 홈 내 칭찬판 만들기" → home Plan 범위(참조만, Task 없음). "비회원 발신 기록은 가입 후 연결 안 됨" → T-F24-01. 연결되지 않은 AC 없음.
+AC 연결: "친구 선택해야 진행 가능" → T-F20-01. "비회원은 친구 선택 생략" → T-F24-02. "`To` 표시" → T-F21-02. "키워드 개수 제한 없음" → T-F21-02. "키워드·메시지 중 하나 이상, 공백 메시지는 메시지 없음으로 처리" → T-F21-01, T-F21-02. "롱프레스 완료해야 도장 찍힘" → T-F22-01. "찍은 뒤 칩/메시지 수정 불가, `<` 취소 시 입력 유지" → T-F22-01. "편지 보내기 시점에 전송" → T-F21-01, T-F22-01. "전달 완료 화면 표시 항목" → T-F23-01, T-F23-04(서버 단건 조회). "확인 시 홈/비회원 홈 이동" → T-F23-01(가정), T-F23-02(재검증). "전송 완료 후 푸시 알림" → T-F21-01(트리거만), T-F23-03(재검증). "비회원 홈 내 칭찬판 만들기" → home Plan 범위(참조만, Task 없음). "비회원 발신 기록은 가입 후 연결 안 됨" → T-F24-01. 연결되지 않은 AC 없음.
