@@ -112,7 +112,7 @@ it("toRequest에 칩 순서로 정렬한 키워드와 메시지를 넘기고 그
     http.post(apiUrl(STAMP_ENDPOINTS.send), async ({ request }) => {
       requests.push(await request.json());
       return HttpResponse.json(
-        { id: 7, createdAt: "2026-12-22T10:00:00" },
+        { id: 7, createdAt: "2026-12-22T10:00:00", viewKey: null },
         { status: 201 },
       );
     }),
@@ -139,7 +139,7 @@ it("toRequest에 칩 순서로 정렬한 키워드와 메시지를 넘기고 그
   });
   expect(requests).toEqual([expectedRequest]);
   expect(onSent).toHaveBeenCalledWith(
-    { id: 7, createdAt: "2026-12-22T10:00:00" },
+    { id: 7, createdAt: "2026-12-22T10:00:00", viewKey: null },
     expectedRequest,
   );
 });
@@ -242,6 +242,7 @@ it("전송에 성공한 뒤에는 뒤로가기가 도장을 취소하지 않고 
   stamp();
   await user.click(sendButton());
   await waitFor(() => expect(onSent).toHaveBeenCalledTimes(1));
+  expect(sendButton()).toBeDisabled();
   await user.click(screen.getByRole("button", { name: "뒤로가기" }));
 
   expect(back).toHaveBeenCalledTimes(1);

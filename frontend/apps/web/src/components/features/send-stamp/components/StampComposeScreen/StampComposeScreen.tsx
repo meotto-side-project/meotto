@@ -3,12 +3,7 @@
 import { domAnimation, LazyMotion } from "motion/react";
 import * as m from "motion/react-m";
 import { useRouter } from "next/navigation";
-import {
-  type ReactNode,
-  useEffect,
-  useState,
-  useSyncExternalStore,
-} from "react";
+import { type ReactNode, useState, useSyncExternalStore } from "react";
 
 import ChevronLeftIcon from "@/components/ui/Icon/ChevronLeftIcon";
 import IconButton from "@/components/ui/IconButton/IconButton";
@@ -42,23 +37,10 @@ export interface StampComposeReceiver {
   toRequest: (content: StampContent) => SendStampRequest;
 }
 
-// 전달 완료 화면을 띄울 수 없을 때(브라우저 저장소를 못 쓰는 환경) onSent가 돌려주는 대체 안내.
-// 토스트로 전달 사실을 알린 뒤 redirectTo로 replace한다.
-export interface StampSentFallback {
-  notice: string;
-  redirectTo: string;
-}
-
-// 토스트를 읽을 시간을 두고 이동한다. 성공 뒤에는 전송 버튼이 막혀 있어 다시 보낼 수 없다.
-export const SENT_FALLBACK_REDIRECT_MS = 1500;
-
 interface StampComposeScreenProps {
   receiver: StampComposeReceiver | undefined;
   fallback?: ReactNode;
-  onSent?: (
-    response: SendStampResponse,
-    request: SendStampRequest,
-  ) => StampSentFallback | void;
+  onSent?: (response: SendStampResponse, request: SendStampRequest) => void;
   getErrorMessage?: (error: Error) => string;
   backFallbackPath?: string;
 }
@@ -82,20 +64,6 @@ const StampComposeScreen = ({
   const [isStamped, setIsStamped] = useState(false);
   const { message: toastMessage, showToast } = useToast();
   const sendStamp = useSendStampMutation();
-  const [sentFallback, setSentFallback] = useState<StampSentFallback | null>(
-    null,
-  );
-
-  useEffect(() => {
-    if (!sentFallback) {
-      return;
-    }
-    const timer = setTimeout(
-      () => router.replace(sentFallback.redirectTo),
-      SENT_FALLBACK_REDIRECT_MS,
-    );
-    return () => clearTimeout(timer);
-  }, [sentFallback, router]);
   // window.history는 브라우저에서만 읽을 수 있다. 서버 렌더에서는 이력이 없는 것으로 보고 하이드레이션 뒤에 다시 읽는다.
   const hasHistory = useSyncExternalStore(
     subscribeNothing,
@@ -147,13 +115,7 @@ const StampComposeScreen = ({
       message: message.trim() === "" ? undefined : message,
     });
     sendStamp.mutate(request, {
-      onSuccess: (response) => {
-        const result = onSent?.(response, request);
-        if (result) {
-          showToast(result.notice);
-          setSentFallback(result);
-        }
-      },
+      onSuccess: (response) => onSent?.(response, request),
       onError: (error) =>
         showToast(getErrorMessage?.(error) ?? SEND_STAMP_MESSAGES.sendFailed),
     });

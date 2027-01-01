@@ -1,17 +1,23 @@
-import { http, HttpResponse } from "msw";
+import { getResponse, http, HttpResponse } from "msw";
 
 import { STAMP_ERROR_NAMES } from "@/components/features/send-stamp/constants/errorNames";
 import { STAMP_KEYWORDS } from "@/components/features/send-stamp/constants/keywords";
 import { STAMP_ENDPOINTS } from "@/components/features/send-stamp/constants/url";
+import type { SentStamp } from "@/components/features/send-stamp/schemas/sentStamp";
 import {
+  type SendStampRequest,
   sendStampRequestSchema,
   type SendStampResponse,
 } from "@/components/features/send-stamp/schemas/stamp";
 import { SHARE_LINK_ERROR_NAMES } from "@/components/features/share-link/constants/errorNames";
+import { SHARE_LINK_ENDPOINTS } from "@/components/features/share-link/constants/url";
+import { shareLinkResolveResponseSchema } from "@/components/features/share-link/schemas/shareLink";
+import { FRIEND_ENDPOINTS } from "@/lib/friends/constants/url";
+import { friendListResponseSchema } from "@/lib/friends/schemas/friends";
 
 import { apiUrl } from "../apiUrl";
-import { isMockFriend } from "./friends";
-import { SHARE_LINK_MOCK_TOKENS } from "./shareLink";
+import { friendsHandlers, isMockFriend } from "./friends";
+import { SHARE_LINK_MOCK_TOKENS, shareLinkHandlers } from "./shareLink";
 
 // BE GlobalExceptionHandler가 돌려주는 공통 검증 에러다(계약 표에는 없음).
 const GLOBAL_ERROR_NAMES = {
@@ -21,11 +27,62 @@ const GLOBAL_ERROR_NAMES = {
 
 const FIRST_STAMP_ID = 1;
 
+interface MockSentStamp extends SentStamp {
+  // 회원이 보낸 편지는 null이다.
+  viewKey: string | null;
+}
+
+// 브라우저 목은 새로고침하면 보낸 편지가 사라지므로, 새 탭과 새로고침 화면을 볼 때 쓰는 고정 편지다.
+// 비회원 편지는 그 탭의 sessionStorage에 viewKey를 넣어 두어야 열린다.
+export const SENT_STAMP_MOCKS = {
+  member: {
+    id: 9001,
+    receiverNickname: "이토마",
+    keywords: ["다정해요", "재미있어요"],
+    message: "늘 먼저 웃어 줘서 고마워",
+    createdAt: "2026-12-20T10:00:00",
+    viewKey: null,
+  },
+  guest: {
+    id: 9002,
+    receiverNickname: "멋토",
+    keywords: ["따뜻해요"],
+    message: null,
+    createdAt: "2026-12-21T10:00:00",
+    viewKey: "mock-view-key",
+  },
+} satisfies Record<string, MockSentStamp>;
+
+const initialSentStamps = (): MockSentStamp[] =>
+  Object.values(SENT_STAMP_MOCKS);
+
 let nextStampId = FIRST_STAMP_ID;
+let sentStamps = initialSentStamps();
 
 // 테스트는 beforeEach에서 초기화한다.
 export const resetStampMockState = () => {
   nextStampId = FIRST_STAMP_ID;
+  sentStamps = initialSentStamps();
+};
+
+// 받는 사람 이름을 여기에 또 적어 두지 않도록 친구 목록과 공유 링크 목의 응답에서 읽는다.
+const findReceiverNickname = async (
+  request: SendStampRequest,
+): Promise<string> => {
+  if ("receiverId" in request) {
+    const response = await getResponse(
+      friendsHandlers,
+      new Request(apiUrl(FRIEND_ENDPOINTS.list)),
+    );
+    const friends = friendListResponseSchema.parse(await response?.json());
+    return friends.find(({ id }) => id === request.receiverId)?.nickname ?? "";
+  }
+  const response = await getResponse(
+    shareLinkHandlers,
+    new Request(apiUrl(SHARE_LINK_ENDPOINTS.resolve(request.shareLinkToken))),
+  );
+  return shareLinkResolveResponseSchema.parse(await response?.json())
+    .receiverNickname;
 };
 
 const errorResponse = (status: number, name: string, message: string) =>
@@ -118,7 +175,8 @@ export const stampHandlers = [
 
     // 위 검사로 못 잡은 모양 오류(message가 문자열이 아님, 알 수 없는 키, 중복 키워드)를
     // FE 스키마로 한 번 더 걸러 VALIDATION_ERROR로 돌려준다.
-    if (!sendStampRequestSchema.safeParse(json).success) {
+    const parsed = sendStampRequestSchema.safeParse(json);
+    if (!parsed.success) {
       return errorResponse(
         400,
         GLOBAL_ERROR_NAMES.validationError,
@@ -126,11 +184,40 @@ export const stampHandlers = [
       );
     }
 
+    const id = nextStampId++;
     const body: SendStampResponse = {
-      id: nextStampId++,
+      id,
       // BE LocalDateTime처럼 오프셋(Z) 없이 준다. 화면이 Z를 가정해도 목에서만 통과하는 일을 막는다.
       createdAt: new Date().toISOString().slice(0, -1),
+      viewKey: "shareLinkToken" in parsed.data ? `mock-view-key-${id}` : null,
     };
+    sentStamps.push({
+      ...body,
+      receiverNickname: await findReceiverNickname(parsed.data),
+      keywords: parsed.data.keywords,
+      message: message.trim() || null,
+    });
     return HttpResponse.json(body, { status: 201 });
+  }),
+  // 없는 편지와 viewKey 불일치를 구분하지 않고 같은 404로 준다(C-2).
+  http.get(apiUrl(`${STAMP_ENDPOINTS.send}/:id`), ({ params, request }) => {
+    const requestedKey = new URL(request.url).searchParams.get("viewKey");
+    const found = sentStamps.find(({ id }) => id === Number(params.id));
+    if (!found || (found.viewKey !== null && found.viewKey !== requestedKey)) {
+      return errorResponse(
+        404,
+        STAMP_ERROR_NAMES.stampNotFound,
+        "존재하지 않거나 조회 권한이 없는 도장입니다.",
+      );
+    }
+
+    const body: SentStamp = {
+      id: found.id,
+      receiverNickname: found.receiverNickname,
+      keywords: found.keywords,
+      message: found.message,
+      createdAt: found.createdAt,
+    };
+    return HttpResponse.json(body);
   }),
 ];

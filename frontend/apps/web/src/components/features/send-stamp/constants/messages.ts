@@ -21,6 +21,7 @@ export const SEND_STAMP_MESSAGES = {
   sendButton: "편지 보내기",
   sendFailed: "잠시 후 다시 시도해 주세요.",
   completeTitle: "토마토를 전달했어요!",
+  sentStampLoadFailed: "보낸 편지를 불러오지 못했어요.",
   confirm: "확인",
   linkExpired: "링크가 만료되었어요.",
   selectedAnnouncement: (nickname: string) =>

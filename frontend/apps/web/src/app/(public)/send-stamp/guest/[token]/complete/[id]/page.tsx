@@ -19,6 +19,7 @@ export default async function GuestSendStampCompletePage({ params }: Props) {
   return (
     <SendCompleteScreen
       stampId={id}
+      sender="guest"
       homePath={SEND_STAMP_ROUTES.guestHome(token)}
     />
   );

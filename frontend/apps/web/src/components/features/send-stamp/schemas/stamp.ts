@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { STAMP_KEYWORDS, STAMP_MAX_KEYWORDS } from "../constants/keywords";
 
-export const stampKeywordSchema = z.enum(STAMP_KEYWORDS);
+const stampKeywordSchema = z.enum(STAMP_KEYWORDS);
 
 const stampContentShape = {
   // stamp_keyword에 unique (stamp_id, keyword)가 있어 같은 키워드를 두 번 보내면 서버에서 실패할 수 있다.
@@ -36,9 +36,10 @@ export const sendStampRequestSchema = z.union([
 export const sendStampResponseSchema = z.object({
   id: z.number().int(),
   createdAt: z.string(),
+  // 비회원 전송에만 값이 있고, 회원 전송이면 서버가 null을 그대로 내려 준다.
+  viewKey: z.string().nullable(),
 });
 
-export type StampKeyword = z.infer<typeof stampKeywordSchema>;
 export type MemberSendStampRequest = z.infer<
   typeof memberSendStampRequestSchema
 >;
