@@ -100,7 +100,7 @@ const BoardScreen = ({
     >
       <section
         aria-label={BOARD_MESSAGES.totalLabel}
-        className="relative mx-6.75 mt-4 flex min-h-16.25 items-center overflow-hidden rounded-sm bg-white px-6 py-3"
+        className="relative mx-6.75 mt-7.5 flex min-h-16.25 items-center overflow-hidden rounded-sm bg-white px-6 py-3"
       >
         {renderTotal()}
         <Image
