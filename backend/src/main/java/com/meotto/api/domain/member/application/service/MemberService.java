@@ -116,6 +116,7 @@ public class MemberService {
 	@Transactional
 	public void withdraw(HttpServletResponse response) {
 		MemberEntity member = getCurrentMemberEntity();
+		member.updateFcmToken(null);
 		member.softDelete();
 		authService.logout(response);
 	}
