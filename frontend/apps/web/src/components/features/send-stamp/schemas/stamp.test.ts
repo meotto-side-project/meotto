@@ -77,13 +77,26 @@ describe("sendStampRequestSchema", () => {
 });
 
 describe("sendStampResponseSchema", () => {
-  test("id와 createdAt을 받는다", () => {
-    const response = { id: 1, createdAt: "2026-12-16T10:00:00.123456" };
+  test.each([
+    ["비회원 전송(viewKey 문자열)", "key-1"],
+    ["회원 전송(viewKey null)", null],
+  ])("%s 응답을 받는다", (_name, viewKey) => {
+    const response = {
+      id: 1,
+      createdAt: "2026-12-16T10:00:00.123456",
+      viewKey,
+    };
 
     expect(sendStampResponseSchema.parse(response)).toEqual(response);
   });
 
   test("필드가 빠지면 거부한다", () => {
     expect(sendStampResponseSchema.safeParse({ id: 1 }).success).toBe(false);
+    expect(
+      sendStampResponseSchema.safeParse({
+        id: 1,
+        createdAt: "2026-12-16T10:00:00",
+      }).success,
+    ).toBe(false);
   });
 });

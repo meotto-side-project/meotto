@@ -10,5 +10,11 @@ export default async function SendStampCompletePage({
 }: SendStampCompletePageProps) {
   const { id } = await params;
 
-  return <SendCompleteScreen stampId={id} homePath={HOME_ROUTES.home} />;
+  return (
+    <SendCompleteScreen
+      stampId={id}
+      sender="member"
+      homePath={HOME_ROUTES.home}
+    />
+  );
 }

@@ -10,7 +10,7 @@ import {
   sendStampResponseSchema,
 } from "../schemas/stamp";
 
-// 성공 후 무효화할 조회 쿼리(홈, 칭찬판)가 아직 없어 캐시는 건드리지 않는다.
+// 보낸 내용을 완료 화면 캐시에 넣는 일은 받는 사람 이름을 아는 작성 화면이 한다.
 // 중복 전송 방지는 호출하는 화면이 isPending으로 버튼을 막는 것으로 한다(Plan).
 export const useSendStampMutation = () =>
   useMutation<SendStampResponse, Error, SendStampRequest>({

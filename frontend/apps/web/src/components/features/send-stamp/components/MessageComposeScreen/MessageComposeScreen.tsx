@@ -1,5 +1,6 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect } from "react";
 
@@ -7,9 +8,10 @@ import Button from "@/components/ui/Button/Button";
 import { useFriendsQuery } from "@/lib/friends/queries/useFriendsQuery";
 
 import { SEND_STAMP_MESSAGES } from "../../constants/messages";
+import { stampQueryKeys } from "../../constants/queryKeys";
 import { SEND_STAMP_ROUTES } from "../../constants/routes";
 import type { SendStampResponse } from "../../schemas/stamp";
-import { saveSentStamp } from "../../utils/sentStampStorage";
+import { toSentStamp } from "../../utils/toSentStamp";
 import StampComposeScreen, {
   type StampComposeReceiver,
 } from "../StampComposeScreen/StampComposeScreen";
@@ -29,6 +31,7 @@ const MessageComposeScreen = ({
   onSent,
 }: MessageComposeScreenProps) => {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { data, isPending, isError, refetch } = useFriendsQuery();
 
   const parsedId = parseFriendId(friendId);
@@ -70,20 +73,13 @@ const MessageComposeScreen = ({
       receiver={receiver}
       fallback={fallback}
       onSent={(response, request) => {
-        const saved =
-          friend !== undefined &&
-          saveSentStamp({
-            ...response,
-            ...request,
-            receiverNickname: friend.nickname,
-          });
-        onSent?.(response);
-        if (!saved) {
-          return {
-            notice: SEND_STAMP_MESSAGES.completeTitle,
-            redirectTo: HOME_PATH,
-          };
+        if (friend) {
+          queryClient.setQueryData(
+            stampQueryKeys.sent("member", response.id),
+            toSentStamp(response, request, friend.nickname),
+          );
         }
+        onSent?.(response);
         router.replace(SEND_STAMP_ROUTES.complete(response.id));
       }}
       backFallbackPath={HOME_PATH}

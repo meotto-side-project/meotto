@@ -1,13 +1,16 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 
 import { ApiError } from "@/lib/api/ApiError";
 
 import { STAMP_ERROR_NAMES } from "../../constants/errorNames";
 import { SEND_STAMP_MESSAGES } from "../../constants/messages";
+import { stampQueryKeys } from "../../constants/queryKeys";
 import { SEND_STAMP_ROUTES } from "../../constants/routes";
-import { saveSentStamp } from "../../utils/sentStampStorage";
+import { saveSentStampViewKey } from "../../utils/sentStampStorage";
+import { toSentStamp } from "../../utils/toSentStamp";
 import StampComposeScreen from "../StampComposeScreen/StampComposeScreen";
 
 interface GuestMessageComposeScreenProps {
@@ -32,6 +35,7 @@ const GuestMessageComposeScreen = ({
   receiverNickname,
 }: GuestMessageComposeScreenProps) => {
   const router = useRouter();
+  const queryClient = useQueryClient();
 
   return (
     <StampComposeScreen
@@ -40,11 +44,12 @@ const GuestMessageComposeScreen = ({
         toRequest: (content) => ({ shareLinkToken: token, ...content }),
       }}
       onSent={(response, request) => {
-        if (!saveSentStamp({ ...response, ...request, receiverNickname })) {
-          return {
-            notice: SEND_STAMP_MESSAGES.completeTitle,
-            redirectTo: SEND_STAMP_ROUTES.guestHome(token),
-          };
+        queryClient.setQueryData(
+          stampQueryKeys.sent("guest", response.id),
+          toSentStamp(response, request, receiverNickname),
+        );
+        if (response.viewKey !== null) {
+          saveSentStampViewKey(response.id, response.viewKey);
         }
         router.replace(SEND_STAMP_ROUTES.guestComplete(token, response.id));
       }}

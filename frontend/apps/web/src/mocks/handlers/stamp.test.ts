@@ -2,13 +2,14 @@ import { beforeEach, describe, expect, test } from "vitest";
 
 import { STAMP_ERROR_NAMES } from "@/components/features/send-stamp/constants/errorNames";
 import { STAMP_ENDPOINTS } from "@/components/features/send-stamp/constants/url";
+import { sentStampSchema } from "@/components/features/send-stamp/schemas/sentStamp";
 import { sendStampResponseSchema } from "@/components/features/send-stamp/schemas/stamp";
 import { SHARE_LINK_ERROR_NAMES } from "@/components/features/share-link/constants/errorNames";
 
 import { apiUrl } from "../apiUrl";
 import { resetFriendsMockState } from "./friends";
 import { SHARE_LINK_MOCK_TOKENS } from "./shareLink";
-import { resetStampMockState } from "./stamp";
+import { resetStampMockState, SENT_STAMP_MOCKS } from "./stamp";
 
 const send = async (body: unknown) => {
   const response = await fetch(apiUrl(STAMP_ENDPOINTS.send), {
@@ -19,13 +20,18 @@ const send = async (body: unknown) => {
   return { status: response.status, body: await response.json() };
 };
 
+const getDetail = async (id: number, viewKey?: string) => {
+  const response = await fetch(apiUrl(STAMP_ENDPOINTS.detail(id, viewKey)));
+  return { status: response.status, body: await response.json() };
+};
+
 beforeEach(() => {
   resetStampMockState();
   resetFriendsMockState();
 });
 
 describe("POST /api/stamps (C-1)", () => {
-  test("친구에게 보내면 201과 { id, createdAt }을 준다", async () => {
+  test("친구에게 보내면 201과 { id, createdAt, viewKey: null }을 준다", async () => {
     const { status, body } = await send({
       receiverId: 3,
       keywords: ["다정해요"],
@@ -34,6 +40,7 @@ describe("POST /api/stamps (C-1)", () => {
 
     expect(status).toBe(201);
     expect(sendStampResponseSchema.strict().parse(body)).toEqual(body);
+    expect(body.viewKey).toBeNull();
   });
 
   test("id는 보낼 때마다 늘어난다", async () => {
@@ -43,14 +50,15 @@ describe("POST /api/stamps (C-1)", () => {
     expect([first.body.id, second.body.id]).toEqual([1, 2]);
   });
 
-  test("비회원은 유효한 공유 링크 토큰으로 보낸다", async () => {
-    const { status } = await send({
+  test("비회원은 유효한 공유 링크 토큰으로 보내고 viewKey를 받는다", async () => {
+    const { status, body } = await send({
       shareLinkToken: SHARE_LINK_MOCK_TOKENS.valid,
       keywords: [],
       message: "응원해요",
     });
 
     expect(status).toBe(201);
+    expect(body.viewKey).toEqual(expect.any(String));
   });
 
   test("키워드 없이 메시지만 있어도 보낸다", async () => {
@@ -175,5 +183,75 @@ describe("POST /api/stamps (C-1)", () => {
 
     expect(status).toBe(400);
     expect(body.name).toBe("INVALID_REQUEST_BODY");
+  });
+});
+
+describe("GET /api/stamps/{id} (C-2)", () => {
+  test("회원이 보낸 편지를 계약 필드만 담아 돌려주고 메시지는 앞뒤 공백을 지운다", async () => {
+    const sent = await send({
+      receiverId: 3,
+      keywords: ["다정해요"],
+      message: "  고마워요 \n",
+    });
+
+    const { status, body } = await getDetail(sent.body.id);
+
+    expect(status).toBe(200);
+    expect(sentStampSchema.strict().parse(body)).toEqual({
+      id: sent.body.id,
+      receiverNickname: "이토마",
+      keywords: ["다정해요"],
+      message: "고마워요",
+      createdAt: sent.body.createdAt,
+    });
+  });
+
+  test("메시지가 없거나 공백뿐이면 null이다", async () => {
+    await send({ receiverId: 3, keywords: ["다정해요"] });
+    await send({ receiverId: 3, keywords: ["다정해요"], message: "  " });
+
+    expect((await getDetail(1)).body.message).toBeNull();
+    expect((await getDetail(2)).body.message).toBeNull();
+  });
+
+  test("비회원이 보낸 편지는 viewKey가 맞을 때만 돌려준다", async () => {
+    const sent = await send({
+      shareLinkToken: SHARE_LINK_MOCK_TOKENS.valid,
+      keywords: ["다정해요"],
+    });
+
+    const matched = await getDetail(sent.body.id, sent.body.viewKey);
+    const wrong = await getDetail(sent.body.id, "wrong");
+    const missing = await getDetail(sent.body.id);
+
+    expect(matched).toMatchObject({
+      status: 200,
+      body: { receiverNickname: "멋토" },
+    });
+    expect(matched.body).not.toHaveProperty("viewKey");
+    for (const response of [wrong, missing]) {
+      expect(response).toMatchObject({
+        status: 404,
+        body: { name: STAMP_ERROR_NAMES.stampNotFound },
+      });
+    }
+  });
+
+  test("없는 편지는 STAMP_NOT_FOUND 404다", async () => {
+    expect(await getDetail(999)).toMatchObject({
+      status: 404,
+      body: { name: STAMP_ERROR_NAMES.stampNotFound },
+    });
+  });
+
+  test("고정 편지는 보낸 적이 없어도 열리고, 초기화하면 보낸 편지만 사라진다", async () => {
+    const { member, guest } = SENT_STAMP_MOCKS;
+    await send({ receiverId: 3, keywords: ["다정해요"] });
+
+    resetStampMockState();
+
+    expect((await getDetail(member.id)).status).toBe(200);
+    expect((await getDetail(guest.id, guest.viewKey)).status).toBe(200);
+    expect((await getDetail(1)).status).toBe(404);
   });
 });

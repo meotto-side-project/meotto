@@ -25,7 +25,7 @@ beforeEach(() => {
   resetFriendsMockState();
 });
 
-test("전송에 성공하면 id와 createdAt을 돌려준다", async () => {
+test("회원 전송에 성공하면 id와 createdAt, null인 viewKey를 돌려준다", async () => {
   const { result } = renderHook(() => useSendStampMutation(), { wrapper });
 
   act(() => {
@@ -36,6 +36,7 @@ test("전송에 성공하면 id와 createdAt을 돌려준다", async () => {
   expect(result.current.data).toEqual({
     id: 1,
     createdAt: expect.any(String),
+    viewKey: null,
   });
 });
 

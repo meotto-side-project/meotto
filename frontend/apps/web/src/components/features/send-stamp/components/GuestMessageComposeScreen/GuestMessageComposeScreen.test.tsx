@@ -19,6 +19,8 @@ import {
   LONG_PRESS_DURATION_MS,
   STAMP_KEYWORDS,
 } from "../../constants/compose";
+import { stampQueryKeys } from "../../constants/queryKeys";
+import { SENT_STAMP_STORAGE_KEYS } from "../../constants/storage";
 import { STAMP_ENDPOINTS } from "../../constants/url";
 import GuestMessageComposeScreen from "./GuestMessageComposeScreen";
 
@@ -33,11 +35,12 @@ const renderScreen = (token: string = SHARE_LINK_MOCK_TOKENS.valid) => {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
-  return render(
+  render(
     <QueryClientProvider client={client}>
       <GuestMessageComposeScreen token={token} receiverNickname="멋토" />
     </QueryClientProvider>,
   );
+  return client;
 };
 
 const stampButton = () =>
@@ -73,17 +76,18 @@ const captureRequests = () => {
 
 const prepareAndStamp = async (token?: string) => {
   const user = userEvent.setup({ delay: null });
-  renderScreen(token);
+  const client = renderScreen(token);
   await user.click(screen.getByRole("button", { name: "다정해요" }));
   await user.type(messageBox(), "고마워");
   stamp();
-  return user;
+  return { user, client };
 };
 
 beforeEach(() => {
   back.mockClear();
   replace.mockClear();
   resetStampMockState();
+  window.sessionStorage.clear();
 });
 
 afterEach(() => {
@@ -110,7 +114,7 @@ it("공유한 회원의 이름을 To 헤더로 보여주고 친구 선택 없이
 
 it("롱프레스 후 편지 보내기를 누르면 shareLinkToken을 담고 receiverId 없이 전송한다", async () => {
   const requests = captureRequests();
-  const user = await prepareAndStamp();
+  const { user } = await prepareAndStamp();
 
   await user.click(sendButton());
 
@@ -125,64 +129,67 @@ it("롱프레스 후 편지 보내기를 누르면 shareLinkToken을 담고 rece
   expect(requests[0]).not.toHaveProperty("receiverId");
 });
 
-it("전송에 성공하면 보낸 내용을 저장하고 비회원 전달 완료 화면으로 replace한다", async () => {
+it("전송에 성공하면 내용은 캐시에, viewKey는 sessionStorage에 두고 비회원 전달 완료 화면으로 replace한다", async () => {
   server.use(
     http.post(apiUrl(STAMP_ENDPOINTS.send), () =>
       HttpResponse.json(
-        { id: 7, createdAt: "2026-12-22T10:00:00" },
+        { id: 7, createdAt: "2026-12-22T10:00:00", viewKey: "key-1" },
         { status: 201 },
       ),
     ),
   );
-  const user = await prepareAndStamp();
+  const { user, client } = await prepareAndStamp();
 
   await user.click(sendButton());
 
+  // 정확히 일치해야 하므로 주소에 viewKey가 섞이면 실패한다.
   await waitFor(() =>
     expect(replace).toHaveBeenCalledWith(
       `/send-stamp/guest/${SHARE_LINK_MOCK_TOKENS.valid}/complete/7`,
     ),
   );
-  expect(
-    JSON.parse(window.sessionStorage.getItem("meotto:sent-stamp:7") ?? "null"),
-  ).toEqual({
+  expect(replace).toHaveBeenCalledTimes(1);
+  expect(client.getQueryData(stampQueryKeys.sent("guest", 7))).toEqual({
     id: 7,
     receiverNickname: "멋토",
     keywords: ["다정해요"],
     message: "고마워",
     createdAt: "2026-12-22T10:00:00",
   });
+  expect(
+    window.sessionStorage.getItem(SENT_STAMP_STORAGE_KEYS.viewKey(7)),
+  ).toBe("key-1");
+  expect(window.sessionStorage).toHaveLength(1);
 });
 
-it("보낸 내용을 저장하지 못하면 전달 토스트를 띄운 뒤 비회원 홈으로 replace한다", async () => {
+it("sessionStorage를 쓸 수 없어도 비회원 전달 완료 화면으로 replace한다", async () => {
   vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
     throw new Error("SecurityError");
   });
-  const user = await prepareAndStamp();
+  const { user, client } = await prepareAndStamp();
 
   await user.click(sendButton());
 
-  expect(await screen.findByText("토마토를 전달했어요!")).toBeInTheDocument();
-  await waitFor(
-    () =>
-      expect(replace).toHaveBeenCalledWith(
-        `/send/${SHARE_LINK_MOCK_TOKENS.valid}/done`,
-      ),
-    { timeout: 3000 },
+  await waitFor(() =>
+    expect(replace).toHaveBeenCalledWith(
+      `/send-stamp/guest/${SHARE_LINK_MOCK_TOKENS.valid}/complete/1`,
+    ),
   );
-  expect(replace).toHaveBeenCalledTimes(1);
+  expect(client.getQueryData(stampQueryKeys.sent("guest", 1))).toMatchObject({
+    receiverNickname: "멋토",
+  });
 });
 
 it("토큰에 URL 예약 문자가 있으면 전달 완료 경로에서 인코딩한다", async () => {
   server.use(
     http.post(apiUrl(STAMP_ENDPOINTS.send), () =>
       HttpResponse.json(
-        { id: 1, createdAt: "2026-12-22T10:00:00" },
+        { id: 1, createdAt: "2026-12-22T10:00:00", viewKey: "key-1" },
         { status: 201 },
       ),
     ),
   );
-  const user = await prepareAndStamp("a/b?c");
+  const { user } = await prepareAndStamp("a/b?c");
 
   await user.click(sendButton());
 
@@ -199,7 +206,7 @@ it.each([
 ])(
   "%s면 링크가 만료되었다는 토스트를 보여주고 이동하지 않는다",
   async (_name, token) => {
-    const user = await prepareAndStamp(token);
+    const { user } = await prepareAndStamp(token);
 
     await user.click(sendButton());
 
@@ -214,7 +221,7 @@ it("그 밖의 전송 실패는 기존 재시도 토스트를 보여준다", asy
       HttpResponse.json({ name: "INTERNAL", message: "x" }, { status: 500 }),
     ),
   );
-  const user = await prepareAndStamp();
+  const { user } = await prepareAndStamp();
 
   await user.click(sendButton());
 
@@ -236,12 +243,12 @@ it("전송 중에는 버튼이 비활성이고 재클릭해도 요청은 한 번
       requests.push(await request.json());
       await gate;
       return HttpResponse.json(
-        { id: 9, createdAt: "2026-12-22T10:00:00" },
+        { id: 9, createdAt: "2026-12-22T10:00:00", viewKey: "key-1" },
         { status: 201 },
       );
     }),
   );
-  const user = await prepareAndStamp();
+  const { user } = await prepareAndStamp();
 
   await user.click(sendButton());
   await waitFor(() => expect(sendButton()).toBeDisabled());
