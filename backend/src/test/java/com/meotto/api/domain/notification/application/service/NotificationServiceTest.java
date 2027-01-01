@@ -291,4 +291,77 @@ class NotificationServiceTest {
 		assertThat(fcmMessage.body()).isEqualTo("닉네임님의 토마토가 썩고 있어요!");
 		assertThat(fcmMessage.data()).containsEntry("type", "home");
 	}
+
+	@Test
+	void notifySendReminder_수신자가_없으면_발송하지_않는다() {
+		when(memberRepository.findByIdAndDeletedAtIsNull(1L)).thenReturn(Optional.empty());
+
+		notificationService.notifySendReminder(1L);
+
+		verify(fcmSender, never()).sendToToken(anyString(), org.mockito.ArgumentMatchers.any());
+	}
+
+	@Test
+	void notifySendReminder_notificationEnabled가_false면_발송하지_않는다() {
+		MemberEntity member = memberEntity(1L);
+		member.updateNotificationEnabled(false);
+		member.updateFcmToken("token-a");
+		when(memberRepository.findByIdAndDeletedAtIsNull(1L)).thenReturn(Optional.of(member));
+
+		notificationService.notifySendReminder(1L);
+
+		verify(fcmSender, never()).sendToToken(anyString(), org.mockito.ArgumentMatchers.any());
+	}
+
+	@Test
+	void notifySendReminder_notificationEnabled가_null이면_발송한다() {
+		MemberEntity member = memberEntity(1L);
+		member.updateFcmToken("token-a");
+		when(memberRepository.findByIdAndDeletedAtIsNull(1L)).thenReturn(Optional.of(member));
+
+		notificationService.notifySendReminder(1L);
+
+		verify(fcmSender).sendToToken(anyString(), org.mockito.ArgumentMatchers.any());
+	}
+
+	@Test
+	void notifySendReminder_notificationEnabled가_true면_발송한다() {
+		MemberEntity member = memberEntity(1L);
+		member.updateNotificationEnabled(true);
+		member.updateFcmToken("token-a");
+		when(memberRepository.findByIdAndDeletedAtIsNull(1L)).thenReturn(Optional.of(member));
+
+		notificationService.notifySendReminder(1L);
+
+		verify(fcmSender).sendToToken(anyString(), org.mockito.ArgumentMatchers.any());
+	}
+
+	@Test
+	void notifySendReminder_fcmToken이_없으면_발송하지_않는다() {
+		MemberEntity member = memberEntity(1L);
+		when(memberRepository.findByIdAndDeletedAtIsNull(1L)).thenReturn(Optional.of(member));
+
+		notificationService.notifySendReminder(1L);
+
+		verify(fcmSender, never()).sendToToken(anyString(), org.mockito.ArgumentMatchers.any());
+	}
+
+	@Test
+	void notifySendReminder_발송시_FcmMessage가_명세대로_구성된다() {
+		MemberEntity member = memberEntity(1L);
+		member.updateFcmToken("token-a");
+		when(memberRepository.findByIdAndDeletedAtIsNull(1L)).thenReturn(Optional.of(member));
+
+		notificationService.notifySendReminder(1L);
+
+		ArgumentCaptor<String> tokenCaptor = ArgumentCaptor.forClass(String.class);
+		ArgumentCaptor<FcmMessage> messageCaptor = ArgumentCaptor.forClass(FcmMessage.class);
+		verify(fcmSender).sendToToken(tokenCaptor.capture(), messageCaptor.capture());
+
+		assertThat(tokenCaptor.getValue()).isEqualTo("token-a");
+		FcmMessage fcmMessage = messageCaptor.getValue();
+		assertThat(fcmMessage.title()).isEqualTo("오늘도 멋토를 보내볼까요?");
+		assertThat(fcmMessage.body()).isEqualTo("친구에게 오늘의 토마토를 전달해보세요.");
+		assertThat(fcmMessage.data()).containsEntry("type", "home");
+	}
 }

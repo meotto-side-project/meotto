@@ -1,5 +1,8 @@
 package com.meotto.api.domain.notification.application.scheduler;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -21,6 +24,7 @@ import com.meotto.api.domain.member.domain.model.Member;
 import com.meotto.api.domain.member.domain.model.enums.OAuthProvider;
 import com.meotto.api.domain.member.domain.repository.MemberRepository;
 import com.meotto.api.domain.notification.application.service.NotificationService;
+import com.meotto.api.domain.stamp.domain.repository.StampRepository;
 
 @ExtendWith(MockitoExtension.class)
 class NotificationSchedulerTest {
@@ -32,6 +36,9 @@ class NotificationSchedulerTest {
 
 	@Mock
 	private MemberRepository memberRepository;
+
+	@Mock
+	private StampRepository stampRepository;
 
 	@Mock
 	private NotificationService notificationService;
@@ -99,5 +106,40 @@ class NotificationSchedulerTest {
 		notificationScheduler.notifyRottenTomatoMembers();
 
 		verify(notificationService).notifyRottenTomato(1L);
+	}
+
+	@Test
+	void notifySendReminderMembers_오늘_발신한_회원은_발송하지_않는다() {
+		MemberEntity member = memberInactiveForDays(1L, 0);
+		when(memberRepository.findAllByNotificationEnabledIsNotFalseAndDeletedAtIsNull())
+			.thenReturn(List.of(member));
+		when(stampRepository.existsBySenderIdAndCreatedAtInRange(eq(1L), any(), any())).thenReturn(true);
+
+		notificationScheduler.notifySendReminderMembers();
+
+		verify(notificationService, never()).notifySendReminder(anyLong());
+	}
+
+	@Test
+	void notifySendReminderMembers_오늘_발신하지_않은_회원은_발송한다() {
+		MemberEntity member = memberInactiveForDays(1L, 0);
+		when(memberRepository.findAllByNotificationEnabledIsNotFalseAndDeletedAtIsNull())
+			.thenReturn(List.of(member));
+		when(stampRepository.existsBySenderIdAndCreatedAtInRange(eq(1L), any(), any())).thenReturn(false);
+
+		notificationScheduler.notifySendReminderMembers();
+
+		verify(notificationService).notifySendReminder(1L);
+	}
+
+	@Test
+	void notifySendReminderMembers_알림이_꺼진_회원은_조회_대상에서_제외된다() {
+		when(memberRepository.findAllByNotificationEnabledIsNotFalseAndDeletedAtIsNull())
+			.thenReturn(List.of());
+
+		notificationScheduler.notifySendReminderMembers();
+
+		verify(stampRepository, never()).existsBySenderIdAndCreatedAtInRange(anyLong(), any(), any());
+		verify(notificationService, never()).notifySendReminder(anyLong());
 	}
 }
