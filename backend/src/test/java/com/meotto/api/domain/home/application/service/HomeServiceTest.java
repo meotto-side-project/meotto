@@ -64,7 +64,7 @@ class HomeServiceTest {
 	private StampEntity stampEntity(
 		Long id, Long senderId, SenderType senderType, Long receiverId, LocalDateTime readAt,
 		LocalDateTime createdAt) {
-		StampEntity entity = new StampEntity(senderId, senderType, receiverId, "메시지", readAt);
+		StampEntity entity = new StampEntity(senderId, senderType, receiverId, "메시지", null, readAt);
 		ReflectionTestUtils.setField(entity, "id", id);
 		ReflectionTestUtils.setField(entity, "createdAt", createdAt);
 		return entity;

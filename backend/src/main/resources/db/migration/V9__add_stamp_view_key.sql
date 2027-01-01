@@ -1,0 +1,1 @@
+ALTER TABLE stamp ADD COLUMN view_key VARCHAR(64) NULL;

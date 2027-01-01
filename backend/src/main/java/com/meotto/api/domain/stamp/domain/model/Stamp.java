@@ -12,12 +12,14 @@ public record Stamp(
 	Long receiverId,
 	String message,
 	List<String> keywords,
+	String viewKey,
 	LocalDateTime readAt,
 	LocalDateTime createdAt,
 	LocalDateTime updatedAt) {
 
 	public static Stamp create(
-		Long senderId, SenderType senderType, Long receiverId, String message, List<String> keywords) {
-		return new Stamp(null, senderId, senderType, receiverId, message, keywords, null, null, null);
+		Long senderId, SenderType senderType, Long receiverId, String message, List<String> keywords,
+		String viewKey) {
+		return new Stamp(null, senderId, senderType, receiverId, message, keywords, viewKey, null, null, null);
 	}
 }

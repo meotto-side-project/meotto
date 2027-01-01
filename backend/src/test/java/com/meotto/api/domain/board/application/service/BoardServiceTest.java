@@ -67,7 +67,7 @@ class BoardServiceTest {
 	private StampEntity stampEntity(
 		Long id, Long senderId, SenderType senderType, Long receiverId, LocalDateTime readAt,
 		LocalDateTime createdAt) {
-		StampEntity entity = new StampEntity(senderId, senderType, receiverId, "메시지", readAt);
+		StampEntity entity = new StampEntity(senderId, senderType, receiverId, "메시지", null, readAt);
 		ReflectionTestUtils.setField(entity, "id", id);
 		ReflectionTestUtils.setField(entity, "createdAt", createdAt);
 		return entity;
@@ -386,7 +386,7 @@ class BoardServiceTest {
 
 	@Test
 	void getStampDetail_메시지가_없으면_null을_반환한다() {
-		StampEntity stamp = new StampEntity(null, SenderType.GUEST, 1L, null, null);
+		StampEntity stamp = new StampEntity(null, SenderType.GUEST, 1L, null, null, null);
 		ReflectionTestUtils.setField(stamp, "id", 1L);
 		ReflectionTestUtils.setField(stamp, "createdAt", LocalDateTime.now());
 
