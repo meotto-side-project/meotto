@@ -370,6 +370,23 @@ class MemberServiceTest {
 	}
 
 	@Test
+	void withdraw_fcmToken을_비운다() {
+		MemberEntity member = MemberEntity.from(
+			Member.create("닉네임", null, OAuthProvider.KAKAO, "provider-id"));
+		member.updateFcmToken("token-a");
+		when(memberRepository.findByIdAndDeletedAtIsNull(1L)).thenReturn(Optional.of(member));
+		MockHttpServletResponse response = new MockHttpServletResponse();
+
+		try (MockedStatic<SecurityUtil> mocked = mockStatic(SecurityUtil.class)) {
+			mocked.when(SecurityUtil::getCurrentUserId).thenReturn(1L);
+
+			memberService.withdraw(response);
+		}
+
+		assertThat(member.getFcmToken()).isNull();
+	}
+
+	@Test
 	void withdraw_회원이_없으면_404_예외() {
 		when(memberRepository.findByIdAndDeletedAtIsNull(1L)).thenReturn(Optional.empty());
 		MockHttpServletResponse response = new MockHttpServletResponse();
