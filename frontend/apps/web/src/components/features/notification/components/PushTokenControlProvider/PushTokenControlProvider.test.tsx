@@ -2,7 +2,7 @@ import { onlineManager } from "@tanstack/react-query";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { type ReactNode } from "react";
+import { Activity, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import Providers from "@/app/providers";
@@ -467,5 +467,117 @@ describe("회원탈퇴", () => {
     returnToApp();
     await flush();
     expect(calls).toEqual([c1("a"), WITHDRAW]);
+  });
+});
+
+describe("로그아웃이 끝나기 전", () => {
+  it("함께 누른 탈퇴가 먼저 실패해도 토큰을 다시 등록하지 않는다", async () => {
+    const held = holdResponse();
+    respondLogout(held.respond);
+    respondWithdraw(serverError);
+    renderScreen(
+      <>
+        <LogoutButton />
+        <WithdrawFlow />
+      </>,
+    );
+    await waitForCalls([c1("a")]);
+
+    await click("로그아웃");
+    await waitForCalls([c1("a"), C2, LOGOUT]);
+    await click(WITHDRAW_MESSAGES.trigger);
+    await click(WITHDRAW_MESSAGES.submit);
+    await screen.findByText(WITHDRAW_MESSAGES.serverError);
+    returnToApp();
+    receiveToken("b");
+    await flush();
+    expect(calls).toEqual([c1("a"), C2, LOGOUT, WITHDRAW]);
+
+    held.open();
+
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/login"));
+    returnToApp();
+    await flush();
+    expect(calls).toEqual([c1("a"), C2, LOGOUT, WITHDRAW]);
+  });
+
+  it("탈퇴와 로그아웃이 모두 실패하면 마지막 실패 뒤에 한 번만 다시 등록한다", async () => {
+    const opened = Promise.withResolvers<void>();
+    respondLogout(async () => {
+      await opened.promise;
+      return serverError();
+    });
+    respondWithdraw(serverError);
+    renderScreen(
+      <>
+        <LogoutButton />
+        <WithdrawFlow />
+      </>,
+    );
+    await waitForCalls([c1("a")]);
+
+    await click("로그아웃");
+    await waitForCalls([c1("a"), C2, LOGOUT]);
+    await click(WITHDRAW_MESSAGES.trigger);
+    await click(WITHDRAW_MESSAGES.submit);
+    await screen.findByText(WITHDRAW_MESSAGES.serverError);
+    expect(calls).toEqual([c1("a"), C2, LOGOUT, WITHDRAW]);
+
+    opened.resolve();
+
+    await waitForCalls([c1("a"), C2, LOGOUT, WITHDRAW, c1("a")]);
+    await flush();
+    expect(calls).toEqual([c1("a"), C2, LOGOUT, WITHDRAW, c1("a")]);
+  });
+
+  // cacheComponents는 떠난 화면을 Activity로 숨겼다가 돌아오면 effect를 다시 실행한다.
+  const renderInActivity = async () => {
+    const tree = (mode: "visible" | "hidden") => (
+      <Providers>
+        <Activity mode={mode}>
+          <FcmTokenRegistrar />
+        </Activity>
+        <LogoutButton />
+      </Providers>
+    );
+    const { rerender } = render(tree("visible"));
+    await waitForCalls([c1("a")]);
+    return () => {
+      rerender(tree("hidden"));
+      rerender(tree("visible"));
+    };
+  };
+
+  it("다른 화면을 다녀와도 토큰을 다시 등록하지 않는다", async () => {
+    const held = holdResponse();
+    respondLogout(held.respond);
+    const leaveAndReturn = await renderInActivity();
+    await click("로그아웃");
+    await waitForCalls([c1("a"), C2, LOGOUT]);
+
+    leaveAndReturn();
+    await flush();
+    expect(calls).toEqual([c1("a"), C2, LOGOUT]);
+
+    held.open();
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/login"));
+    await flush();
+    expect(calls).toEqual([c1("a"), C2, LOGOUT]);
+  });
+
+  it("다른 화면을 다녀온 뒤 로그아웃이 실패하면 토큰을 다시 등록한다", async () => {
+    const opened = Promise.withResolvers<void>();
+    respondLogout(async () => {
+      await opened.promise;
+      return serverError();
+    });
+    const leaveAndReturn = await renderInActivity();
+    await click("로그아웃");
+    await waitForCalls([c1("a"), C2, LOGOUT]);
+    leaveAndReturn();
+
+    opened.resolve();
+
+    await waitForCalls([c1("a"), C2, LOGOUT, c1("a")]);
   });
 });

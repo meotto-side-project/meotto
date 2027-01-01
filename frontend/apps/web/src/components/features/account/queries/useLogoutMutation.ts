@@ -10,7 +10,7 @@ import { ACCOUNT_ENDPOINTS } from "../constants/url";
 
 export const useLogoutMutation = () => {
   const endSession = useEndSession();
-  const { release, resume } = usePushTokenControl();
+  const { release, settle } = usePushTokenControl();
 
   return useMutation({
     mutationKey: accountQueryKeys.logout(),
@@ -22,8 +22,6 @@ export const useLogoutMutation = () => {
     // mutate()에 넘긴 콜백은 호출한 컴포넌트가 unmount되면 실행되지 않는다. 요청 중 시트가 닫혀도
     // 서버에서 끝난 로그아웃을 화면에 반영하도록 mutation 수준 콜백에 둔다.
     onSuccess: endSession,
-    onError: (error) => {
-      if (!isSessionEnded(error)) resume();
-    },
+    onSettled: (_data, error) => settle(!error || isSessionEnded(error)),
   });
 };

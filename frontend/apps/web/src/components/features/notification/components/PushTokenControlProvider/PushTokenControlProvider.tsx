@@ -9,8 +9,8 @@ import {
 
 import { useUnregisterFcmTokenMutation } from "../../queries/useUnregisterFcmTokenMutation";
 import {
-  pauseFcmRegistration,
-  resumeFcmRegistration,
+  beginSessionEnd,
+  settleSessionEnd,
   waitForFcmRegistrations,
 } from "../../utils/fcmRegistrationGate";
 import { runWithTimeLimit } from "../../utils/runWithTimeLimit";
@@ -29,7 +29,7 @@ const PushTokenControlProvider = ({
   const control = useMemo<PushTokenControl>(
     () => ({
       pause: () => {
-        pauseFcmRegistration();
+        beginSessionEnd();
         return runWithTimeLimit(
           waitForFcmRegistrations,
           PUSH_TOKEN_CONTROL_TIMEOUT_MS,
@@ -39,14 +39,14 @@ const PushTokenControlProvider = ({
       // 사용자의 세션으로 재시도되어 남의 토큰을 지울 수 있다. 오프라인이라 멈춰 있던 C-2도
       // 나중에 재개될 때 취소된 signal이라 나가지 않는다.
       release: () => {
-        pauseFcmRegistration();
+        beginSessionEnd();
         return runWithTimeLimit(async (signal) => {
           await waitForFcmRegistrations();
           if (signal.aborted) return;
           await unregister(signal);
         }, PUSH_TOKEN_CONTROL_TIMEOUT_MS);
       },
-      resume: resumeFcmRegistration,
+      settle: settleSessionEnd,
     }),
     [unregister],
   );

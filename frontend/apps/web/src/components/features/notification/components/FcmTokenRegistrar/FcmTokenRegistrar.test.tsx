@@ -10,9 +10,9 @@ import { server } from "@/mocks/server";
 import { NOTIFICATION_ENDPOINTS } from "../../constants/url";
 import { PUSH_TOKEN_WAIT_MS } from "../../hooks/useFcmTokenRegistration";
 import {
-  pauseFcmRegistration,
+  beginSessionEnd,
   resetFcmRegistrationGate,
-  resumeFcmRegistration,
+  settleSessionEnd,
 } from "../../utils/fcmRegistrationGate";
 import {
   resetPushTokenStore,
@@ -329,7 +329,8 @@ describe("등록이 막힌 동안", () => {
     setPushTokenResult({ status: "granted", token: "memo-token" });
     const { rerender } = renderInProviders(<FcmTokenRegistrar />);
     await expectBodies([{ fcmToken: "memo-token" }]);
-    pauseFcmRegistration();
+    beginSessionEnd();
+    settleSessionEnd(true);
     rerender(<Providers>{null}</Providers>);
 
     rerender(
@@ -346,20 +347,20 @@ describe("등록이 막힌 동안", () => {
 
   it("첫 호출을 기다리던 3초가 지나도 부르지 않고, 풀리면 한 번 부른다", async () => {
     renderInProviders(<FcmTokenRegistrar />);
-    pauseFcmRegistration();
+    beginSessionEnd();
     await act(() => vi.advanceTimersByTimeAsync(PUSH_TOKEN_WAIT_MS * 2));
     expect(bodies).toEqual([]);
 
-    act(() => resumeFcmRegistration());
+    act(() => settleSessionEnd(false));
 
     await expectBodies([{ fcmToken: null }]);
   });
 
   it("첫 호출 전에 풀리면 바로 부르지 않고 앱의 결과를 기다린다", async () => {
     renderInProviders(<FcmTokenRegistrar />);
-    pauseFcmRegistration();
+    beginSessionEnd();
 
-    act(() => resumeFcmRegistration());
+    act(() => settleSessionEnd(false));
     await flush();
     expect(bodies).toEqual([]);
 

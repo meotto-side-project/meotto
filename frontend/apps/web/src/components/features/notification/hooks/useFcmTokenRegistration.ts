@@ -5,8 +5,8 @@ import { type PushTokenResultPayload } from "@/lib/bridge/subscribePushTokenResu
 
 import { useRegisterFcmTokenMutation } from "../queries/useRegisterFcmTokenMutation";
 import {
+  clearEndedSession,
   isFcmRegistrationPaused,
-  resumeFcmRegistration,
   subscribeFcmRegistrationResume,
   trackFcmRegistration,
 } from "../utils/fcmRegistrationGate";
@@ -33,7 +33,8 @@ export const useFcmTokenRegistration = () => {
     let waitTimer: ReturnType<typeof setTimeout> | undefined;
 
     // 로그아웃이나 탈퇴 뒤에는 막힌 채로 남는다. 다시 로그인해 보호 화면이 새로 뜨면 여기서 푼다.
-    resumeFcmRegistration();
+    // cacheComponents에서는 로그아웃 중에 다른 화면을 다녀와도 여기가 다시 실행되므로 진행 중인 것은 풀지 않는다.
+    clearEndedSession();
 
     // 실패는 화면에 알리지 않고 다음 visible 때 다시 부른다. 세션 종료는 전역 MutationCache가 처리한다.
     const register = (fcmToken: string | null) => {

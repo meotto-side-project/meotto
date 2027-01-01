@@ -7,7 +7,7 @@ import { usePushTokenControl } from "@/lib/notification/pushTokenControlContext"
 import { ACCOUNT_ENDPOINTS } from "../../constants/url";
 
 export const useWithdrawMutation = () => {
-  const { pause, resume } = usePushTokenControl();
+  const { pause, settle } = usePushTokenControl();
 
   return useMutation({
     // 토큰은 서버가 탈퇴 때 비우므로 해제하지 않는다. 성공한 뒤에도 등록을 막아 둬야, 완료 팝업이 떠 있는 동안
@@ -17,8 +17,6 @@ export const useWithdrawMutation = () => {
       await del<void>(ACCOUNT_ENDPOINTS.withdraw);
     },
     // mutate()에 넘긴 콜백은 호출한 컴포넌트가 unmount되면 실행되지 않으므로 여기에 둔다.
-    onError: (error) => {
-      if (!isSessionEnded(error)) resume();
-    },
+    onSettled: (_data, error) => settle(!error || isSessionEnded(error)),
   });
 };
