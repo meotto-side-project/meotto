@@ -10,6 +10,11 @@ import { server } from "@/mocks/server";
 import { NOTIFICATION_ENDPOINTS } from "../../constants/url";
 import { PUSH_TOKEN_WAIT_MS } from "../../hooks/useFcmTokenRegistration";
 import {
+  pauseFcmRegistration,
+  resetFcmRegistrationGate,
+  resumeFcmRegistration,
+} from "../../utils/fcmRegistrationGate";
+import {
   resetPushTokenStore,
   setPushTokenResult,
 } from "../../utils/pushTokenStore";
@@ -75,6 +80,7 @@ const flush = () => act(() => vi.advanceTimersByTimeAsync(100));
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   resetPushTokenStore();
+  resetFcmRegistrationGate();
   bodies = [];
   captureRegistrations();
 });
@@ -313,6 +319,52 @@ describe("포그라운드 복귀", () => {
     await act(() => vi.advanceTimersByTimeAsync(PUSH_TOKEN_WAIT_MS * 2));
 
     expect(bodies).toEqual([]);
+  });
+});
+
+describe("등록이 막힌 동안", () => {
+  beforeEach(enterNativeApp);
+
+  it("다시 로그인해 새로 마운트되면 막힌 것이 풀려 다시 등록한다", async () => {
+    setPushTokenResult({ status: "granted", token: "memo-token" });
+    const { rerender } = renderInProviders(<FcmTokenRegistrar />);
+    await expectBodies([{ fcmToken: "memo-token" }]);
+    pauseFcmRegistration();
+    rerender(<Providers>{null}</Providers>);
+
+    rerender(
+      <Providers>
+        <FcmTokenRegistrar />
+      </Providers>,
+    );
+
+    await expectBodies([
+      { fcmToken: "memo-token" },
+      { fcmToken: "memo-token" },
+    ]);
+  });
+
+  it("첫 호출을 기다리던 3초가 지나도 부르지 않고, 풀리면 한 번 부른다", async () => {
+    renderInProviders(<FcmTokenRegistrar />);
+    pauseFcmRegistration();
+    await act(() => vi.advanceTimersByTimeAsync(PUSH_TOKEN_WAIT_MS * 2));
+    expect(bodies).toEqual([]);
+
+    act(() => resumeFcmRegistration());
+
+    await expectBodies([{ fcmToken: null }]);
+  });
+
+  it("첫 호출 전에 풀리면 바로 부르지 않고 앱의 결과를 기다린다", async () => {
+    renderInProviders(<FcmTokenRegistrar />);
+    pauseFcmRegistration();
+
+    act(() => resumeFcmRegistration());
+    await flush();
+    expect(bodies).toEqual([]);
+
+    dispatchPushTokenResult({ status: "granted", token: "in-time" });
+    await expectBodies([{ fcmToken: "in-time" }]);
   });
 });
 
