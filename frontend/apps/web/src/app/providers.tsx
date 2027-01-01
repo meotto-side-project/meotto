@@ -10,6 +10,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { type ReactNode, Suspense, useEffect, useState } from "react";
 
 import { AUTH_ROUTES } from "@/components/features/auth/constants/routes";
+import PushTokenControlProvider from "@/components/features/notification/components/PushTokenControlProvider/PushTokenControlProvider";
 import PushTokenResultListener from "@/components/features/notification/components/PushTokenResultListener/PushTokenResultListener";
 import { isSessionEnded } from "@/lib/api/ApiError";
 import { createSessionEndHandler } from "@/lib/auth/createSessionEndHandler";
@@ -63,7 +64,7 @@ const Providers = ({ children }: { children: ReactNode }) => {
     <QueryClientProvider client={queryClient}>
       <PushTokenResultListener />
       <SessionEndContext value={sessionEnd.endSession}>
-        {children}
+        <PushTokenControlProvider>{children}</PushTokenControlProvider>
       </SessionEndContext>
       {/* cacheComponents에서 usePathname은 동적 경로 프리렌더 중 suspend하므로 children을 막지 않게 따로 감싼다. */}
       <Suspense fallback={null}>

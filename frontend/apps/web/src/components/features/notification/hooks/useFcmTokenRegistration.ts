@@ -5,6 +5,12 @@ import { type PushTokenResultPayload } from "@/lib/bridge/subscribePushTokenResu
 
 import { useRegisterFcmTokenMutation } from "../queries/useRegisterFcmTokenMutation";
 import {
+  clearEndedSession,
+  isFcmRegistrationPaused,
+  subscribeFcmRegistrationResume,
+  trackFcmRegistration,
+} from "../utils/fcmRegistrationGate";
+import {
   getPushTokenResult,
   subscribePushTokenStore,
 } from "../utils/pushTokenStore";
@@ -22,24 +28,29 @@ export const useFcmTokenRegistration = () => {
     let disposed = false;
     let inFlight = false;
     let inFlightToken: string | null = null;
-    let queuedToken: string | undefined;
+    let queuedToken: string | null | undefined;
     let initialSent = false;
     let waitTimer: ReturnType<typeof setTimeout> | undefined;
 
+    // 로그아웃이나 탈퇴 뒤에는 막힌 채로 남는다. 다시 로그인해 보호 화면이 새로 뜨면 여기서 푼다.
+    // cacheComponents에서는 로그아웃 중에 다른 화면을 다녀와도 여기가 다시 실행되므로 진행 중인 것은 풀지 않는다.
+    clearEndedSession();
+
     // 실패는 화면에 알리지 않고 다음 visible 때 다시 부른다. 세션 종료는 전역 MutationCache가 처리한다.
     const register = (fcmToken: string | null) => {
-      if (inFlight) return;
+      if (inFlight || isFcmRegistrationPaused()) return;
       inFlight = true;
       inFlightToken = fcmToken;
-      mutateAsync({ fcmToken })
+      const registration = mutateAsync({ fcmToken })
         .catch(() => undefined)
-        .finally(() => {
+        .then(() => {
           inFlight = false;
-          if (disposed || queuedToken === undefined) return;
           const next = queuedToken;
           queuedToken = undefined;
+          if (disposed || next === undefined) return;
           register(next);
         });
+      trackFcmRegistration(registration);
     };
 
     // 앱은 포그라운드로 돌아올 때도 결과를 다시 보낸다. Android 웹뷰는 visibilitychange가 확실하지 않아
@@ -68,6 +79,17 @@ export const useFcmTokenRegistration = () => {
       }
     });
 
+    // 앞선 C-1이 제한 시간을 넘겨 아직 진행 중이면 끝난 뒤에 보낸다.
+    const unsubscribeResume = subscribeFcmRegistrationResume(() => {
+      if (!initialSent) return;
+      const fcmToken = toFcmToken(getPushTokenResult());
+      if (inFlight) {
+        queuedToken = fcmToken;
+      } else {
+        register(fcmToken);
+      }
+    });
+
     const handleVisibilityChange = () => {
       if (!initialSent || document.visibilityState !== "visible") return;
       register(toFcmToken(getPushTokenResult()));
@@ -85,6 +107,7 @@ export const useFcmTokenRegistration = () => {
       disposed = true;
       clearTimeout(waitTimer);
       unsubscribeStore();
+      unsubscribeResume();
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
   }, [mutateAsync]);

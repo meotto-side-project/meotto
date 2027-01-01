@@ -79,6 +79,7 @@ describe("로그아웃 성공", () => {
     await user.click(getButton());
 
     await waitFor(() => expect(getButton()).toBeDisabled());
+    await waitFor(() => expect(calls).toBe(1));
     await user.click(getButton());
     expect(calls).toBe(1);
 
@@ -88,8 +89,10 @@ describe("로그아웃 성공", () => {
 
   it("로그아웃 요청 중 버튼이 사라져도 성공하면 세션 종료 처리가 실행된다", async () => {
     let respond: () => void = () => undefined;
+    let calls = 0;
     server.use(
       http.post(apiUrl(ACCOUNT_ENDPOINTS.logout), async () => {
+        calls += 1;
         await new Promise<void>((resolve) => {
           respond = resolve;
         });
@@ -101,6 +104,7 @@ describe("로그아웃 성공", () => {
 
     await user.click(getButton());
     await waitFor(() => expect(getButton()).toBeDisabled());
+    await waitFor(() => expect(calls).toBe(1));
     // 계정관리 시트가 닫혀 버튼만 사라지는 상황이다. Providers(QueryClient)는 남긴다.
     rerender(<Providers>{null}</Providers>);
     expect(
