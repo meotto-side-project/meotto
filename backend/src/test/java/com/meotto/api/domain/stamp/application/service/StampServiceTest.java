@@ -19,6 +19,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import com.meotto.api.domain.friend.domain.repository.FriendshipRepository;
@@ -26,6 +27,7 @@ import com.meotto.api.domain.member.domain.entity.MemberEntity;
 import com.meotto.api.domain.member.domain.model.Member;
 import com.meotto.api.domain.member.domain.model.enums.OAuthProvider;
 import com.meotto.api.domain.member.domain.repository.MemberRepository;
+import com.meotto.api.domain.notification.domain.event.StampReceivedEvent;
 import com.meotto.api.domain.sharelink.domain.entity.ShareLinkEntity;
 import com.meotto.api.domain.sharelink.domain.model.ShareLink;
 import com.meotto.api.domain.sharelink.domain.repository.ShareLinkRepository;
@@ -61,6 +63,16 @@ class StampServiceTest {
 	@Mock
 	private MemberRepository memberRepository;
 
+	@Mock
+	private ApplicationEventPublisher applicationEventPublisher;
+
+	private MemberEntity memberEntity(Long id, String nickname) {
+		MemberEntity entity = MemberEntity.from(
+			Member.create(nickname, null, OAuthProvider.KAKAO, "provider-id" + id));
+		ReflectionTestUtils.setField(entity, "id", id);
+		return entity;
+	}
+
 	private StampEntity savedStamp(Long senderId, SenderType senderType, Long receiverId, String message) {
 		StampEntity entity = StampEntity.from(
 			Stamp.create(senderId, senderType, receiverId, message, List.of()));
@@ -73,6 +85,8 @@ class StampServiceTest {
 		when(friendshipRepository.existsByMemberIdAndFriendIdAndDeletedAtIsNull(1L, 2L)).thenReturn(true);
 		when(stampRepository.save(any(StampEntity.class)))
 			.thenReturn(savedStamp(1L, SenderType.MEMBER, 2L, "고마워"));
+		when(memberRepository.findByIdAndDeletedAtIsNull(1L))
+			.thenReturn(Optional.of(memberEntity(1L, "보낸사람")));
 
 		try (MockedStatic<SecurityUtil> mocked = mockStatic(SecurityUtil.class)) {
 			mocked.when(SecurityUtil::getCurrentUserId).thenReturn(1L);
@@ -84,6 +98,82 @@ class StampServiceTest {
 			assertThat(stamp.senderType()).isEqualTo(SenderType.MEMBER);
 			assertThat(stamp.receiverId()).isEqualTo(2L);
 			verify(stampKeywordRepository, times(1)).save(any());
+		}
+	}
+
+	@Test
+	void send_성공하면_회원_발신자_닉네임으로_StampReceivedEvent를_발행한다() {
+		when(friendshipRepository.existsByMemberIdAndFriendIdAndDeletedAtIsNull(1L, 2L)).thenReturn(true);
+		when(stampRepository.save(any(StampEntity.class)))
+			.thenReturn(savedStamp(1L, SenderType.MEMBER, 2L, "고마워"));
+		when(memberRepository.findByIdAndDeletedAtIsNull(1L))
+			.thenReturn(Optional.of(memberEntity(1L, "보낸사람")));
+
+		try (MockedStatic<SecurityUtil> mocked = mockStatic(SecurityUtil.class)) {
+			mocked.when(SecurityUtil::getCurrentUserId).thenReturn(1L);
+
+			stampService.send(new SendStampRequest(2L, null, List.of("다정해요"), "고마워"));
+
+			ArgumentCaptor<StampReceivedEvent> captor = ArgumentCaptor.forClass(StampReceivedEvent.class);
+			verify(applicationEventPublisher).publishEvent(captor.capture());
+			assertThat(captor.getValue().receiverId()).isEqualTo(2L);
+			assertThat(captor.getValue().senderDisplayName()).isEqualTo("보낸사람");
+			assertThat(captor.getValue().stampId()).isEqualTo(1L);
+		}
+	}
+
+	@Test
+	void send_비회원_발신이면_StampReceivedEvent의_표시명이_누군가다() {
+		ShareLinkEntity shareLink = ShareLinkEntity.from(ShareLink.create(2L, "token"));
+		when(shareLinkRepository.findByTokenAndDeletedAtIsNull("token")).thenReturn(Optional.of(shareLink));
+		when(memberRepository.findByIdAndDeletedAtIsNull(2L)).thenReturn(Optional.of(memberEntity(2L, "받는사람")));
+		when(stampRepository.save(any(StampEntity.class)))
+			.thenReturn(savedStamp(null, SenderType.GUEST, 2L, "고마워"));
+
+		try (MockedStatic<SecurityUtil> mocked = mockStatic(SecurityUtil.class)) {
+			mocked.when(SecurityUtil::getCurrentUserId).thenReturn(null);
+
+			stampService.send(new SendStampRequest(null, "token", List.of(), "고마워"));
+
+			ArgumentCaptor<StampReceivedEvent> captor = ArgumentCaptor.forClass(StampReceivedEvent.class);
+			verify(applicationEventPublisher).publishEvent(captor.capture());
+			assertThat(captor.getValue().receiverId()).isEqualTo(2L);
+			assertThat(captor.getValue().senderDisplayName()).isEqualTo("누군가");
+			assertThat(captor.getValue().stampId()).isEqualTo(1L);
+		}
+	}
+
+	@Test
+	void send_예외로_롤백되면_StampReceivedEvent가_발행되지_않는다() {
+		when(friendshipRepository.existsByMemberIdAndFriendIdAndDeletedAtIsNull(1L, 2L)).thenReturn(false);
+
+		try (MockedStatic<SecurityUtil> mocked = mockStatic(SecurityUtil.class)) {
+			mocked.when(SecurityUtil::getCurrentUserId).thenReturn(1L);
+
+			assertThatThrownBy(() -> stampService.send(
+				new SendStampRequest(2L, null, List.of("다정해요"), null)))
+				.isInstanceOf(BusinessException.class)
+				.satisfies(e -> assertThat(((BusinessException)e).getErrorCode())
+					.isEqualTo(StampErrorCode.FRIEND_NOT_FOUND));
+
+			verify(applicationEventPublisher, never()).publishEvent(any());
+		}
+	}
+
+	@Test
+	void send_발신_회원을_찾을_수_없어도_도장_저장은_성공하고_알림만_스킵한다() {
+		when(friendshipRepository.existsByMemberIdAndFriendIdAndDeletedAtIsNull(1L, 2L)).thenReturn(true);
+		when(stampRepository.save(any(StampEntity.class)))
+			.thenReturn(savedStamp(1L, SenderType.MEMBER, 2L, "고마워"));
+		when(memberRepository.findByIdAndDeletedAtIsNull(1L)).thenReturn(Optional.empty());
+
+		try (MockedStatic<SecurityUtil> mocked = mockStatic(SecurityUtil.class)) {
+			mocked.when(SecurityUtil::getCurrentUserId).thenReturn(1L);
+
+			Stamp result = stampService.send(new SendStampRequest(2L, null, List.of("다정해요"), "고마워"));
+
+			assertThat(result).isNotNull();
+			verify(applicationEventPublisher, never()).publishEvent(any());
 		}
 	}
 
@@ -217,6 +307,8 @@ class StampServiceTest {
 		when(friendshipRepository.existsByMemberIdAndFriendIdAndDeletedAtIsNull(1L, 2L)).thenReturn(true);
 		when(stampRepository.save(any(StampEntity.class)))
 			.thenReturn(savedStamp(1L, SenderType.MEMBER, 2L, null));
+		when(memberRepository.findByIdAndDeletedAtIsNull(1L))
+			.thenReturn(Optional.of(memberEntity(1L, "보낸사람")));
 
 		try (MockedStatic<SecurityUtil> mocked = mockStatic(SecurityUtil.class)) {
 			mocked.when(SecurityUtil::getCurrentUserId).thenReturn(1L);
@@ -233,6 +325,8 @@ class StampServiceTest {
 		when(friendshipRepository.existsByMemberIdAndFriendIdAndDeletedAtIsNull(1L, 2L)).thenReturn(true);
 		when(stampRepository.save(any(StampEntity.class)))
 			.thenReturn(savedStamp(1L, SenderType.MEMBER, 2L, "고마워"));
+		when(memberRepository.findByIdAndDeletedAtIsNull(1L))
+			.thenReturn(Optional.of(memberEntity(1L, "보낸사람")));
 
 		try (MockedStatic<SecurityUtil> mocked = mockStatic(SecurityUtil.class)) {
 			mocked.when(SecurityUtil::getCurrentUserId).thenReturn(1L);

@@ -1,14 +1,17 @@
 "use client";
 
-import { type ComponentProps, type ReactNode } from "react";
+import Image from "next/image";
+import { type ComponentProps, type ReactNode, useState } from "react";
 
 import Button from "@/components/ui/Button/Button";
-import TomatoSymbol from "@/components/ui/TomatoSymbol/TomatoSymbol";
 
-import { BOARD_PAGE_SIZE } from "../../constants/board";
 import { BOARD_MESSAGES } from "../../constants/messages";
 import { useBoardStampsQuery } from "../../queries/useBoardStampsQuery";
+import { getBoardPageCount } from "../../utils/boardPage";
 import BoardShell from "../BoardShell/BoardShell";
+import BoardStampCarousel from "../BoardStampCarousel/BoardStampCarousel";
+import BoardStampDetailCard from "../BoardStampDetailCard/BoardStampDetailCard";
+import BoardStampGrid from "../BoardStampGrid/BoardStampGrid";
 
 interface BoardScreenProps {
   notice?: ReactNode;
@@ -18,17 +21,6 @@ interface BoardScreenProps {
   onTabSelect: ComponentProps<typeof BoardShell>["onTabSelect"];
 }
 
-const EmptyStampGrid = () => (
-  <ul
-    aria-label={BOARD_MESSAGES.boxLabel}
-    className="grid grid-cols-5 gap-2.5 rounded-sm bg-beige/60 p-4"
-  >
-    {Array.from({ length: BOARD_PAGE_SIZE }, (_, index) => (
-      <li key={index} className="aspect-square rounded-full bg-white/60" />
-    ))}
-  </ul>
-);
-
 const BoardScreen = ({
   notice,
   stampGrid,
@@ -37,6 +29,11 @@ const BoardScreen = ({
   onTabSelect,
 }: BoardScreenProps) => {
   const stamps = useBoardStampsQuery();
+  const [selectedStampId, setSelectedStampId] = useState<number | null>(null);
+
+  const handleStampSelect = (stampId: number) => {
+    setSelectedStampId((current) => (current === stampId ? null : stampId));
+  };
 
   const renderTotal = () => {
     if (stamps.isPending) {
@@ -75,6 +72,26 @@ const BoardScreen = ({
     );
   };
 
+  const renderStampGrid = () => {
+    if (stamps.isSuccess) {
+      return (
+        <BoardStampCarousel
+          pageCount={getBoardPageCount(stamps.data.totalCount)}
+          selectedStampId={selectedStampId}
+          onStampSelect={handleStampSelect}
+        />
+      );
+    }
+
+    return (
+      <BoardStampGrid
+        stamps={[]}
+        label={BOARD_MESSAGES.boxLabel(1)}
+        aria-busy={stamps.isPending}
+      />
+    );
+  };
+
   return (
     <BoardShell
       notice={notice}
@@ -83,15 +100,26 @@ const BoardScreen = ({
     >
       <section
         aria-label={BOARD_MESSAGES.totalLabel}
-        className="relative mx-6.75 mt-4 overflow-hidden rounded-sm bg-white px-5 py-5"
+        className="relative mx-6.75 mt-4 flex min-h-16.25 items-center overflow-hidden rounded-sm bg-white px-6 py-3"
       >
         {renderTotal()}
-        <TomatoSymbol
+        <Image
+          src="/images/board/tomato-lid.svg"
+          alt=""
+          width={119}
+          height={153}
           aria-hidden="true"
-          className="pointer-events-none absolute right-2 -bottom-3 w-16"
+          className="pointer-events-none absolute -top-10.5 left-[67.5%] h-auto w-[34.1%]"
         />
       </section>
-      <div className="mx-6.75 mt-4">{stampGrid ?? <EmptyStampGrid />}</div>
+      <div className="mx-6.75 mt-4">{stampGrid ?? renderStampGrid()}</div>
+      {selectedStampId !== null && (
+        <BoardStampDetailCard
+          key={selectedStampId}
+          stampId={selectedStampId}
+          className="mx-6.75 mt-4"
+        />
+      )}
       {children}
     </BoardShell>
   );

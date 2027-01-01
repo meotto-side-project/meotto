@@ -2,6 +2,7 @@ import { type ComponentProps } from "react";
 
 import TomatoSymbol from "@/components/ui/TomatoSymbol/TomatoSymbol";
 import cn from "@/lib/helpers/cn";
+import formatLetterDate from "@/lib/helpers/formatLetterDate";
 
 interface LetterCardProps extends Omit<ComponentProps<"article">, "children"> {
   createdAt: string;
@@ -16,10 +17,6 @@ interface LetterCardProps extends Omit<ComponentProps<"article">, "children"> {
 // 고정 최소 높이를 두면 칩이 여러 줄일 때 카드 밖으로 밀려 잘리므로 남은 공간만 차지한다.
 const LETTER_LINES =
   "min-h-0 w-full flex-1 bg-[repeating-linear-gradient(to_bottom,transparent_0,transparent_calc(var(--letter-line)_-_1px),var(--color-gray-200)_calc(var(--letter-line)_-_1px),var(--color-gray-200)_var(--letter-line))] bg-local [--letter-line:2.25rem]";
-
-// createdAt은 오프셋 없는 LocalDateTime이라 날짜 부분만 잘라 시간대 변환을 피한다.
-const formatDate = (createdAt: string) =>
-  createdAt.slice(0, 10).replaceAll("-", ". ");
 
 const LetterCard = ({
   createdAt,
@@ -50,7 +47,7 @@ const LetterCard = ({
     >
       <div className="flex flex-col items-center gap-5.5">
         <time className="text-caption text-gray-700">
-          {formatDate(createdAt)}
+          {formatLetterDate(createdAt)}
         </time>
         {onNameClick ? (
           <button

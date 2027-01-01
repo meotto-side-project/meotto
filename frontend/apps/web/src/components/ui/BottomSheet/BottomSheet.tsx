@@ -18,6 +18,7 @@ interface BottomSheetProps extends Omit<
   title: string;
   children: ReactNode;
   header?: ReactNode;
+  headerClassName?: string;
   action?: ReactNode;
 }
 
@@ -27,6 +28,7 @@ const BottomSheet = ({
   title,
   children,
   header,
+  headerClassName = "pb-7.5",
   action,
   className,
   ...props
@@ -65,7 +67,9 @@ const BottomSheet = ({
         >
           {title}
         </h2>
-        {header && <div className="shrink-0 px-6 pb-7.5">{header}</div>}
+        {header && (
+          <div className={cn("shrink-0 px-6", headerClassName)}>{header}</div>
+        )}
         <div className="mb-12.5 min-h-0 flex-1 overflow-y-auto px-6 pb-17 [scrollbar-width:thin] [scrollbar-color:var(--color-gray-200)_transparent]">
           {children}
         </div>

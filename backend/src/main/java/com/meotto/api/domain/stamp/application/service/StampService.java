@@ -1,13 +1,16 @@
 package com.meotto.api.domain.stamp.application.service;
 
 import java.util.List;
-import java.util.Objects;
+import java.util.Optional;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.meotto.api.domain.friend.domain.repository.FriendshipRepository;
+import com.meotto.api.domain.member.domain.entity.MemberEntity;
 import com.meotto.api.domain.member.domain.repository.MemberRepository;
+import com.meotto.api.domain.notification.domain.event.StampReceivedEvent;
 import com.meotto.api.domain.sharelink.domain.entity.ShareLinkEntity;
 import com.meotto.api.domain.sharelink.domain.repository.ShareLinkRepository;
 import com.meotto.api.domain.sharelink.exception.ShareLinkErrorCode;
@@ -30,11 +33,14 @@ import lombok.RequiredArgsConstructor;
 @Transactional
 public class StampService {
 
+	private static final String GUEST_SENDER_DISPLAY_NAME = "누군가";
+
 	private final StampRepository stampRepository;
 	private final StampKeywordRepository stampKeywordRepository;
 	private final FriendshipRepository friendshipRepository;
 	private final ShareLinkRepository shareLinkRepository;
 	private final MemberRepository memberRepository;
+	private final ApplicationEventPublisher applicationEventPublisher;
 
 	public Stamp send(SendStampRequest request) {
 		validateSenderContext(request);
@@ -111,6 +117,16 @@ public class StampService {
 	}
 
 	private void notifyReceiver(StampEntity stampEntity) {
-		Objects.requireNonNull(stampEntity);
+		resolveSenderDisplayName(stampEntity)
+			.ifPresent(senderDisplayName -> applicationEventPublisher.publishEvent(
+				new StampReceivedEvent(stampEntity.getReceiverId(), senderDisplayName, stampEntity.getId())));
+	}
+
+	private Optional<String> resolveSenderDisplayName(StampEntity stampEntity) {
+		if (stampEntity.getSenderType() == SenderType.GUEST) {
+			return Optional.of(GUEST_SENDER_DISPLAY_NAME);
+		}
+		return memberRepository.findByIdAndDeletedAtIsNull(stampEntity.getSenderId())
+			.map(MemberEntity::getNickname);
 	}
 }

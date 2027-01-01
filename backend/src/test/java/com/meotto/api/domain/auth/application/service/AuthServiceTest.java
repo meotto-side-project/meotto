@@ -245,6 +245,33 @@ class AuthServiceTest {
 	}
 
 	@Test
+	void loginWithNaver_탈퇴한_회원이면_복구하고_재가입하지_않는다() {
+		NaverUserInfo naverUserInfo = new NaverUserInfo("naver-id-123", "멋토유저", "https://naver.com/new-profile.jpg");
+		when(naverApiClient.getUserInfo("naver-access-token")).thenReturn(naverUserInfo);
+		when(memberRepository.findByProviderAndProviderId(OAuthProvider.NAVER, "naver-id-123"))
+			.thenReturn(Optional.empty());
+
+		MemberEntity withdrawnEntity = MemberEntity.from(
+			Member.create("기존닉네임", "https://naver.com/old-profile.jpg", OAuthProvider.NAVER, "naver-id-123"));
+		ReflectionTestUtils.setField(withdrawnEntity, "id", 3L);
+		withdrawnEntity.softDelete();
+		when(memberRepository.findByProviderAndProviderIdAndDeletedAtIsNotNull(OAuthProvider.NAVER, "naver-id-123"))
+			.thenReturn(Optional.of(withdrawnEntity));
+
+		when(jwtTokenProvider.createAccessToken(3L, "USER")).thenReturn("access-token");
+		when(jwtTokenProvider.createRefreshToken(3L)).thenReturn("refresh-token");
+
+		LoginResponse loginResponse = authService.loginWithNaver("naver-access-token", response);
+
+		verify(memberRepository, never()).save(any());
+		assertThat(withdrawnEntity.isDeleted()).isFalse();
+		assertThat(withdrawnEntity.getNickname()).isEqualTo("기존닉네임");
+		assertThat(withdrawnEntity.getProfileImageUrl()).isEqualTo("https://naver.com/old-profile.jpg");
+		verify(refreshTokenRepository).save(3L, "refresh-token");
+		assertThat(loginResponse.memberId()).isEqualTo(3L);
+	}
+
+	@Test
 	void reissue_저장된리프레시토큰이없으면_예외() {
 		Claims claims = mock(Claims.class);
 		when(jwtTokenExtractor.parseClaims("refresh-token")).thenReturn(claims);

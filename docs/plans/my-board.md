@@ -73,7 +73,7 @@
 
 - 공통: 응답 상태코드와 오류 형식은 backend/CLAUDE.md의 "API 응답 표준"을 따른다 (`{ name, message }`). `PageResponse<T>`는 `global/common/response/PageResponse.java`를 재사용한다.
 - 새 필드·경로·`attendance` 테이블은 모두 Spec에 없는 설계(제안)이므로 승인 대상이다. 보류 행은 없다.
-- Swagger에 `/api/boards*`, `/api/badges*`, `/api/attendance*` 경로가 전혀 없음을 재확인했다(2026-12-23 재조회) — 표 초안 그대로 둔다.
+- Swagger 재조회(2026-12-31): C-1~C-6(`/api/boards/me/*`, `/api/badges/me`, `/api/attendance/check-in`) 6개가 모두 반영되어 있고 경로, 메서드, 파라미터, 응답 필드가 위 표와 일치한다. 이제 Swagger가 기준이다. (2026-12-23 시점에는 세 경로 모두 Swagger에 없어 표 초안을 기준으로 했다.)
 
 ## 구현 순서와 의존성
 
@@ -95,10 +95,10 @@
 |---|---|---|---|---|---|---|---|
 | T-F30-00 | 웹 공통 준비: board 쿼리 키·엔드포인트 상수, Zod 스키마, 칭찬판 메인 화면 틀 | FE-web | F-30~F-35 | frontend/apps/web/src/components/features/board/** | 계약 C-1 확정 | cd frontend && pnpm lint && pnpm check-types | MEO-156 |
 | T-F30-01 | 칭찬판 상자 목록 조회 API(C-1), 페이지네이션 Repository 메서드 추가 | BE | F-30 | backend/src/main/java/com/meotto/api/domain/board/**, backend/src/main/java/com/meotto/api/domain/stamp/domain/repository/StampRepository.java(조회 메서드 추가) | - | cd backend && ./gradlew spotlessCheck checkstyleMain test | MEO-157 |
-| T-F30-02 | 칭찬판 메인 화면(상자 격자, 읍음 색상, 알림배너 빈 슬롯, 가로 스와이프 판 전환) | FE-web | F-30 AC | frontend/apps/web/src/components/features/board/** | T-F30-00, 계약 C-1 확정 | cd frontend && pnpm lint && pnpm check-types && pnpm test. 수동 확인: 스와이프(MSW 목) | MEO-162 |
+| T-F30-02 | 칭찬판 메인 화면(상자 격자, 읍음 색상, 알림배너 빈 슬롯, 가로 스와이프 판 전환과 판 위치 점 표시, 우측 상단 `⋯` 버튼에 계정관리 시트(`AccountManageSheet`) 연결) | FE-web | F-30 AC | frontend/apps/web/src/components/features/board/**, frontend/apps/web/src/app/(protected)/my/page.tsx | T-F30-00, 계약 C-1 확정 | cd frontend && pnpm lint && pnpm check-types && pnpm test. 수동 확인: 스와이프(MSW 목) | MEO-162 |
 | T-F31-01 | 배지 목록 API(C-5)와 출석 체크인 API(C-6) (스키마 승인 필요: `attendance` 테이블) | BE | F-31 | backend/src/main/java/com/meotto/api/domain/board/**, backend/src/main/java/com/meotto/api/domain/attendance/** | 데이터 모델 승인 | cd backend && ./gradlew spotlessCheck checkstyleMain test | MEO-158 |
 | T-F31-02 | 배지 컬렉션 화면(메인 6개 그리드, 전체보기 3열, 잠금 타일, 상세 모달) | FE-web | F-31 | frontend/apps/web/src/components/features/board/** | T-F30-00, 계약 C-5 확정 | cd frontend && pnpm lint && pnpm check-types. 수동 확인: MSW 목 | MEO-163 |
-| T-F31-03 | 앱 부트스트랩 시 출석 체크인 1회 호출 | FE-web | F-31 | frontend/apps/web/src/app/layout.tsx, frontend/apps/web/src/components/features/board/** | T-F30-00, 계약 C-6 확정 | cd frontend && pnpm lint && pnpm check-types && pnpm test | MEO-164 |
+| T-F31-03 | 앱 부트스트랩 시 출석 체크인 1회 호출 | FE-web | F-31 | frontend/apps/web/src/app/(protected)/layout.tsx, frontend/apps/web/src/components/features/board/**, frontend/apps/web/src/mocks/handlers/board.ts | T-F30-00, 계약 C-6 확정 | cd frontend && pnpm lint && pnpm check-types && pnpm test | MEO-164 |
 | T-F32-01 | 많이 받은 칭찬 API(C-3), `StampKeywordEntity` 조인 집계 쿼리 추가 | BE | F-32 | backend/src/main/java/com/meotto/api/domain/board/** | - | cd backend && ./gradlew spotlessCheck checkstyleMain test | MEO-159 |
 | T-F32-02 | 많이 받은 칭찬 리스트 화면 | FE-web | F-32 | frontend/apps/web/src/components/features/board/** | T-F30-00, 계약 C-3 확정 | cd frontend && pnpm lint && pnpm check-types. 수동 확인: MSW 목 | MEO-165 |
 | T-F33-01 | 친구별 주고받은 토마토 API(C-4), 양방향 집계 Repository 메서드 추가 | BE | F-33 | backend/src/main/java/com/meotto/api/domain/board/** | friends `FriendshipRepository`(구현됨) | cd backend && ./gradlew spotlessCheck checkstyleMain test | MEO-160 |
@@ -112,7 +112,7 @@ AC 연결: "상자 속 전체 토마토 수 = 받은 도장 전체 개수" → T
 
 ## 보류 질문
 
-- 상세 카드(F-34)를 닫는 방법(다른 도장 탭/같은 도장 재탭/바깥 영역 탭) — 차단 아님, FE가 합리적 기본값(예: 같은 도장 재탭 시 닫힘)으로 구현하고 디자인 확정 시 조정한다.
-- **[비차단, PR #232 리뷰 반영]** F-34 도장 상세 카드의 비회원 발신 표시 문구: PR #230에서 home의 F-13 편지 카드는 비회원 발신이면 이름 자리에 `From 익명의 토마토`(데이터는 그대로 `senderNickname: null`, FE 표시만 문구로 대체)를 보여주도록 바뀌는 중이다. F-34도 같은 From 카드라 이 문구에 맞출지, my-board는 이름표를 비워 두는 지금 방식(`null` → 빈칸)을 유지할지 아직 안 정했다. PR #230이 정리되면 그 결론을 따라 이 Plan과 Spec을 맞춘다(BE 응답은 어느 쪽이든 `null` 그대로라 API 계약 변경은 없다).
-- **[비차단, PR #232 리뷰 반영]** PR #230에서 home의 F-13 `확인`이 "새 편지 전부 읽음"이 아니라 "화면에 보인 편지만 읽음"으로 바뀌는 중이다(이미 home.md Plan의 C-3 설계 자체는 "요청 id만 읽음 처리"로 그렇게 돼 있었지만, Spec 문구가 아직 안 맞음). `docs/specs/my-board.md` AC("홈 새 편지 확인(F-13)에서 확인을 누르면 새 편지가 전부 읽음 처리되어...")도 같은 문구를 쓰고 있어, PR #230이 머지되면 home.md Spec과 함께 이 문장도 맞춰야 한다. my-board는 `Stamp.readAt` 결과만 그대로 읽으므로 동작 자체는 바뀌지 않고 Spec 문구만 정정 대상이다.
+- **[해소, 2026-12-31]** 상세 카드(F-34)를 닫는 방법: 같은 도장을 다시 탭하면 닫히고, 다른 도장을 탭하면 그 도장으로 전환되며, 바깥 영역 탭은 처리하지 않는다. T-F34-02(MEO-167)에 반영했고 Spec `my-board.md` F-34·AC에도 적었다.
+- **[해소, 2026-12-31]** F-34 도장 상세 카드의 비회원 발신 표시 문구: 비회원(또는 탈퇴 회원) 발신이면 home F-13과 같이 `From 익명의 토마토`로 표시한다. 데이터는 그대로 `senderNickname: null`이고 FE 표시만 문구로 대체하므로 API 계약 변경은 없다. T-F34-02(MEO-167)에 반영했다.
+- **[해소, 2026-12-31]** home의 F-13 `확인`이 "새 편지 전부 읽음"이 아니라 "화면에 보인 편지만 읽음"으로 바뀐 것에 맞춰, `docs/specs/my-board.md` AC를 "그때까지 화면에 보인 편지만 읽음 처리되어 해당 도장이 파랑에서 빨강으로 바뀌고, 보지 않은 편지의 도장은 파랑으로 남는다"로 정정했다. 실서버(`meotto.io.kr`)에서 홈 `확인` 1회에 도장 1건만 읽음 처리되고 `/my` 색이 따라 바뀌는 것을 확인했다(MEO-169). my-board는 `Stamp.readAt` 결과만 그대로 읽으므로 구현 변경은 없다.
 - **탈퇴 발신자 도장의 소프트 삭제 cascade 미구현(비차단, PR #232 리뷰 반영)**: `mypage-settings.md`가 확정한 "탈퇴 시 보낸/받은 도장도 소프트 삭제" 정책이 stamp 도메인이 생긴 지금도 구현 담당 Plan/Task가 없다(위 "결정 사항" 참고). 이 Plan은 구현하지 않고 현재 동작(도장은 남고 이름표만 빈칸)을 그대로 받아들인다 — 누군가 이 cascade를 맡게 되면 my-board의 `deletedAt` 필터 덕에 별도 변경 없이 자동으로 반영된다.

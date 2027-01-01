@@ -76,7 +76,7 @@ class HomeServiceTest {
 			new Member(
 				null, member.nickname(), member.profileImageUrl(), member.handle(),
 				member.notificationEnabled(), boardPublic, member.sentPraiseVisibility(),
-				member.lastActiveAt(), member.provider(), member.providerId(), member.role(),
+				member.lastActiveAt(), member.fcmToken(), member.provider(), member.providerId(), member.role(),
 				member.createdAt(), member.updatedAt()));
 		ReflectionTestUtils.setField(entity, "id", id);
 		return entity;

@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -284,5 +287,34 @@ describe("배경 스크롤 잠금", () => {
     unmount();
 
     expect(document.body.style.overflow).toBe("auto");
+  });
+});
+
+describe("열림 애니메이션", () => {
+  it("시트는 아래에서 올라오고 딤은 페이드인하며 동작 줄이기에서는 꺼진다", () => {
+    render(
+      <AccountSheet open onClose={() => {}}>
+        <p>섹션</p>
+      </AccountSheet>,
+    );
+
+    expect(screen.getByRole("dialog")).toHaveClass(
+      "motion-safe:animate-sheet-up",
+    );
+    expect(screen.getByTestId("account-sheet-backdrop")).toHaveClass(
+      "motion-safe:animate-fade-in",
+    );
+  });
+
+  it("애니메이션 클래스가 가리키는 변수와 keyframes가 globals.css에 있다", () => {
+    const css = readFileSync(
+      join(process.cwd(), "src/app/globals.css"),
+      "utf8",
+    );
+
+    expect(css).toMatch(/--animate-sheet-up:\s*sheet-up\b/);
+    expect(css).toMatch(/@keyframes sheet-up\b/);
+    expect(css).toMatch(/--animate-fade-in:\s*fade-in\b/);
+    expect(css).toMatch(/@keyframes fade-in\b/);
   });
 });

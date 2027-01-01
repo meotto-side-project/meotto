@@ -52,4 +52,14 @@ public interface StampRepository extends JpaRepository<StampEntity, Long> {
 		Long memberId,
 		@Param("friendIds")
 		Collection<Long> friendIds);
+
+	@Query("SELECT CASE WHEN COUNT(s) > 0 THEN true ELSE false END FROM StampEntity s "
+		+ "WHERE s.senderId = :senderId AND s.createdAt >= :start AND s.createdAt < :end AND s.deletedAt IS NULL")
+	boolean existsBySenderIdAndCreatedAtInRange(
+		@Param("senderId")
+		Long senderId,
+		@Param("start")
+		LocalDateTime start,
+		@Param("end")
+		LocalDateTime end);
 }

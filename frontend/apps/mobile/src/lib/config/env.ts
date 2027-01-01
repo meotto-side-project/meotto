@@ -1,3 +1,5 @@
+import Constants from "expo-constants";
+
 function parseOrigin(value: string | undefined): string | null {
   if (!value) {
     return null;
@@ -28,3 +30,8 @@ export const naverClientSecret =
 
 export const naverAppName =
   process.env.EXPO_PUBLIC_NAVER_APP_NAME?.trim() || "MEOTTO";
+
+// app.config.ts가 Firebase 설정 파일이 모두 있을 때만 true로 넣는다. false면 RNFB 네이티브가 링크되지 않는다.
+export function isFirebaseEnabled(): boolean {
+  return Constants.expoConfig?.extra?.firebaseEnabled === true;
+}
